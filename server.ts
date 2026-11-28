@@ -201,9 +201,9 @@ export async function createApp({ serveClient = true }: CreateAppOptions = {}) {
         : 'car';
 
       try {
-        const url = `https://api.openrouteservice.org/v2/directions/${ROUTE_PROFILES[mode]}?start=${startLng},${startLat}&end=${endLng},${endLat}`;
+        const url = `https://api.heigit.org/openrouteservice/v2/directions/${ROUTE_PROFILES[mode]}?start=${startLng},${startLat}&end=${endLng},${endLat}`;
         const resp = await fetch(url, {
-          headers: { Authorization: key, Accept: 'application/json' },
+          headers: { Authorization: key, Accept: 'application/geo+json, application/json' },
           signal: AbortSignal.timeout(5000),
         });
         if (!resp.ok) {

@@ -178,18 +178,30 @@ describe('Route Factory — API resilience', () => {
 
   // ── Route-distance fallback when key is absent ───────────────────────────
   it('GET /api/route-distance (no ORS key) → 200 { available: false }', async () => {
-    const r = await fetch(`${base}/api/route-distance?startLat=23&startLng=86&endLat=24&endLng=87`);
-    expect(r.status).toBe(200);
-    const body = await r.json() as { available: boolean };
-    expect(body.available).toBe(false);
+    const prevKey = process.env.OPENROUTESERVICE_API_KEY;
+    delete process.env.OPENROUTESERVICE_API_KEY;
+    try {
+      const r = await fetch(`${base}/api/route-distance?startLat=23&startLng=86&endLat=24&endLng=87`);
+      expect(r.status).toBe(200);
+      const body = await r.json() as { available: boolean };
+      expect(body.available).toBe(false);
+    } finally {
+      if (prevKey !== undefined) process.env.OPENROUTESERVICE_API_KEY = prevKey;
+    }
   });
 
   it('GET /api/route-distance missing coords → 200 available:false (no ORS key)', async () => {
     // When OPENROUTESERVICE_API_KEY is not set, the route immediately returns
     // { available: false } without validating coords (no key = feature disabled).
-    const r = await fetch(`${base}/api/route-distance`);
-    expect(r.status).toBe(200);
-    const body = await r.json() as { available: boolean };
-    expect(body.available).toBe(false);
+    const prevKey = process.env.OPENROUTESERVICE_API_KEY;
+    delete process.env.OPENROUTESERVICE_API_KEY;
+    try {
+      const r = await fetch(`${base}/api/route-distance`);
+      expect(r.status).toBe(200);
+      const body = await r.json() as { available: boolean };
+      expect(body.available).toBe(false);
+    } finally {
+      if (prevKey !== undefined) process.env.OPENROUTESERVICE_API_KEY = prevKey;
+    }
   });
 });
