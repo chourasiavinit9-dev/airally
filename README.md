@@ -89,7 +89,7 @@ cp .env.example .env
 npm run dev              # Express server + Vite HMR
 
 # 5. Test & lint
-npm test                 # 260 tests across 16 suites in < 1.6s
+npm test                 # 283 tests across 17 suites (offline, ~1.7s)
 npm run lint             # tsc --noEmit: 0 errors (strict: true, noImplicitAny, noUnusedLocals)
 npm run typecheck        # same as lint
 
@@ -122,11 +122,11 @@ npm run build && npm start
 | Impact | Category | Implementation |
 | :--- | :--- | :--- |
 | 🔴 HIGH | **Problem Statement Alignment** | Direct vertical match: winter smog households in Indian cities. India CPCB NAQI primary display, WHO 2021 baselines cited (`data/guidance.json` 12 entries `verified:true`), `₹0`-first equity-first planning, school-run hours, vulnerable member overrides (child/asthma/elderly), thermal inversion windows, 3-language support (EN/HI/BN). Real-world deployable at https://airally-production.up.railway.app. |
-| 🔴 HIGH | **Code Quality** | `strict: true`, `noImplicitAny`, `noUnusedLocals`, `noUnusedParameters` → 0 errors on `tsc --noEmit`. 0 explicit `any`. Typed `AirAllyError` domain hierarchy (`ValidationError`, `RateLimitError`, `SecurityViolationError`, `UpstreamError`, `LlmGroundingError`). Conventional commits. TSDoc on all exported lib functions. Modular `lib/` → `src/lib/` → `src/components/` separation. |
+| 🔴 HIGH | **Code Quality** | `strict: true`, `noImplicitAny`, `noUnusedLocals`, `noUnusedParameters` → 0 errors on `tsc --noEmit`. **0 explicit `any`** and **0 non-null `!` assertions**. Typed `AirAllyError` domain hierarchy (`ValidationError`, `RateLimitError`, `SecurityViolationError`, `UpstreamError`, `LlmGroundingError`). Conventional commits. TSDoc on exported lib functions. Modular `lib/` → `src/lib/` → `src/components/` separation. |
 | 🔴 HIGH | **Security & Safety** | Zero-trust `guardFreeText` gate: XSS (`<script>`, `<iframe>`, `javascript:`), prompt injection (JAILBREAK/IGNORE/ACT AS), phishing (crypto/UPI extortion, bit.ly shortlinks), keyboard-mash entropy (`/([a-zA-Z0-9])\1{5,}/`). Magic-byte MIME validation for room photos (JPEG `FFD8FF` / PNG `89504E47`). Dual rate limiting: burst `5 req/3s` + sliding-window `10 req/min` on AI endpoints; global `120 req/min`. `100 KB` JSON payload ceiling. Production CSP headers. API keys server-side only, never in `dist/`. |
-| 🟡 MEDIUM | **Efficiency & Resource Usage** | O(1) doubly-linked `LruCache` (500 upstream / 100 plan items) with per-entry TTL. 32-bit FNV-1a microsecond `makeCacheKey`. `withCoalescing` stampede prevention on 4 upstream call sites + plan generation. 15 s `AbortController` timeout + 1 retry on all LLM calls. AI token budgeting: tool-use JSON mode eliminates conversational overhead. Bundle: Leaflet/React/Motion split into separate vendor chunks. |
-| 🟡 MEDIUM | **Testing & Verification** | **16 Vitest suites · 260 tests · < 1.6 s · 100 % pass rate.** Suites: `validators`, `security-attacks`, `efficiency-cache`, `accessibility-contrast`, `rate-limit`, `route-factory`, `exposure`, `impactEngine`, `server`, `grounding-and-audit`, `i18n-parity`, `conversationReducer`, `additionalFeatures`, `telemetryWidgets`, `genai-provider-and-assistant`, `genai-provider-and-components`. Negative cases: XSS, prompt injection, phishing, malware bytes, rate-limit 429, LLM grounding violations, missing i18n keys. |
-| 🟢 LOW | **Accessibility & Polish** | Mathematical WCAG 2.1 AA contrast suite (4.5:1 normal / 3:1 large text). Dual-cue badges (colour + icon + text). ARIA landmarks (`role="log"`, `aria-live="polite"`, `aria-label` on all controls). `≥ 44 px` tap targets. Light / High-Contrast AAA / Dark themes. Noto Sans Devanagari (HI) + Noto Sans Bengali (BN) font loading on language change. `lang` attribute updated on `<html>`. |
+| 🟡 MEDIUM | **Efficiency & Resource Usage** | O(1) doubly-linked `LruCache` (500 upstream / 100 plan / 100 assistant items) with per-entry TTL. 32-bit FNV-1a microsecond `makeCacheKey`. `withCoalescing` stampede prevention across AQ, stations, geocoding, plan generation, and `/api/assistant`. 15 s `AbortController` timeout + 1 retry on LLM calls. `React.lazy()` code-splitting drops initial app shell to `~78 kB` gzipped while deferring Leaflet (`148 kB`), Room Auditor, Routes, Hacks, Ask, and Ledger until opened. |
+| 🟡 MEDIUM | **Testing & Verification** | **17 Vitest suites · 283 tests · ~1.7 s · 100 % pass rate.** Suites: `validators` (36), `security-attacks` (35), `genai-provider-and-assistant` (26), `route-factory` (24), `conversationReducer` (22), `domain-errors` (22), `efficiency-cache` (19), `accessibility-contrast` (14), `server` (14), `additionalFeatures` (12), `i18n-parity` (12), `rate-limit` (11), `telemetryWidgets` (11), `grounding-and-audit` (10), `impactEngine` (7), `exposure` (4), `genai-provider-and-components` (4). |
+| 🟢 LOW | **Accessibility & Polish** | Mathematical WCAG 2.1 AA contrast suite (4.5:1 normal / 3:1 large text). Dual-cue badges (colour + icon + text). Skip-to-content link, `<main>`/`<nav>`/`<header>` landmarks, `role="log"`, `aria-live="polite"`, `aria-label` on controls, `≥ 44 px` tap targets. Light / High-Contrast AAA / Dark themes. Noto Sans Devanagari (HI) + Noto Sans Bengali (BN) font loading on language change. `lang` attribute updated on `<html>`. |
 
 ---
 
@@ -159,27 +159,28 @@ npm run build && npm start
 ## 🧪 Testing Suites (`npm test`)
 
 ```
-npm test    →  16 test files  |  260 tests  |  < 1.6 s  |  0 failures
+npm test    →  17 test files  |  283 tests  |  ~1.7 s  |  0 failures
 ```
 
 | Suite | What It Tests |
 | :--- | :--- |
-| `validators.test.ts` | Zod schema validation, enum guards, boundary edge cases for all profile fields |
-| `security-attacks.test.ts` | XSS vectors (`<script>`, `<iframe>`, `javascript:`), prompt injection, phishing heuristics, keyboard-mash entropy, malware magic bytes (Windows PE / Linux ELF), `SecurityViolationError` typing |
-| `efficiency-cache.test.ts` | FNV-1a 32-bit hashing (determinism, distribution, avalanche), O(1) `LruCache` eviction & TTL, `makeCacheKey`, `withCoalescing` stampede prevention (single promise for N concurrent callers) |
-| `accessibility-contrast.test.ts` | Mathematical WCAG 2.1 AA contrast ratios (4.5:1) for all AQI status colours in Light/Dark/AAA themes; dual-cue badge structure |
-| `rate-limit.test.ts` | Burst (5 req/3 s) and sliding-window (10 req/min) IP throttling; `RateLimitError` shape; `Retry-After` header |
-| `route-factory.test.ts` | API route resilience, oversized body `413` blocking, error shape conformance |
-| `exposure.test.ts` | PM2.5 → US EPA AQI piecewise linear conversion, schedule building, boundary edge cases |
-| `impactEngine.test.ts` | Exposure receipt calculation, cigarette-equivalent aid, community dual ledger math, k-anonymity gate |
-| `server.test.ts` | `/api/plan`, `/api/geocode`, `/api/health` validation; CSP & security headers; live XSS + prompt-injection `400` integration |
-| `grounding-and-audit.test.ts` | LLM numeric grounding (`verifyNumericGrounding`) EN/HI/BN digit normalisation, room allowlist filtering, India CPCB NAQI, OpenAQ 3 h freshness gate |
-| `i18n-parity.test.ts` | EN/HI/BN key-set parity (zero missing keys), `t()` EN fallback, `Intl.NumberFormat` locale formatting |
-| `conversationReducer.test.ts` | Chat thread state machine, interim transcript handling, Web Speech API error code mapping |
-| `additionalFeatures.test.tsx` | Route simulator, ₹0 mode, School Mode, voice availability, offline cache, k-anonymity privacy gate |
-| `telemetryWidgets.test.tsx` | Telemetry Bento widgets, reduced motion, India NAQI / US AQI switching, radar/heatmap boundary conditions |
-| `genai-provider-and-assistant.test.ts` | Provider selection (Anthropic / Gemini / none), 15 s timeout/retry fallback, EN/HI/BN digit grounding, assistant red-flag gate, prompt-injection refusal, TF-IDF retrieval, `/api/ai-status` & `/api/assistant` 429 |
-| `genai-provider-and-components.test.tsx` | `AiStatusChip` ("AI on"/"AI off"), `"Explained by AI"`/`"Rule-based"` badge, `VoiceChatView` mic hiding & Why-panel toggle, `LiveMapView` loading/dataSaver transitions |
+| `validators.test.ts` | Zod schema validation, enum guards, boundary edge cases for all profile fields (36 tests) |
+| `security-attacks.test.ts` | XSS vectors (`<script>`, `<iframe>`, `javascript:`), prompt injection, phishing heuristics, keyboard-mash entropy, malware magic bytes, `SecurityViolationError` (35 tests) |
+| `domain-errors.test.ts` | Typed `AirAllyError` hierarchy, HTTP statuses, `instanceof` discriminated catches (22 tests) |
+| `efficiency-cache.test.ts` | FNV-1a 32-bit hashing (determinism, distribution, avalanche), O(1) `LruCache` eviction & TTL, `makeCacheKey`, `withCoalescing` stampede prevention (19 tests) |
+| `accessibility-contrast.test.ts` | Mathematical WCAG 2.1 AA contrast ratios (4.5:1) for status colours & themes (14 tests) |
+| `rate-limit.test.ts` | Burst + sliding-window IP throttling; `RateLimitError`; `Retry-After` header (11 tests) |
+| `route-factory.test.ts` | API route resilience, oversized body blocking, error shape conformance (24 tests) |
+| `exposure.test.ts` | PM2.5 → US EPA AQI piecewise linear conversion, schedule building, boundary edge cases (4 tests) |
+| `impactEngine.test.ts` | Exposure receipt calculation, cigarette-equivalent aid, community dual ledger math, k-anonymity gate (7 tests) |
+| `server.test.ts` | `/api/plan`, `/api/geocode`, `/api/health` validation; CSP & security headers; live XSS + prompt-injection `400` integration (14 tests) |
+| `grounding-and-audit.test.ts` | LLM numeric grounding EN/HI/BN digit normalisation, room allowlist filtering, India CPCB NAQI, OpenAQ 3 h freshness gate (10 tests) |
+| `i18n-parity.test.ts` | EN/HI/BN key-set parity (zero missing keys), `t()` EN fallback, `Intl.NumberFormat` locale formatting (12 tests) |
+| `conversationReducer.test.ts` | Chat thread state machine, interim transcript handling, Web Speech API error code mapping (22 tests) |
+| `additionalFeatures.test.tsx` | Route simulator, ₹0 mode, School Mode, voice availability, offline cache, k-anonymity privacy gate (12 tests) |
+| `telemetryWidgets.test.tsx` | Telemetry Bento widgets, reduced motion, India NAQI / US AQI switching, radar/heatmap boundary conditions (11 tests) |
+| `genai-provider-and-assistant.test.ts` | Provider selection, 15 s timeout/retry fallback, EN/HI/BN digit grounding, assistant red-flag/injection gates, TF-IDF, LRU cache/coalescing, `/api/ai-status` & `/api/assistant` 429 (26 tests) |
+| `genai-provider-and-components.test.tsx` | `AiStatusChip`, `"Explained by AI"`/`"Rule-based"` badge, `VoiceChatView` mic hiding & Why-panel toggle, `LiveMapView` reload/loading/dataSaver `.leaflet-container` lifecycle (4 tests) |
 
 ---
 

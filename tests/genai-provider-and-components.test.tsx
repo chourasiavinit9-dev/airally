@@ -253,8 +253,8 @@ describe('GenAI UI indicators & Ask Assistant component tests', () => {
     expect(whyToggle).toHaveAttribute('aria-expanded', 'false');
   });
 
-  it('LiveMapView initializes Leaflet cleanly after loading transitions true->false and dataSaver toggles', () => {
-    const { rerender } = render(
+  it('LiveMapView initializes Leaflet cleanly across loading true->false, reload false->true->false, and dataSaver toggles', () => {
+    const { rerender, container } = render(
       <LiveMapView
         profile={PROFILE}
         airQuality={DEMO_AQ}
@@ -275,7 +275,31 @@ describe('GenAI UI indicators & Ask Assistant component tests', () => {
       />
     );
     expect(screen.getByTestId('live-map-canvas')).toBeInTheDocument();
-    // jsdom cannot initialise Leaflet canvas; presence of the container div is sufficient.
+    expect(container.querySelector('.leaflet-container')).toBeTruthy();
+
+    // Simulate clicking Refresh / switching AQI while on the Live Map tab (loading flips false->true->false)
+    rerender(
+      <LiveMapView
+        profile={PROFILE}
+        airQuality={DEMO_AQ}
+        loading={true}
+        dataSaver={false}
+        dict={dict}
+      />
+    );
+    expect(screen.queryByTestId('live-map-canvas')).not.toBeInTheDocument();
+
+    rerender(
+      <LiveMapView
+        profile={PROFILE}
+        airQuality={DEMO_AQ}
+        loading={false}
+        dataSaver={false}
+        dict={dict}
+      />
+    );
+    expect(screen.getByTestId('live-map-canvas')).toBeInTheDocument();
+    expect(container.querySelector('.leaflet-container')).toBeTruthy();
 
     rerender(
       <LiveMapView
@@ -298,6 +322,6 @@ describe('GenAI UI indicators & Ask Assistant component tests', () => {
       />
     );
     expect(screen.getByTestId('live-map-canvas')).toBeInTheDocument();
-    // jsdom cannot initialise Leaflet canvas; presence of the container div after dataSaver toggle is sufficient.
+    expect(container.querySelector('.leaflet-container')).toBeTruthy();
   });
 });

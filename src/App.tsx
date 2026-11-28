@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import {
   AlertTriangle,
   Camera,
@@ -27,22 +27,40 @@ import type {
   Language,
 } from '../lib/types.ts';
 import { AiStatusChip, type AiStatusChipData } from './components/AiStatusChip.tsx';
-import { AssumptionsDrawer } from './components/AssumptionsDrawer.tsx';
-import {
-  CommunityLedgerView,
-  type CommunityDemoData,
-} from './components/CommunityLedgerView.tsx';
-import { DailyPlanView } from './components/DailyPlanView.tsx';
-import { VoiceChatView } from './components/VoiceChatView.tsx';
-import { HacksLibraryView } from './components/HacksLibraryView.tsx';
-import { LiveMapView } from './components/LiveMapView.tsx';
+import type { CommunityDemoData } from './components/CommunityLedgerView.tsx';
 import { OnboardingModal } from './components/OnboardingModal.tsx';
 import { OfflineBanner } from './components/OfflineBanner.tsx';
 import { PWAInstallButton } from './components/PWAInstallButton.tsx';
-import { RoomAuditorView } from './components/RoomAuditorView.tsx';
-import { RoutePlannerView } from './components/RoutePlannerView.tsx';
-import { SchoolModeModal } from './components/SchoolModeModal.tsx';
 import { TelemetryBentoGrid } from './components/widgets/TelemetryBentoGrid.tsx';
+
+// Code-split secondary views & modals so First Load JS stays lean and Leaflet/Room assets defer until opened.
+const DailyPlanView = lazy(() =>
+  import('./components/DailyPlanView.tsx').then((m) => ({ default: m.DailyPlanView }))
+);
+const VoiceChatView = lazy(() =>
+  import('./components/VoiceChatView.tsx').then((m) => ({ default: m.VoiceChatView }))
+);
+const RoutePlannerView = lazy(() =>
+  import('./components/RoutePlannerView.tsx').then((m) => ({ default: m.RoutePlannerView }))
+);
+const LiveMapView = lazy(() =>
+  import('./components/LiveMapView.tsx').then((m) => ({ default: m.LiveMapView }))
+);
+const RoomAuditorView = lazy(() =>
+  import('./components/RoomAuditorView.tsx').then((m) => ({ default: m.RoomAuditorView }))
+);
+const HacksLibraryView = lazy(() =>
+  import('./components/HacksLibraryView.tsx').then((m) => ({ default: m.HacksLibraryView }))
+);
+const CommunityLedgerView = lazy(() =>
+  import('./components/CommunityLedgerView.tsx').then((m) => ({ default: m.CommunityLedgerView }))
+);
+const SchoolModeModal = lazy(() =>
+  import('./components/SchoolModeModal.tsx').then((m) => ({ default: m.SchoolModeModal }))
+);
+const AssumptionsDrawer = lazy(() =>
+  import('./components/AssumptionsDrawer.tsx').then((m) => ({ default: m.AssumptionsDrawer }))
+);
 import { getDict } from './i18n/index.ts';
 import type { AqiStandard } from './utils/aqiUi.ts';
 import {
@@ -483,7 +501,13 @@ export default function App() {
 
   return (
     <div className="min-h-screen text-[var(--text-primary)] flex flex-col pb-20 md:pb-0">
-      {/* STRICT 3-ZONE TOP BAR CONTRACT (Brand — 5 Single-Line Nav Links — 1 Primary Action) */}
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:px-3 focus:py-2 focus:rounded-lg focus:bg-sky-700 focus:text-white focus:text-xs focus:font-bold"
+      >
+        Skip to main content
+      </a>
+      {/* STRICT 3-ZONE TOP BAR CONTRACT (Brand — Nav Links — 1 Primary Action) */}
       <header className="sticky top-0 z-30 h-14 bg-[var(--bg-surface)]/95 backdrop-blur-md border-b border-[var(--border-hairline)] print:hidden">
         <div className="max-w-6xl mx-auto h-full px-4 sm:px-6 flex items-center justify-between gap-4">
           <button
@@ -495,23 +519,25 @@ export default function App() {
           </button>
 
           <nav
-            className="hidden md:flex flex-1 justify-center min-w-0 overflow-x-auto items-center gap-3.5 lg:gap-5 text-sm font-medium"
+            className="hidden md:flex flex-1 min-w-0 overflow-x-auto items-center text-sm font-medium"
             aria-label="Primary navigation"
           >
-            {navItems.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => setActiveTab(item.id)}
-                className={`min-h-[44px] px-1 whitespace-nowrap shrink-0 border-b-2 transition-colors cursor-pointer ${
-                  activeTab === item.id
-                    ? 'border-[var(--accent-sky)] text-[var(--text-primary)] font-bold'
-                    : 'border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-                }`}
-              >
-                {item.label}
-              </button>
-            ))}
+            <div className="flex items-center gap-3.5 lg:gap-5 mx-auto">
+              {navItems.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setActiveTab(item.id)}
+                  className={`min-h-[44px] px-1 whitespace-nowrap shrink-0 border-b-2 transition-colors cursor-pointer ${
+                    activeTab === item.id
+                      ? 'border-[var(--accent-sky)] text-[var(--text-primary)] font-bold'
+                      : 'border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                  }`}
+                >
+                  {item.label}
+                </button>
+              ))}
+            </div>
           </nav>
 
           <button
@@ -741,7 +767,7 @@ export default function App() {
       )}
 
       {/* MAIN CONTENT VIEWPORT */}
-      <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-5 print:hidden">
+      <main id="main-content" className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-5 print:hidden">
         {activeTab === 'widgets' && (
           <TelemetryBentoGrid
             profile={profile}
@@ -763,80 +789,89 @@ export default function App() {
           />
         )}
 
-        {activeTab === 'plan' && (
-          <DailyPlanView
-            profile={profile}
-            airQuality={airQuality}
-            plan={plan}
-            loading={loadingPlan}
-            error={planError}
-            completedIds={completedIds}
-            onToggleAction={handleToggleAction}
-            onRefresh={(voiceNote) => fetchPlanAndAir(profile, forceDemo, aqiStandard, voiceNote)}
-            onOpenAssumptions={() => setAssumptionsOpen(true)}
-            onOpenSchoolMode={() => setSchoolModeOpen(true)}
-            noCostOnly={noCostOnly}
-            dataSaver={dataSaver}
-            isOnline={isOnline}
-            aqiStandard={aqiStandard}
-            dict={dict}
-          />
-        )}
+        <Suspense
+          fallback={
+            <div className="space-y-4" aria-busy="true">
+              <div className="h-44 rounded-2xl frosted-panel animate-pulse" />
+              <div className="h-64 rounded-2xl frosted-panel animate-pulse" />
+            </div>
+          }
+        >
+          {activeTab === 'plan' && (
+            <DailyPlanView
+              profile={profile}
+              airQuality={airQuality}
+              plan={plan}
+              loading={loadingPlan}
+              error={planError}
+              completedIds={completedIds}
+              onToggleAction={handleToggleAction}
+              onRefresh={(voiceNote) => fetchPlanAndAir(profile, forceDemo, aqiStandard, voiceNote)}
+              onOpenAssumptions={() => setAssumptionsOpen(true)}
+              onOpenSchoolMode={() => setSchoolModeOpen(true)}
+              noCostOnly={noCostOnly}
+              dataSaver={dataSaver}
+              isOnline={isOnline}
+              aqiStandard={aqiStandard}
+              dict={dict}
+            />
+          )}
 
-        {activeTab === 'ask' && (
-          <VoiceChatView
-            profile={profile}
-            airQuality={airQuality}
-            plan={plan}
-            dict={dict}
-            isOnline={isOnline}
-          />
-        )}
+          {activeTab === 'ask' && (
+            <VoiceChatView
+              profile={profile}
+              airQuality={airQuality}
+              plan={plan}
+              dict={dict}
+              isOnline={isOnline}
+            />
+          )}
 
-        {activeTab === 'routes' && (
-          <RoutePlannerView
-            profile={profile}
-            airQuality={airQuality}
-            noCostOnly={noCostOnly}
-            onOpenAssumptions={() => setAssumptionsOpen(true)}
-          />
-        )}
+          {activeTab === 'routes' && (
+            <RoutePlannerView
+              profile={profile}
+              airQuality={airQuality}
+              noCostOnly={noCostOnly}
+              onOpenAssumptions={() => setAssumptionsOpen(true)}
+            />
+          )}
 
-        {activeTab === 'map' && (
-          <LiveMapView
-            profile={profile}
-            airQuality={airQuality}
-            loading={loadingPlan}
-            dataSaver={dataSaver}
-            aqiStandard={aqiStandard}
-            dict={dict}
-          />
-        )}
+          {activeTab === 'map' && (
+            <LiveMapView
+              profile={profile}
+              airQuality={airQuality}
+              loading={loadingPlan}
+              dataSaver={dataSaver}
+              aqiStandard={aqiStandard}
+              dict={dict}
+            />
+          )}
 
-        {activeTab === 'room' && <RoomAuditorView profile={profile} dict={dict} />}
+          {activeTab === 'room' && <RoomAuditorView profile={profile} dict={dict} />}
 
-        {activeTab === 'hacks' && (
-          <HacksLibraryView
-            hacks={hacks}
-            profile={profile}
-            noCostOnly={noCostOnly}
-            dict={dict}
-          />
-        )}
+          {activeTab === 'hacks' && (
+            <HacksLibraryView
+              hacks={hacks}
+              profile={profile}
+              noCostOnly={noCostOnly}
+              dict={dict}
+            />
+          )}
 
-        {activeTab === 'community' && (
-          <CommunityLedgerView
-            profile={profile}
-            plan={plan}
-            completedActionIds={completedIds}
-            community={community}
-            joinedPledgeIds={joinedPledgeIds}
-            onTogglePledge={handleTogglePledge}
-            onOpenAssumptions={() => setAssumptionsOpen(true)}
-            dataSaver={dataSaver}
-            dict={dict}
-          />
-        )}
+          {activeTab === 'community' && (
+            <CommunityLedgerView
+              profile={profile}
+              plan={plan}
+              completedActionIds={completedIds}
+              community={community}
+              joinedPledgeIds={joinedPledgeIds}
+              onTogglePledge={handleTogglePledge}
+              onOpenAssumptions={() => setAssumptionsOpen(true)}
+              dataSaver={dataSaver}
+              dict={dict}
+            />
+          )}
+        </Suspense>
       </main>
 
       {/* MANDATORY ATTRIBUTION & MEDICAL DISCLAIMER FOOTER */}
@@ -911,15 +946,21 @@ export default function App() {
         />
       )}
 
-      <SchoolModeModal
-        open={schoolModeOpen}
-        onClose={() => setSchoolModeOpen(false)}
-        profile={profile}
-        airQuality={airQuality}
-        dict={dict}
-      />
+      <Suspense fallback={null}>
+        {schoolModeOpen && (
+          <SchoolModeModal
+            open={schoolModeOpen}
+            onClose={() => setSchoolModeOpen(false)}
+            profile={profile}
+            airQuality={airQuality}
+            dict={dict}
+          />
+        )}
 
-      <AssumptionsDrawer open={assumptionsOpen} onClose={() => setAssumptionsOpen(false)} />
+        {assumptionsOpen && (
+          <AssumptionsDrawer open={assumptionsOpen} onClose={() => setAssumptionsOpen(false)} />
+        )}
+      </Suspense>
     </div>
   );
 }

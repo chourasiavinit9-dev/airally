@@ -1,3 +1,7 @@
+/**
+ * Deterministic exposure and India/US AQI math exports for server modules.
+ * Thin re-export layer delegating all calculations to `src/lib/impactEngine.ts`.
+ */
 export {
   aqiToLevel,
   buildBaselineSchedule,

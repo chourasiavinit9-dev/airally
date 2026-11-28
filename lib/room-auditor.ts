@@ -247,14 +247,17 @@ export async function auditRoomPhoto(params: {
 
   const confOrder = { high: 3, medium: 2, low: 1 } as const;
   const enrichedFeatures = detected
-    .map((d) => {
-      const def = byId.get(d.feature_id)!;
-      return {
-        ...d,
-        label: def.label,
-        direction: def.direction,
-        risk_weight: def.risk_weight,
-      };
+    .flatMap((d) => {
+      const def = byId.get(d.feature_id);
+      if (!def) return [];
+      return [
+        {
+          ...d,
+          label: def.label,
+          direction: def.direction,
+          risk_weight: def.risk_weight,
+        },
+      ];
     })
     .sort((a, b) => {
       if (b.risk_weight !== a.risk_weight) return b.risk_weight - a.risk_weight;

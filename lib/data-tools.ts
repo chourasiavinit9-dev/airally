@@ -461,7 +461,7 @@ export function selectNewestValidPm25Reading<
     const ts = Date.parse(utc);
     return Number.isFinite(ts) && nowMs - ts <= MAX_OPENAQ_STATION_AGE_MS;
   });
-  candidates.sort((a, b) => Date.parse(b.datetime!.utc!) - Date.parse(a.datetime!.utc!));
+  candidates.sort((a, b) => Date.parse(b.datetime?.utc ?? '') - Date.parse(a.datetime?.utc ?? ''));
   return candidates[0] ?? null;
 }
 

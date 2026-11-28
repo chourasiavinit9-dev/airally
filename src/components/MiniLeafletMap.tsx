@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import L from 'leaflet';
 import { encodeHtml } from '../../lib/inputGuard.ts';
 import type { AirQualitySnapshot, HouseholdProfile } from '../../lib/types.ts';
@@ -31,6 +31,11 @@ export function MiniLeafletMap({
 
   useEffect(() => {
     if (!containerRef.current) return;
+
+    if (mapRef.current && mapRef.current.getContainer() !== containerRef.current) {
+      mapRef.current.remove();
+      mapRef.current = null;
+    }
 
     if (!mapRef.current) {
       const map = L.map(containerRef.current, {
@@ -122,6 +127,10 @@ export function MiniLeafletMap({
     };
   }, [profile.lat, profile.lng, profile.city, airQuality]);
 
+  useLayoutEffect(() => {
+    if (mapRef.current) mapRef.current.invalidateSize();
+  });
+
   useEffect(() => {
     return () => {
       if (mapRef.current) {
@@ -132,8 +141,11 @@ export function MiniLeafletMap({
   }, []);
 
   return (
-    <div className={`w-full ${heightClass} rounded-xl overflow-hidden border border-[var(--border-hairline)] relative`}>
-      <div ref={containerRef} className="airally-map w-full h-full z-0" />
+    <div
+      className={`w-full ${heightClass} rounded-xl overflow-hidden border border-[var(--border-hairline)] relative`}
+      style={{ minHeight: '200px' }}
+    >
+      <div ref={containerRef} className="airally-map w-full h-full z-0" style={{ minHeight: '200px' }} />
     </div>
   );
 }

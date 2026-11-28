@@ -243,7 +243,9 @@ const ExposureBudgetWidgetInner: React.FC<ExposureBudgetWidgetProps> = ({
                   >
                     <span className="text-[var(--tw-text)] font-medium truncate">
                       {inspectedSlice ??
-                        `${selectedSource![0].toUpperCase()}${selectedSource!.slice(1)}: ${breakdown.dotsBySource[selectedSource!]} of ${breakdown.totalDots} WHO budget slices`}
+                        (selectedSource
+                          ? `${selectedSource[0].toUpperCase()}${selectedSource.slice(1)}: ${breakdown.dotsBySource[selectedSource]} of ${breakdown.totalDots} WHO budget slices`
+                          : null)}
                     </span>
                     {selectedSource && (
                       <button

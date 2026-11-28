@@ -7,7 +7,7 @@ import type { Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { createApp } from '../server.ts';
-import { answerWithAssistant, detectMedicalRedFlag } from '../lib/assistant.ts';
+import { answerWithAssistant, clearAssistantCache, detectMedicalRedFlag } from '../lib/assistant.ts';
 import { buildDemoAirQualitySnapshot, loadDemoSmogSeed } from '../lib/data-tools.ts';
 import {
   getAiStatus,
@@ -346,6 +346,51 @@ describe('Assistant safety gates, TF-IDF retrieval, and injection protection', (
       1
     );
     expect(synthetic[0].item).toBe('a');
+  });
+
+  it('caches and coalesces identical assistant LLM queries via FNV-1a LruCache', async () => {
+    resetLlmEnv();
+    clearAssistantCache();
+    process.env.LLM_PROVIDER = 'anthropic';
+    process.env.ANTHROPIC_API_KEY = 'sk-test';
+    process.env.ANTHROPIC_MODEL = 'test-model-env';
+
+    const fixedAq = buildDemoAirQualitySnapshot('cache-test');
+    const fetchAqSpy = vi.fn(async () => fixedAq);
+    const llmPayload = JSON.stringify({
+      answer: `PM2.5 is ${fixedAq.pm25} in Asansol right now.`,
+      why: [{ kind: 'data', ref: `PM2.5 ${fixedAq.pm25}` }],
+      guidanceIds: ['who-pm25-guideline'],
+    });
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(
+      async () =>
+        new Response(
+          JSON.stringify({ content: [{ type: 'text', text: llmPayload }] }),
+          { status: 200 }
+        )
+    );
+
+    try {
+      // Concurrent identical requests coalesce into a single LLM invocation and populate LRU cache
+      const req = {
+        message: 'What is PM2.5 in Asansol right now?',
+        profile: SAMPLE_PROFILE,
+        forceDemo: true,
+      };
+      const [r1, r2] = await Promise.all([
+        answerWithAssistant(req, { fetchAirQuality: fetchAqSpy }),
+        answerWithAssistant(req, { fetchAirQuality: fetchAqSpy }),
+      ]);
+      const r3 = await answerWithAssistant(req, { fetchAirQuality: fetchAqSpy });
+
+      expect(r1.mode).toBe('llm');
+      expect(r2.answer).toBe(r1.answer);
+      expect(r3.answer).toBe(r1.answer);
+      expect(fetchSpy).toHaveBeenCalledTimes(1);
+    } finally {
+      fetchSpy.mockRestore();
+      clearAssistantCache();
+    }
   });
 });
 

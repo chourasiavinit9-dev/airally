@@ -19,9 +19,10 @@
    - `POST /api/assistant` — Zod-validated (1-500 chars, 6-turn history), rate-limited, safety-gated.
 
 3. **Data, Caching & Coalescing (`lib/cache.ts`, `lib/lruCache.ts`, `lib/hash.ts`, `lib/data-tools.ts`)**
-   - O(1) doubly-linked-list `LruCache` with per-entry TTL (`500` items for upstream AQ/geocode data; `100` items for generated daily plans).
+   - `React.lazy()` code-splitting across 7 secondary views & 2 modals shrinks the initial route chunk (`~78 kB` gzipped), deferring Leaflet and room assets until needed; skip-to-content link & semantic landmarks included.
+   - O(1) doubly-linked-list `LruCache` with per-entry TTL (`500` items for upstream AQ/geocode data; `100` items for generated daily plans; `100` items for `/api/assistant`).
    - 32-bit FNV-1a deterministic cache key hashing (`makeCacheKey`) — microsecond latency, no crypto.subtle overhead.
-   - Promise coalescing (`withCoalescing`) preventing thundering-herd upstream/AI calls on concurrent identical requests across 4 call sites.
+   - Promise coalescing (`withCoalescing`) preventing thundering-herd upstream/AI calls on concurrent identical requests across upstream AQ/stations/geocode, plan generation, and `/api/assistant`.
    - **Freshness & Accuracy Policy:** Active OpenAQ v3 sensors (`<= 24h`) are discovered for map stations, while a `<= 3h` recency gate prevents lagging CPCB/OpenAQ sync feeds from overriding real-time Open-Meteo `current.pm2_5` measurements. Local timezone hour selection uses Open-Meteo `utc_offset_seconds` so server UTC clocks never skew IST hour selection.
 
 4. **AI Planning, Vision & Assistant (`lib/llm/provider.ts`, `lib/plan-engine.ts`, `lib/room-auditor.ts`, `lib/assistant.ts`, `lib/retrieval.ts`, `lib/prompts/system.ts`)**
@@ -47,24 +48,24 @@
 
 | Suite | Category | Count |
 | :--- | :--- | :--- |
-| `validators.test.ts` | Zod schema validation, boundary edge cases | ~24 |
-| `security-attacks.test.ts` | XSS, prompt injection, phishing, malware bytes | ~22 |
-| `efficiency-cache.test.ts` | FNV-1a, LRU O(1), coalescing | ~18 |
-| `accessibility-contrast.test.ts` | WCAG 2.1 AA mathematical contrast | ~14 |
-| `rate-limit.test.ts` | Burst + sliding-window IP throttling | ~12 |
-| `route-factory.test.ts` | API route resilience, oversized body | ~10 |
-| `domain-errors.test.ts` | Typed error hierarchy, discriminated catch | ~22 |
-| `server.test.ts` | HTTP integration, security headers, XSS 400 | ~12 |
-| `grounding-and-audit.test.ts` | Numeric grounding, NAQI, freshness gate | ~14 |
-| `i18n-parity.test.ts` | EN/HI/BN key parity, fallback, Intl | ~18 |
-| `genai-provider-and-assistant.test.ts` | Provider, timeout, red-flag, injection | ~25 |
-| `genai-provider-and-components.test.tsx` | AI chip, badge, voice chat, map | ~4 |
-| `conversationReducer.test.ts` | Chat state machine | ~22 |
-| `additionalFeatures.test.tsx` | Route sim, school mode, k-anonymity | ~12 |
-| `telemetryWidgets.test.tsx` | Bento widgets, radar/heatmap | ~11 |
-| `exposure.test.ts` | PM2.5→AQI, schedule building | ~4 |
-| `impactEngine.test.ts` | Exposure receipt, cigarette aid, ledger | ~7 |
-| **Total** | **17 suites** | **282** |
+| `validators.test.ts` | Zod schema validation, boundary edge cases | 36 |
+| `security-attacks.test.ts` | XSS, prompt injection, phishing, malware bytes | 35 |
+| `genai-provider-and-assistant.test.ts` | Provider, timeout, red-flag, injection, cache | 26 |
+| `route-factory.test.ts` | API route resilience, oversized body | 24 |
+| `conversationReducer.test.ts` | Chat state machine | 22 |
+| `domain-errors.test.ts` | Typed error hierarchy, discriminated catch | 22 |
+| `efficiency-cache.test.ts` | FNV-1a, LRU O(1), coalescing | 19 |
+| `accessibility-contrast.test.ts` | WCAG 2.1 AA mathematical contrast | 14 |
+| `server.test.ts` | HTTP integration, security headers, XSS 400 | 14 |
+| `additionalFeatures.test.tsx` | Route sim, school mode, k-anonymity | 12 |
+| `i18n-parity.test.ts` | EN/HI/BN key parity, fallback, Intl | 12 |
+| `rate-limit.test.ts` | Burst + sliding-window IP throttling | 11 |
+| `telemetryWidgets.test.tsx` | Bento widgets, radar/heatmap | 11 |
+| `grounding-and-audit.test.ts` | Numeric grounding, NAQI, freshness gate | 10 |
+| `impactEngine.test.ts` | Exposure receipt, cigarette aid, ledger | 7 |
+| `exposure.test.ts` | PM2.5→AQI, schedule building | 4 |
+| `genai-provider-and-components.test.tsx` | AI chip, badge, voice chat, LiveMapView lifecycle | 4 |
+| **Total** | **17 suites** | **283** |
 
 ## Security Threat Model
 

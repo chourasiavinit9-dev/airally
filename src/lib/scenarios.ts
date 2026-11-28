@@ -198,19 +198,15 @@ export function evaluateTripOption(params: {
     safeDist === 0
       ? 0
       : Math.max(0, params.customFare?.baseFareInr ?? factors.baseFareInr);
-  const hasCustomPerKm =
-    typeof params.customFare?.farePerKmInr === 'number' &&
-    Number.isFinite(params.customFare.farePerKmInr);
+  const rawCustomPerKm = params.customFare?.farePerKmInr;
+  const customPerKm =
+    typeof rawCustomPerKm === 'number' && Number.isFinite(rawCustomPerKm)
+      ? Math.max(0, rawCustomPerKm)
+      : null;
 
-  const perKmLow = hasCustomPerKm
-    ? Math.max(0, params.customFare!.farePerKmInr! * 0.9)
-    : factors.defaultFareInrPerKm.low;
-  const perKmMid = hasCustomPerKm
-    ? Math.max(0, params.customFare!.farePerKmInr!)
-    : factors.defaultFareInrPerKm.mid;
-  const perKmHigh = hasCustomPerKm
-    ? Math.max(0, params.customFare!.farePerKmInr! * 1.1)
-    : factors.defaultFareInrPerKm.high;
+  const perKmLow = customPerKm !== null ? customPerKm * 0.9 : factors.defaultFareInrPerKm.low;
+  const perKmMid = customPerKm !== null ? customPerKm : factors.defaultFareInrPerKm.mid;
+  const perKmHigh = customPerKm !== null ? customPerKm * 1.1 : factors.defaultFareInrPerKm.high;
 
   const costInr: RangeNumber = {
     low: round1(baseFare + safeDist * perKmLow),
