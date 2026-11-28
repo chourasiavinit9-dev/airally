@@ -896,7 +896,9 @@ ${PLAN_JSON_INSTRUCTION}`;
         });
 
         const result = { plan, airQuality: aq };
-        planCache.set(cacheKey, result);
+        if (!aq.demoMode || forceDemo) {
+          planCache.set(cacheKey, result);
+        }
         return result;
       }
     }
@@ -904,7 +906,9 @@ ${PLAN_JSON_INSTRUCTION}`;
     // Fallback to deterministic rule-based plan generator
     const fallbackPlan = buildRuleBasedPlan(safeProfile, aq, receipt, hacks, toolsCalledArr, aqiStandard);
     const result = { plan: fallbackPlan, airQuality: aq };
-    planCache.set(cacheKey, result);
+    if (!aq.demoMode || forceDemo) {
+      planCache.set(cacheKey, result);
+    }
     return result;
   });
 }

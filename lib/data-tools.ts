@@ -483,40 +483,46 @@ async function fetchNearestOpenAqStations(lat: number, lng: number): Promise<Sta
       const parsedLocs = OpenAqLocationsSchema.parse(rawLocs);
       const activeLocations = selectFreshOpenAqLocations(parsedLocs.results ?? [], lat, lng);
 
-      const readings: StationReading[] = [];
-      for (const loc of activeLocations.slice(0, 4)) {
-        if (!loc.coordinates) continue;
-        const pm25SensorIds = new Set(
-          (loc.sensors ?? [])
-            .filter((s) => s.parameter.name.toLowerCase() === 'pm25' || s.parameter.id === 2)
-            .map((s) => s.id)
-        );
-        try {
-          const latestUrl = `https://api.openaq.org/v3/locations/${loc.id}/latest`;
-          const rawLatest = await fetchJsonWithTimeoutRetry(latestUrl, {
-            headers: { 'X-API-Key': apiKey },
-          });
-          const parsedLatest = OpenAqLatestSchema.parse(rawLatest);
-          const match = selectNewestValidPm25Reading(parsedLatest.results ?? [], pm25SensorIds);
-          if (match && typeof match.value === 'number') {
-            const aqi = pm25ToUsAqi(match.value);
-            readings.push({
-              id: loc.id,
-              name: loc.name,
-              lat: loc.coordinates.latitude,
-              lng: loc.coordinates.longitude,
-              distanceKm: haversineKm(lat, lng, loc.coordinates.latitude, loc.coordinates.longitude),
-              pm25: Math.round(match.value * 10) / 10,
-              aqi,
-              level: aqiToLevel(aqi),
-              timestamp: match.datetime?.utc ?? new Date().toISOString(),
-            });
+      const stationResults = await Promise.all(
+        activeLocations.slice(0, 4).map(async (loc): Promise<StationReading | null> => {
+          if (!loc.coordinates) return null;
+          const pm25SensorIds = new Set(
+            (loc.sensors ?? [])
+              .filter((s) => s.parameter.name.toLowerCase() === 'pm25' || s.parameter.id === 2)
+              .map((s) => s.id)
+          );
+          try {
+            const latestUrl = `https://api.openaq.org/v3/locations/${loc.id}/latest`;
+            const rawLatest = await fetchJsonWithTimeoutRetry(
+              latestUrl,
+              { headers: { 'X-API-Key': apiKey } },
+              7000,
+              1
+            );
+            const parsedLatest = OpenAqLatestSchema.parse(rawLatest);
+            const match = selectNewestValidPm25Reading(parsedLatest.results ?? [], pm25SensorIds);
+            if (match && typeof match.value === 'number') {
+              const aqi = pm25ToUsAqi(match.value);
+              return {
+                id: loc.id,
+                name: loc.name,
+                lat: loc.coordinates.latitude,
+                lng: loc.coordinates.longitude,
+                distanceKm: haversineKm(lat, lng, loc.coordinates.latitude, loc.coordinates.longitude),
+                pm25: Math.round(match.value * 10) / 10,
+                aqi,
+                level: aqiToLevel(aqi),
+                timestamp: match.datetime?.utc ?? new Date().toISOString(),
+              };
+            }
+          } catch {
+            // Skip single station timeout cleanly
           }
-        } catch {
-          // Skip single station timeout cleanly
-        }
-      }
+          return null;
+        })
+      );
 
+      const readings = stationResults.filter((r): r is StationReading => r !== null);
       readings.sort((a, b) => a.distanceKm - b.distanceKm);
       cacheSet(cacheKey, readings, 15 * 60 * 1000);
       return readings;
@@ -543,76 +549,84 @@ export async function getAirQualityAndForecast(
 
   return withCoalescing(inflightAirForecast, cacheKey, async () => {
     try {
-    // 1. Fetch Open-Meteo Weather Forecast (try boundary_layer_height first; degrade gracefully if rejected)
-    const baseWeatherUrl = `https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(4)}&longitude=${lng.toFixed(4)}&forecast_days=1&timezone=auto`;
-    const weatherVarsWithBlh =
-      'temperature_2m,relative_humidity_2m,wind_speed_10m,wind_direction_10m,precipitation,boundary_layer_height';
-    const weatherVarsFallback =
-      'temperature_2m,relative_humidity_2m,wind_speed_10m,wind_direction_10m,precipitation';
+      const baseWeatherUrl = `https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(4)}&longitude=${lng.toFixed(4)}&forecast_days=1&timezone=auto`;
+      const weatherVarsWithBlh =
+        'temperature_2m,relative_humidity_2m,wind_speed_10m,wind_direction_10m,precipitation,boundary_layer_height';
+      const weatherVarsFallback =
+        'temperature_2m,relative_humidity_2m,wind_speed_10m,wind_direction_10m,precipitation';
+      const aqUrl = `https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${lat.toFixed(4)}&longitude=${lng.toFixed(4)}&hourly=pm2_5,pm10,us_aqi,nitrogen_dioxide,ozone&current=pm2_5,us_aqi&forecast_days=1&timezone=auto`;
 
-    let weatherData: z.infer<typeof OpenMeteoForecastSchema>;
-    let inversionProxyUsed: 'boundary_layer_height' | 'temp_wind_proxy' = 'boundary_layer_height';
+      const fetchWeatherSafe = async (): Promise<{
+        weatherData: z.infer<typeof OpenMeteoForecastSchema> | null;
+        inversionProxyUsed: 'boundary_layer_height' | 'temp_wind_proxy';
+      }> => {
+        try {
+          const rawW = await fetchJsonWithTimeoutRetry(`${baseWeatherUrl}&hourly=${weatherVarsWithBlh}`, {}, 7000, 1);
+          const parsed = OpenMeteoForecastSchema.parse(rawW);
+          const hasAnyBlh = (parsed.hourly.boundary_layer_height ?? []).some((v) => v !== null);
+          return {
+            weatherData: parsed,
+            inversionProxyUsed: hasAnyBlh ? 'boundary_layer_height' : 'temp_wind_proxy',
+          };
+        } catch {
+          try {
+            const rawW = await fetchJsonWithTimeoutRetry(`${baseWeatherUrl}&hourly=${weatherVarsFallback}`, {}, 7000, 1);
+            return { weatherData: OpenMeteoForecastSchema.parse(rawW), inversionProxyUsed: 'temp_wind_proxy' };
+          } catch {
+            // Do not discard live air-quality readings when weather endpoint returns transient 503.
+            return { weatherData: null, inversionProxyUsed: 'temp_wind_proxy' };
+          }
+        }
+      };
 
-    try {
-      const rawW = await fetchJsonWithTimeoutRetry(`${baseWeatherUrl}&hourly=${weatherVarsWithBlh}`);
-      weatherData = OpenMeteoForecastSchema.parse(rawW);
-      const hasAnyBlh = (weatherData.hourly.boundary_layer_height ?? []).some((v) => v !== null);
-      if (!hasAnyBlh) inversionProxyUsed = 'temp_wind_proxy';
-    } catch {
-      const rawW = await fetchJsonWithTimeoutRetry(`${baseWeatherUrl}&hourly=${weatherVarsFallback}`);
-      weatherData = OpenMeteoForecastSchema.parse(rawW);
-      inversionProxyUsed = 'temp_wind_proxy';
-    }
+      const [{ weatherData, inversionProxyUsed }, rawAq, nearbyStations] = await Promise.all([
+        fetchWeatherSafe(),
+        fetchJsonWithTimeoutRetry(aqUrl, {}, 7000, 1),
+        fetchNearestOpenAqStations(lat, lng),
+      ]);
+      const aqData = OpenMeteoAirQualitySchema.parse(rawAq);
 
-    // 2. Fetch Open-Meteo Air Quality (CAMS modelled + live current reading in local timezone)
-    const aqUrl = `https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${lat.toFixed(4)}&longitude=${lng.toFixed(4)}&hourly=pm2_5,pm10,us_aqi,nitrogen_dioxide,ozone&current=pm2_5,us_aqi&forecast_days=1&timezone=auto`;
-    const rawAq = await fetchJsonWithTimeoutRetry(aqUrl);
-    const aqData = OpenMeteoAirQualitySchema.parse(rawAq);
+      const len = Math.min(24, aqData.hourly.time.length);
+      const hourly: ForecastHour[] = [];
 
-    // 3. Optional OpenAQ v3 measured stations within ~25 km (active stations within 24h only)
-    const nearbyStations = await fetchNearestOpenAqStations(lat, lng);
+      for (let i = 0; i < len; i++) {
+        const timeStr = aqData.hourly.time[i] ?? weatherData?.hourly.time[i] ?? '';
+        const hourParsed = Number(timeStr.slice(11, 13));
+        const hour = Number.isFinite(hourParsed) ? hourParsed : i;
+        const pm25Raw = aqData.hourly.pm2_5[i];
+        const pm25 = Math.max(0, Math.round((pm25Raw ?? 0) * 10) / 10);
+        const aqiRaw = aqData.hourly.us_aqi?.[i];
+        // Compute US AQI directly from hourly PM2.5 when present so PM2.5 and AQI stay mathematically consistent.
+        const aqi =
+          typeof pm25Raw === 'number' && Number.isFinite(pm25Raw)
+            ? pm25ToUsAqi(pm25)
+            : typeof aqiRaw === 'number' && aqiRaw >= 0
+              ? Math.round(aqiRaw)
+              : 0;
+        const tempC = Math.round((weatherData?.hourly.temperature_2m[i] ?? 18) * 10) / 10;
+        const humidity = Math.round(weatherData?.hourly.relative_humidity_2m[i] ?? 60);
+        const windKmh = Math.round((weatherData?.hourly.wind_speed_10m[i] ?? 5) * 10) / 10;
+        const windDirDeg = Math.round(weatherData?.hourly.wind_direction_10m[i] ?? 270);
+        const precipMm = Math.round((weatherData?.hourly.precipitation[i] ?? 0) * 10) / 10;
+        const blhVal = weatherData?.hourly.boundary_layer_height?.[i] ?? null;
 
-    const len = Math.min(24, weatherData.hourly.time.length, aqData.hourly.time.length);
-    const hourly: ForecastHour[] = [];
-
-    for (let i = 0; i < len; i++) {
-      const timeStr = aqData.hourly.time[i] ?? weatherData.hourly.time[i];
-      const hourParsed = Number(timeStr.slice(11, 13));
-      const hour = Number.isFinite(hourParsed) ? hourParsed : i;
-      const pm25Raw = aqData.hourly.pm2_5[i];
-      const pm25 = Math.max(0, Math.round((pm25Raw ?? 0) * 10) / 10);
-      const aqiRaw = aqData.hourly.us_aqi?.[i];
-      // Compute US AQI directly from hourly PM2.5 when present so PM2.5 and AQI stay mathematically consistent.
-      const aqi =
-        typeof pm25Raw === 'number' && Number.isFinite(pm25Raw)
-          ? pm25ToUsAqi(pm25)
-          : typeof aqiRaw === 'number' && aqiRaw >= 0
-            ? Math.round(aqiRaw)
-            : 0;
-      const tempC = Math.round((weatherData.hourly.temperature_2m[i] ?? 18) * 10) / 10;
-      const humidity = Math.round(weatherData.hourly.relative_humidity_2m[i] ?? 60);
-      const windKmh = Math.round((weatherData.hourly.wind_speed_10m[i] ?? 5) * 10) / 10;
-      const windDirDeg = Math.round(weatherData.hourly.wind_direction_10m[i] ?? 270);
-      const precipMm = Math.round((weatherData.hourly.precipitation[i] ?? 0) * 10) / 10;
-      const blhVal = weatherData.hourly.boundary_layer_height?.[i] ?? null;
-
-      hourly.push({
-        time: timeStr,
-        hour,
-        pm25,
-        pm10: aqData.hourly.pm10?.[i] ?? undefined,
-        aqi,
-        no2: aqData.hourly.nitrogen_dioxide?.[i] ?? undefined,
-        ozone: aqData.hourly.ozone?.[i] ?? undefined,
-        tempC,
-        humidity,
-        windKmh,
-        windDirDeg,
-        precipMm,
-        boundaryLayerM: blhVal !== null ? Math.round(blhVal) : null,
-        inversionRisk: classifyInversion(blhVal, tempC, windKmh),
-      });
-    }
+        hourly.push({
+          time: timeStr,
+          hour,
+          pm25,
+          pm10: aqData.hourly.pm10?.[i] ?? undefined,
+          aqi,
+          no2: aqData.hourly.nitrogen_dioxide?.[i] ?? undefined,
+          ozone: aqData.hourly.ozone?.[i] ?? undefined,
+          tempC,
+          humidity,
+          windKmh,
+          windDirDeg,
+          precipMm,
+          boundaryLayerM: blhVal !== null ? Math.round(blhVal) : null,
+          inversionRisk: classifyInversion(blhVal, tempC, windKmh),
+        });
+      }
 
     if (hourly.length === 0) {
       return buildDemoAirQualitySnapshot('Upstream forecast returned empty hourly array');
