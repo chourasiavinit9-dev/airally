@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import L from 'leaflet';
+import { encodeHtml } from '../../lib/inputGuard.ts';
 import type { AirQualitySnapshot, HouseholdProfile } from '../../lib/types.ts';
 import { pm25ColorHex } from '../utils/aqiUi.ts';
 
@@ -32,17 +33,32 @@ export function MiniLeafletMap({
     if (!containerRef.current) return;
 
     if (!mapRef.current) {
-      mapRef.current = L.map(containerRef.current, {
+      const map = L.map(containerRef.current, {
         center: [profile.lat, profile.lng],
         zoom: 11,
         zoomControl: true,
         scrollWheelZoom: false,
       });
+      mapRef.current = map;
 
-      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      const primaryLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
         maxZoom: 18,
         attribution: '(c) OpenStreetMap contributors · OpenAQ',
-      }).addTo(mapRef.current);
+      }).addTo(map);
+
+      let switched = false;
+      let errCount = 0;
+      primaryLayer.on('tileerror', () => {
+        errCount += 1;
+        if (!switched && errCount >= 2) {
+          switched = true;
+          map.removeLayer(primaryLayer);
+          L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png', {
+            maxZoom: 19,
+            attribution: '(c) OpenStreetMap contributors · CARTO · OpenAQ',
+          }).addTo(map);
+        }
+      });
     }
 
     const map = mapRef.current;
@@ -67,7 +83,7 @@ export function MiniLeafletMap({
 
     L.marker([profile.lat, profile.lng], { icon: homeIcon })
       .addTo(map)
-      .bindPopup(`<strong>Home</strong><br/>${profile.city}`);
+      .bindPopup(`<strong>Home</strong><br/>${encodeHtml(profile.city)}`);
 
     for (const st of airQuality.nearbyStations) {
       const hex = pm25ColorHex(st.pm25);
@@ -88,11 +104,22 @@ export function MiniLeafletMap({
       L.marker([st.lat, st.lng], { icon: stIcon })
         .addTo(map)
         .bindPopup(
-          `<strong>${st.name}</strong><br/>PM2.5: ${st.pm25} µg/m³ (${code})<br/>${st.distanceKm} km away`
+          `<strong>${encodeHtml(st.name)}</strong><br/>PM2.5: ${st.pm25} µg/m³ (${code})<br/>${st.distanceKm} km away`
         );
     }
 
-    setTimeout(() => map.invalidateSize(), 120);
+    const t1 = setTimeout(() => map.invalidateSize(), 80);
+    const t2 = setTimeout(() => map.invalidateSize(), 350);
+    let ro: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== 'undefined' && containerRef.current) {
+      ro = new ResizeObserver(() => map.invalidateSize());
+      ro.observe(containerRef.current);
+    }
+    return () => {
+      clearTimeout(t1);
+      clearTimeout(t2);
+      ro?.disconnect();
+    };
   }, [profile.lat, profile.lng, profile.city, airQuality]);
 
   useEffect(() => {

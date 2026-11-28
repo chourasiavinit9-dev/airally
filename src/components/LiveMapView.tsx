@@ -53,21 +53,44 @@ export function LiveMapView({
   const [selectedHour, setSelectedHour] = useState<ForecastHour | null>(null);
 
   useEffect(() => {
-    if (dataSaver || !mapContainerRef.current) return;
+    // Destroy map cleanly when switching into Data-Saver or loading skeleton so it re-mounts cleanly later.
+    if (dataSaver || loading || !airQuality || !mapContainerRef.current) {
+      if (mapInstanceRef.current) {
+        mapInstanceRef.current.remove();
+        mapInstanceRef.current = null;
+      }
+      return;
+    }
 
     if (!mapInstanceRef.current) {
-      mapInstanceRef.current = L.map(mapContainerRef.current, {
+      const map = L.map(mapContainerRef.current, {
         center: [profile.lat, profile.lng],
         zoom: 12,
         zoomControl: true,
         scrollWheelZoom: false,
       });
+      mapInstanceRef.current = map;
 
-      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      const osmAttr =
+        '(c) <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a> · Station data from <a href="https://openaq.org" target="_blank" rel="noreferrer">OpenAQ</a>';
+      const primaryLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
         maxZoom: 18,
-        attribution:
-          '(c) <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a> · Station data from <a href="https://openaq.org" target="_blank" rel="noreferrer">OpenAQ</a>',
-      }).addTo(mapInstanceRef.current);
+        attribution: osmAttr,
+      }).addTo(map);
+
+      let switchedToFallback = false;
+      let tileErrorCount = 0;
+      primaryLayer.on('tileerror', () => {
+        tileErrorCount += 1;
+        if (!switchedToFallback && tileErrorCount >= 2) {
+          switchedToFallback = true;
+          map.removeLayer(primaryLayer);
+          L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png', {
+            maxZoom: 19,
+            attribution: `${osmAttr} · CARTO`,
+          }).addTo(map);
+        }
+      });
     }
 
     const map = mapInstanceRef.current;
@@ -103,7 +126,7 @@ export function LiveMapView({
         </div>`
       );
 
-    if (airQuality && airQuality.nearbyStations.length > 0) {
+    if (airQuality.nearbyStations.length > 0) {
       for (const st of airQuality.nearbyStations) {
         const hex = pm25ColorHex(st.pm25);
         const code = pm25SeverityCode(st.pm25);
@@ -143,22 +166,32 @@ export function LiveMapView({
       }
     }
 
-    if (airQuality) {
-      const rad = ((airQuality.currentWeather.windDirDeg + 180) * Math.PI) / 180;
-      const lenDeg = 0.03;
-      const endLat = profile.lat + Math.cos(rad) * lenDeg;
-      const endLng = profile.lng + Math.sin(rad) * lenDeg;
-      L.polyline(
-        [
-          [profile.lat, profile.lng],
-          [endLat, endLng],
-        ],
-        { color: '#0369A1', weight: 3, opacity: 0.85 }
-      ).addTo(map);
+    const rad = ((airQuality.currentWeather.windDirDeg + 180) * Math.PI) / 180;
+    const lenDeg = 0.03;
+    const endLat = profile.lat + Math.cos(rad) * lenDeg;
+    const endLng = profile.lng + Math.sin(rad) * lenDeg;
+    L.polyline(
+      [
+        [profile.lat, profile.lng],
+        [endLat, endLng],
+      ],
+      { color: '#0369A1', weight: 3, opacity: 0.85 }
+    ).addTo(map);
+
+    const t1 = setTimeout(() => map.invalidateSize(), 80);
+    const t2 = setTimeout(() => map.invalidateSize(), 350);
+    let ro: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== 'undefined' && mapContainerRef.current) {
+      ro = new ResizeObserver(() => map.invalidateSize());
+      ro.observe(mapContainerRef.current);
     }
 
-    setTimeout(() => map.invalidateSize(), 120);
-  }, [profile.lat, profile.lng, profile.city, airQuality, aqiStandard]);
+    return () => {
+      clearTimeout(t1);
+      clearTimeout(t2);
+      ro?.disconnect();
+    };
+  }, [profile.lat, profile.lng, profile.city, airQuality, aqiStandard, loading, dataSaver]);
 
   useEffect(() => {
     return () => {
@@ -356,7 +389,11 @@ export function LiveMapView({
             </div>
           ) : (
             <>
-              <div ref={mapContainerRef} className="airally-map w-full h-full min-h-[340px] z-0" />
+              <div
+                ref={mapContainerRef}
+                data-testid="live-map-canvas"
+                className="airally-map w-full h-[360px] md:h-full md:min-h-[380px] z-0"
+              />
 
               <div className="absolute top-3 right-3 z-[400] bg-[var(--retro-card)] border-[1.5px] border-[var(--retro-border)] shadow-[0_3px_0_var(--retro-shadow)] rounded-2xl px-3 py-2 flex items-center gap-2.5">
                 <div

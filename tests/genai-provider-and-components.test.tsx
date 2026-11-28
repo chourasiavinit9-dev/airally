@@ -5,6 +5,7 @@ import '@testing-library/jest-dom/vitest';
 import type { AirQualitySnapshot, DailyPlanResponse, HouseholdProfile } from '../lib/types.ts';
 import { AiStatusChip } from '../src/components/AiStatusChip.tsx';
 import { DailyPlanView } from '../src/components/DailyPlanView.tsx';
+import { LiveMapView } from '../src/components/LiveMapView.tsx';
 import { VoiceChatView } from '../src/components/VoiceChatView.tsx';
 import { getDict } from '../src/i18n/index.ts';
 
@@ -250,5 +251,52 @@ describe('GenAI UI indicators & Ask Assistant component tests', () => {
 
     fireEvent.click(whyToggle);
     expect(whyToggle).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('LiveMapView initializes Leaflet cleanly after loading transitions true->false and dataSaver toggles', () => {
+    const { rerender, container } = render(
+      <LiveMapView
+        profile={PROFILE}
+        airQuality={DEMO_AQ}
+        loading={true}
+        dataSaver={false}
+        dict={dict}
+      />
+    );
+    expect(screen.queryByTestId('live-map-canvas')).not.toBeInTheDocument();
+
+    rerender(
+      <LiveMapView
+        profile={PROFILE}
+        airQuality={DEMO_AQ}
+        loading={false}
+        dataSaver={false}
+        dict={dict}
+      />
+    );
+    expect(screen.getByTestId('live-map-canvas')).toBeInTheDocument();
+    expect(container.querySelector('.leaflet-container')).toBeTruthy();
+
+    rerender(
+      <LiveMapView
+        profile={PROFILE}
+        airQuality={DEMO_AQ}
+        loading={false}
+        dataSaver={true}
+        dict={dict}
+      />
+    );
+    expect(screen.getByTestId('live-map-data-saver')).toBeInTheDocument();
+
+    rerender(
+      <LiveMapView
+        profile={PROFILE}
+        airQuality={DEMO_AQ}
+        loading={false}
+        dataSaver={false}
+        dict={dict}
+      />
+    );
+    expect(container.querySelector('.leaflet-container')).toBeTruthy();
   });
 });

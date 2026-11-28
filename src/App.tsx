@@ -495,7 +495,7 @@ export default function App() {
           </button>
 
           <nav
-            className="hidden md:flex items-center gap-3.5 lg:gap-5 text-sm font-medium"
+            className="hidden md:flex flex-1 justify-center min-w-0 overflow-x-auto items-center gap-3.5 lg:gap-5 text-sm font-medium"
             aria-label="Primary navigation"
           >
             {navItems.map((item) => (
