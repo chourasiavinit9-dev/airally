@@ -1,0 +1,368 @@
+[
+  {
+    "id": "close_windows_peak",
+    "title": "Close exterior windows during inversion peaks",
+    "steps": [
+      "Keep all street-facing windows and balcony doors shut from 6:00 PM until 10:30 AM.",
+      "Open windows only during the afternoon dispersion window when wind rises and PM2.5 drops."
+    ],
+    "cost_tier": "free",
+    "room_fix_tab": "free",
+    "pm25_reduction_range": "15% – 30% indoor drop",
+    "evidence_note": "Closing openings during morning/evening thermal inversions sharply slows outdoor PM2.5 infiltration (Chen & Zhao, 2011).",
+    "applicable_to": { "home_types": ["apartment", "house", "kutcha"], "fuels": ["lpg", "induction", "biomass", "kerosene"], "min_budget": "0" },
+    "tags": ["ventilation", "inversion", "free"]
+  },
+  {
+    "id": "seal_door_gaps",
+    "title": "Block door and window gaps with rolled damp towels",
+    "steps": [
+      "Roll a clean cotton towel or old bedsheet tightly and press it along the bottom gap of the main door.",
+      "Tuck folded cloth or newspaper into loose window latch gaps on windward walls."
+    ],
+    "cost_tier": "free",
+    "room_fix_tab": "free",
+    "pm25_reduction_range": "10% – 22% infiltration cut",
+    "evidence_note": "Sealing visible air-leak paths reduces uncontrolled draft infiltration in leaky frames (US EPA, 2018).",
+    "applicable_to": { "home_types": ["apartment", "house", "kutcha"], "fuels": ["lpg", "induction", "biomass", "kerosene"], "min_budget": "0" },
+    "tags": ["sealing", "windows", "free"]
+  },
+  {
+    "id": "damp_mopping_only",
+    "title": "Damp mop floors instead of dry broom sweeping",
+    "steps": [
+      "Replace dry jhadu sweeping with a damp cloth mop once a day on hard floors.",
+      "Wipe windowsills and ceiling fan blades with a damp rag before turning fans on."
+    ],
+    "cost_tier": "free",
+    "room_fix_tab": "free",
+    "pm25_reduction_range": "10% – 20% indoor resuspension drop",
+    "evidence_note": "Dry sweeping kicks settled fine dust and soot back into the breathing zone for 1–3 hours; damp wiping traps it.",
+    "applicable_to": { "home_types": ["apartment", "house", "kutcha"], "fuels": ["lpg", "induction", "biomass", "kerosene"], "min_budget": "0" },
+    "tags": ["cleaning", "dust", "free"]
+  },
+  {
+    "id": "skip_incense_coils",
+    "title": "Skip incense sticks, dhoop, and mosquito coils on smog days",
+    "steps": [
+      "Pause agarbatti, dhoop, scented candles, and burning mosquito coils when AQI exceeds 150.",
+      "Use a physical bed net, window mesh, or electric liquid vaporizer in a ventilated room instead."
+    ],
+    "cost_tier": "free",
+    "room_fix_tab": "free",
+    "pm25_reduction_range": "30 – 80 µg/m³ indoor peak avoided",
+    "evidence_note": "One burning mosquito coil can emit PM2.5 comparable to dense indoor smoke; skipping combustion avoids acute indoor spikes (Liu et al., 2003).",
+    "applicable_to": { "home_types": ["apartment", "house", "kutcha"], "fuels": ["lpg", "induction", "biomass", "kerosene"], "min_budget": "0" },
+    "tags": ["indoor_source", "combustion", "free"]
+  },
+  {
+    "id": "cook_ventilated",
+    "title": "Ventilate kitchen strictly while cooking and cover pans",
+    "steps": [
+      "Close the kitchen door leading into bedrooms while frying or tadka cooking.",
+      "Run the exhaust fan or crack only the kitchen window during cooking, then close it 15 minutes after finishing.",
+      "Use lids and pressure cookers to cut flame time and oil aerosol release."
+    ],
+    "cost_tier": "free",
+    "room_fix_tab": "free",
+    "pm25_reduction_range": "40% – 65% lower cooking spike",
+    "evidence_note": "Active source exhaust plus isolating the kitchen prevents cooking PM2.5 and NO2 from spreading through sleeping areas (Balakrishnan et al., 2014).",
+    "applicable_to": { "home_types": ["apartment", "house", "kutcha"], "fuels": ["lpg", "induction", "biomass", "kerosene"], "min_budget": "0" },
+    "tags": ["cooking", "ventilation", "free"]
+  },
+  {
+    "id": "midday_flush",
+    "title": "Run a 20-minute midday cross-ventilation flush",
+    "steps": [
+      "Wait for the cleanest afternoon window (typically 1:00 PM – 3:30 PM when wind rises).",
+      "Open two opposite windows for 15–20 minutes to clear stale CO2 and cooking fumes, then close tightly before dusk."
+    ],
+    "cost_tier": "free",
+    "room_fix_tab": "free",
+    "pm25_reduction_range": "Prevents indoor CO2 buildup while keeping PM2.5 lower",
+    "evidence_note": "Boundary-layer mixing peaks mid-afternoon, making it the lowest-penalty window for indoor air exchange.",
+    "applicable_to": { "home_types": ["apartment", "house"], "fuels": ["lpg", "induction", "biomass", "kerosene"], "min_budget": "0" },
+    "tags": ["ventilation", "timing", "free"]
+  },
+  {
+    "id": "shift_outdoor_window",
+    "title": "Shift play, walks, and errands to the cleanest afternoon slot",
+    "steps": [
+      "Avoid early morning (6:00 – 9:30 AM) and late evening outdoor walks when cold air traps smog near ground level.",
+      "Move children's play and errands to the forecast's lowest-PM2.5 window, or keep active play indoors on hazardous days."
+    ],
+    "cost_tier": "free",
+    "room_fix_tab": "free",
+    "pm25_reduction_range": "20% – 45% lower outdoor dose",
+    "evidence_note": "Morning thermal inversions routinely double ground-level PM2.5 compared to mid-afternoon dispersion hours.",
+    "applicable_to": { "home_types": ["apartment", "house", "kutcha"], "fuels": ["lpg", "induction", "biomass", "kerosene"], "min_budget": "0" },
+    "tags": ["outdoor", "timing", "vulnerable", "free"]
+  },
+  {
+    "id": "create_clean_room",
+    "title": "Set up one sheltered clean room for children and seniors",
+    "steps": [
+      "Pick the bedroom with the tightest-fitting window and fewest exterior doors.",
+      "Keep its door closed during cooking and peak traffic hours; prioritize any fan filter or purifier here."
+    ],
+    "cost_tier": "free",
+    "room_fix_tab": "free",
+    "pm25_reduction_range": "20% – 40% lower 24h dose for vulnerable members",
+    "evidence_note": "Concentrating sealing and filtration in one sleeping room protects asthma, heart, and elderly members at lowest cost (US EPA Clean Room Guide).",
+    "applicable_to": { "home_types": ["apartment", "house", "kutcha"], "fuels": ["lpg", "induction", "biomass", "kerosene"], "min_budget": "0" },
+    "tags": ["vulnerable", "clean_room", "free"]
+  },
+  {
+    "id": "no_waste_burning",
+    "title": "Never burn dry leaves, trash, or scrap wood for warmth",
+    "steps": [
+      "Bag dry leaves for composting or municipal pickup instead of burning piles.",
+      "Use layered woollens, hot water bottles, or shared indoor warmth rather than open outdoor wood/trash fires."
+    ],
+    "cost_tier": "free",
+    "room_fix_tab": "free",
+    "pm25_reduction_range": "8 – 26 g PM2.5/day community emissions avoided",
+    "evidence_note": "Open residential waste burning emits toxic fine particulates and dioxins directly at breathing height (Wiedinmyer et al., 2014).",
+    "applicable_to": { "home_types": ["apartment", "house", "kutcha"], "fuels": ["lpg", "induction", "biomass", "kerosene"], "min_budget": "0" },
+    "tags": ["community", "emissions", "free"]
+  },
+  {
+    "id": "report_waste_burning",
+    "title": "Report open garbage burning to municipal clean-air helpline",
+    "steps": [
+      "Take a quick photo with location landmark from a safe distance without confronting anyone.",
+      "Log it on the Swachhata app, state PCB WhatsApp helpline, or municipal control room."
+    ],
+    "cost_tier": "free",
+    "room_fix_tab": "free",
+    "pm25_reduction_range": "Prevents recurring neighbourhood smoke plumes",
+    "evidence_note": "Local civic reporting accelerates municipal clearance of recurring roadside dump fires.",
+    "applicable_to": { "home_types": ["apartment", "house", "kutcha"], "fuels": ["lpg", "induction", "biomass", "kerosene"], "min_budget": "0" },
+    "tags": ["community", "civic", "free"]
+  },
+  {
+    "id": "transit_over_twowheeler",
+    "title": "Choose bus or metro over a two-wheeler on peak smog days",
+    "steps": [
+      "Switch from an open scooter/motorbike to a closed-window bus, shared auto with mask, or metro during rush hour.",
+      "If you must ride a two-wheeler, wear a snug N95 under your helmet and avoid idling behind diesel trucks."
+    ],
+    "cost_tier": "free",
+    "room_fix_tab": "free",
+    "pm25_reduction_range": "15% – 35% lower commute inhalation + 0.12–0.38 g/day emissions",
+    "evidence_note": "Two-wheeler riders inhale concentrated tailpipe plumes right at exhaust height without cabin barriers.",
+    "applicable_to": { "home_types": ["apartment", "house", "kutcha"], "fuels": ["lpg", "induction", "biomass", "kerosene"], "min_budget": "0" },
+    "tags": ["commute", "emissions", "free"]
+  },
+  {
+    "id": "carpool_and_recirculate",
+    "title": "Carpool with AC on recirculate and cut engine idling",
+    "steps": [
+      "Share school runs or office commutes with 1–2 neighbours on severe days.",
+      "Switch car ventilation to Recirculate inside heavy traffic (crack briefly every 20 min to avoid CO2 drowsiness) and switch off engines at red lights."
+    ],
+    "cost_tier": "free",
+    "room_fix_tab": "free",
+    "pm25_reduction_range": "30% – 55% lower in-cabin PM2.5 + 0.16–0.48 g/day emissions",
+    "evidence_note": "Cabin recirculate mode with a clean cabin filter significantly reduces tailpipe particulate entry in traffic.",
+    "applicable_to": { "home_types": ["apartment", "house"], "fuels": ["lpg", "induction", "biomass", "kerosene"], "min_budget": "0" },
+    "tags": ["commute", "emissions", "free"]
+  },
+  {
+    "id": "pace_outdoor_exertion",
+    "title": "Slow walking pace and nose-breathe during unavoidable outdoor time",
+    "steps": [
+      "Walk at a calm pace instead of brisk jogging outdoors when PM2.5 exceeds 100 µg/m³.",
+      "Breathe through your nose where comfortable, and move workouts indoors."
+    ],
+    "cost_tier": "free",
+    "room_fix_tab": "free",
+    "pm25_reduction_range": "20% – 40% lower inhaled dose vs vigorous exertion",
+    "evidence_note": "Vigorous exercise can double or triple minute ventilation, pulling far more fine particles deep into the lungs (US EPA Exposure Factors).",
+    "applicable_to": { "home_types": ["apartment", "house", "kutcha"], "fuels": ["lpg", "induction", "biomass", "kerosene"], "min_budget": "0" },
+    "tags": ["outdoor", "commute", "free"]
+  },
+  {
+    "id": "post_commute_rinse",
+    "title": "Wash face, hands, and change outer layers right after returning",
+    "steps": [
+      "Leave dusty shoes outside the main door.",
+      "Rinse face and nostrils with clean water and hang smoky outer jackets away from pillows."
+    ],
+    "cost_tier": "free",
+    "room_fix_tab": "free",
+    "pm25_reduction_range": "Reduces tracked-in soot & irritation (low PM2.5 impact)",
+    "evidence_note": "Limits coarse dust and soot transfer onto bedding and reduces eye/throat irritation.",
+    "applicable_to": { "home_types": ["apartment", "house", "kutcha"], "fuels": ["lpg", "induction", "biomass", "kerosene"], "min_budget": "0" },
+    "tags": ["hygiene", "vulnerable", "free"]
+  },
+  {
+    "id": "wash_curtains_linens",
+    "title": "Wash heavy curtains and shake mats outdoors on a clean afternoon",
+    "steps": [
+      "Heavy drapes trap settled winter soot and release it whenever touched or blown by fans.",
+      "Wash curtains monthly and keep bedsheets covered during daytime dust."
+    ],
+    "cost_tier": "free",
+    "room_fix_tab": "free",
+    "pm25_reduction_range": "5% – 12% lower indoor resuspended dust",
+    "evidence_note": "Soft textiles act as secondary reservoirs for coarse and fine urban dust inside small rooms.",
+    "applicable_to": { "home_types": ["apartment", "house", "kutcha"], "fuels": ["lpg", "induction", "biomass", "kerosene"], "min_budget": "0" },
+    "tags": ["cleaning", "textiles", "free"]
+  },
+  {
+    "id": "dry_damp_walls",
+    "title": "Wipe condensation and dry damp wall corners to prevent mould",
+    "steps": [
+      "Wipe visible damp patches with mild soapy water and keep furniture 5 cm away from cold exterior walls.",
+      "Never dry wet laundry inside sealed bedrooms during winter smog."
+    ],
+    "cost_tier": "free",
+    "room_fix_tab": "free",
+    "pm25_reduction_range": "Cuts bioaerosol & mould triggers (especially for asthma)",
+    "evidence_note": "Dampness and indoor mould strongly worsen asthma exacerbations alongside PM2.5 (WHO Dampness & Mould Guidelines).",
+    "applicable_to": { "home_types": ["apartment", "house", "kutcha"], "fuels": ["lpg", "induction", "biomass", "kerosene"], "min_budget": "0" },
+    "tags": ["mould", "vulnerable", "free"]
+  },
+  {
+    "id": "clean_ac_mesh",
+    "title": "Rinse AC and air-cooler dust mesh filters every 2 weeks",
+    "steps": [
+      "Switch off power, lift the front panel, and wash dust screens under running water.",
+      "Dry completely before reinstalling so air circulation does not blow trapped soot."
+    ],
+    "cost_tier": "free",
+    "room_fix_tab": "free",
+    "pm25_reduction_range": "5% – 10% cleaner indoor airflow",
+    "evidence_note": "Clean pre-filters maintain fan airflow and stop accumulated coarse dust from re-entering room air.",
+    "applicable_to": { "home_types": ["apartment", "house"], "fuels": ["lpg", "induction", "biomass", "kerosene"], "min_budget": "0" },
+    "tags": ["maintenance", "free"]
+  },
+  {
+    "id": "n95_fit_check",
+    "title": "Wear a well-fitted N95/FFP2 respirator for peak outdoor travel",
+    "steps": [
+      "Press the metal nose bridge snugly over your nose and ensure both straps sit firmly without cheek gaps.",
+      "Do a quick seal check: breathe out gently—air should not leak past your eyes.",
+      "Avoid cloth or loose surgical masks on severe smog days; reuse one N95 for 4–5 days until soiled or bent."
+    ],
+    "cost_tier": "low",
+    "room_fix_tab": "diy",
+    "pm25_reduction_range": "65% – 88% outdoor PM2.5 cut (vs 15% – 35% for cloth)",
+    "evidence_note": "Proper facial seal is the key determinant of real-world N95/FFP2 effectiveness (Cherrie et al., 2018).",
+    "applicable_to": { "home_types": ["apartment", "house", "kutcha"], "fuels": ["lpg", "induction", "biomass", "kerosene"], "min_budget": "500" },
+    "tags": ["mask", "commute", "outdoor", "low"]
+  },
+  {
+    "id": "foam_weatherstrip",
+    "title": "Apply stick-on foam weatherstripping to leaky window frames",
+    "steps": [
+      "Clean and dry window frame edges with a cloth.",
+      "Press self-adhesive EPDM or foam tape (Rs 150–300 per roll) along gaps around sliding or wooden frames."
+    ],
+    "cost_tier": "low",
+    "room_fix_tab": "diy",
+    "pm25_reduction_range": "15% – 32% lower indoor infiltration",
+    "evidence_note": "Permanent gasketing outperforms temporary cloth towels across windy winter nights (US EPA Weatherization).",
+    "applicable_to": { "home_types": ["apartment", "house", "kutcha"], "fuels": ["lpg", "induction", "biomass", "kerosene"], "min_budget": "500" },
+    "tags": ["sealing", "diy", "low"]
+  },
+  {
+    "id": "diy_corsi_rosenthal",
+    "title": "Build a DIY Corsi-Rosenthal box-fan HEPA/MERV-13 filter",
+    "steps": [
+      "Tape a MERV-13 or replacement HEPA panel filter tightly to the intake side of an existing box/exhaust fan with cardboard shroud and duct tape.",
+      "Run on medium speed in a closed bedroom; replace the filter when it turns dark grey."
+    ],
+    "cost_tier": "low",
+    "room_fix_tab": "diy",
+    "pm25_reduction_range": "42% – 66% indoor PM2.5 reduction in one closed room",
+    "evidence_note": "Lab and field studies confirm DIY box-fan MERV-13/HEPA builds deliver high CADR at a fraction of commercial purifier cost (Dal Porto et al., 2022).",
+    "applicable_to": { "home_types": ["apartment", "house", "kutcha"], "fuels": ["lpg", "induction", "biomass", "kerosene"], "min_budget": "500" },
+    "tags": ["filtration", "diy", "low"]
+  },
+  {
+    "id": "kitchen_exhaust_fan",
+    "title": "Install a basic 6-inch kitchen exhaust fan venting outdoors",
+    "steps": [
+      "Mount an affordable exhaust fan (Rs 900–1,400) in the kitchen vent opening blowing outward.",
+      "Switch it on 2 minutes before lighting the stove and keep it running 10 minutes after cooking."
+    ],
+    "cost_tier": "low",
+    "room_fix_tab": "diy",
+    "pm25_reduction_range": "45% – 70% drop in indoor cooking PM2.5 & NO2",
+    "evidence_note": "Direct outward exhaust removes combustion gases and oil fumes before they disperse into living areas.",
+    "applicable_to": { "home_types": ["apartment", "house", "kutcha"], "fuels": ["lpg", "kerosene", "biomass"], "min_budget": "500" },
+    "tags": ["cooking", "ventilation", "diy", "low"]
+  },
+  {
+    "id": "indoor_plants_honest",
+    "title": "Indoor plants (honest note: minimal PM2.5 effect)",
+    "steps": [
+      "Enjoy snake plants or pothos for comfort and mood, and wipe their leaves damp so dust does not accumulate.",
+      "Do NOT rely on houseplants to clean winter smog—you would need hundreds of plants per square meter to match one small filter."
+    ],
+    "cost_tier": "low",
+    "room_fix_tab": "diy",
+    "pm25_reduction_range": "< 2% PM2.5 reduction (minimal real-world effect)",
+    "evidence_note": "Cummings & Waring (2020, Journal of Exposure Science) proved potted plants have negligible clean-air delivery rates compared to ventilation or filtration.",
+    "applicable_to": { "home_types": ["apartment", "house", "kutcha"], "fuels": ["lpg", "induction", "biomass", "kerosene"], "min_budget": "0" },
+    "tags": ["myth_bust", "indoor", "low"]
+  },
+  {
+    "id": "hepa_sizing",
+    "title": "Use a True-HEPA purifier sized to room CADR (no ionizer)",
+    "steps": [
+      "Choose a True-HEPA (H13) unit with CADR ≥ 250 m³/h for a standard 150–250 sq ft bedroom, with any ionizer/ozone mode switched OFF.",
+      "Place it 30 cm from walls, keep the room door closed, and run continuously on Auto/Medium during severe smog."
+    ],
+    "cost_tier": "medium",
+    "room_fix_tab": "upgrade",
+    "pm25_reduction_range": "48% – 72% indoor PM2.5 reduction in closed room",
+    "evidence_note": "Randomized trials show properly sized portable HEPA units cut indoor PM2.5 by ~50–70% and improve endothelial & asthma markers (Allen et al., 2011).",
+    "applicable_to": { "home_types": ["apartment", "house"], "fuels": ["lpg", "induction", "biomass", "kerosene"], "min_budget": "5000" },
+    "tags": ["filtration", "upgrade", "medium"]
+  },
+  {
+    "id": "lpg_or_induction_swap",
+    "title": "Switch from biomass/kerosene to LPG or an induction cooktop",
+    "steps": [
+      "Check eligibility for Ujjwala / state LPG subsidy or use a Rs 1,800–2,500 induction stove for daily boiling and dal.",
+      "Even partial clean-fuel stacking (using induction for tea/boiling indoors) cuts peak indoor smoke sharply."
+    ],
+    "cost_tier": "medium",
+    "room_fix_tab": "upgrade",
+    "pm25_reduction_range": "75% – 95% cut in cooking smoke + 10.5–29 g/day community emissions",
+    "evidence_note": "Biomass and kerosene stoves create extreme indoor PM2.5 (200–800 µg/m³); induction removes indoor flame emissions completely (WHO CHEST).",
+    "applicable_to": { "home_types": ["apartment", "house", "kutcha"], "fuels": ["biomass", "kerosene", "lpg"], "min_budget": "5000" },
+    "tags": ["cooking", "emissions", "upgrade", "medium"]
+  },
+  {
+    "id": "ducted_kitchen_chimney",
+    "title": "Upgrade to an externally ducted kitchen chimney hood",
+    "steps": [
+      "Ensure the chimney ducts outside the building rather than recirculating through a mesh.",
+      "Clean baffle filters monthly so suction remains effective during winter cooking."
+    ],
+    "cost_tier": "medium",
+    "room_fix_tab": "upgrade",
+    "pm25_reduction_range": "55% – 80% cooking PM2.5 & NO2 capture",
+    "evidence_note": "Externally vented range hoods capture high-temperature frying aerosols and nitrogen dioxide directly above burners.",
+    "applicable_to": { "home_types": ["apartment", "house"], "fuels": ["lpg", "induction"], "min_budget": "5000" },
+    "tags": ["cooking", "upgrade", "medium"]
+  },
+  {
+    "id": "indoor_pm_monitor",
+    "title": "Use a calibrated laser PM2.5 monitor to time ventilation",
+    "steps": [
+      "Place a basic laser-scattering indoor monitor in the main bedroom away from the kitchen.",
+      "Use real-time indoor vs outdoor readings to verify when sealing or DIY filters are working."
+    ],
+    "cost_tier": "medium",
+    "room_fix_tab": "upgrade",
+    "pm25_reduction_range": "Enables smarter 15% – 25% ventilation timing savings",
+    "evidence_note": "Visible indoor feedback helps families spot hidden cooking/incense spikes and verify filter performance.",
+    "applicable_to": { "home_types": ["apartment", "house"], "fuels": ["lpg", "induction", "biomass", "kerosene"], "min_budget": "5000" },
+    "tags": ["monitoring", "upgrade", "medium"]
+  }
+]

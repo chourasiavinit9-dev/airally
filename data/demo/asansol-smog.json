@@ -1,0 +1,90 @@
+{
+  "city": "Asansol, West Bengal",
+  "pincode": "713301",
+  "lat": 23.6889,
+  "lng": 86.9661,
+  "scenarioNote": "Severe winter thermal inversion episode: cold dawn (11.2°C), near-calm morning winds (2.6 km/h), PM2.5 peaking near 278 µg/m³ (US AQI 328) before partial afternoon mixing around 14:00–15:00.",
+  "demoFamily": {
+    "city": "Asansol, West Bengal",
+    "pincode": "713301",
+    "lat": 23.6889,
+    "lng": 86.9661,
+    "members": [
+      { "id": "m1", "label": "Riya (Age 8)", "ageGroup": "child", "conditions": ["asthma"] },
+      { "id": "m2", "label": "Dida (Age 68)", "ageGroup": "senior", "conditions": ["heart"] },
+      { "id": "m3", "label": "Anirban (Parent)", "ageGroup": "adult", "conditions": ["none"] },
+      { "id": "m4", "label": "Mousumi (Parent)", "ageGroup": "adult", "conditions": ["none"] }
+    ],
+    "homeType": "apartment",
+    "windows": "leaky",
+    "cookingFuel": "lpg",
+    "commuteMode": "two_wheeler",
+    "schoolRunHour": 7,
+    "outdoorWork": false,
+    "budgetTier": "500",
+    "language": "en",
+    "hasPurifier": false,
+    "usesIncenseOrCoil": true
+  },
+  "stations": [
+    {
+      "id": "demo-asansol-court",
+      "name": "Asansol Court More CAAQMS (WBPCB)",
+      "lat": 23.6822,
+      "lng": 86.9524,
+      "distanceKm": 1.6,
+      "pm25": 274.5,
+      "aqi": 325,
+      "level": "hazardous",
+      "timestamp": "2026-11-26T08:00:00Z"
+    },
+    {
+      "id": "demo-burnpur-belt",
+      "name": "Burnpur Riverside Station",
+      "lat": 23.6685,
+      "lng": 86.9241,
+      "distanceKm": 4.9,
+      "pm25": 248.0,
+      "aqi": 299,
+      "level": "very_unhealthy",
+      "timestamp": "2026-11-26T07:45:00Z"
+    },
+    {
+      "id": "demo-raniganj",
+      "name": "Raniganj Industrial Corridor",
+      "lat": 23.6214,
+      "lng": 87.1142,
+      "distanceKm": 16.8,
+      "pm25": 292.4,
+      "aqi": 342,
+      "level": "hazardous",
+      "timestamp": "2026-11-26T07:30:00Z"
+    }
+  ],
+  "hourly": [
+    { "hour": 0, "pm25": 246, "pm10": 350, "aqi": 297, "no2": 58, "ozone": 18, "tempC": 12.8, "humidity": 81, "windKmh": 3.1, "windDirDeg": 305, "precipMm": 0, "boundaryLayerM": 165, "inversionRisk": "high" },
+    { "hour": 1, "pm25": 254, "pm10": 362, "aqi": 304, "no2": 56, "ozone": 16, "tempC": 12.2, "humidity": 83, "windKmh": 2.9, "windDirDeg": 310, "precipMm": 0, "boundaryLayerM": 145, "inversionRisk": "high" },
+    { "hour": 2, "pm25": 261, "pm10": 374, "aqi": 311, "no2": 54, "ozone": 14, "tempC": 11.7, "humidity": 85, "windKmh": 2.6, "windDirDeg": 312, "precipMm": 0, "boundaryLayerM": 130, "inversionRisk": "high" },
+    { "hour": 3, "pm25": 268, "pm10": 382, "aqi": 318, "no2": 53, "ozone": 13, "tempC": 11.3, "humidity": 86, "windKmh": 2.4, "windDirDeg": 315, "precipMm": 0, "boundaryLayerM": 120, "inversionRisk": "high" },
+    { "hour": 4, "pm25": 272, "pm10": 390, "aqi": 322, "no2": 55, "ozone": 12, "tempC": 11.0, "humidity": 88, "windKmh": 2.3, "windDirDeg": 318, "precipMm": 0, "boundaryLayerM": 115, "inversionRisk": "high" },
+    { "hour": 5, "pm25": 276, "pm10": 398, "aqi": 326, "no2": 60, "ozone": 13, "tempC": 10.9, "humidity": 89, "windKmh": 2.2, "windDirDeg": 320, "precipMm": 0, "boundaryLayerM": 110, "inversionRisk": "high" },
+    { "hour": 6, "pm25": 284, "pm10": 412, "aqi": 334, "no2": 68, "ozone": 14, "tempC": 11.2, "humidity": 88, "windKmh": 2.5, "windDirDeg": 315, "precipMm": 0, "boundaryLayerM": 125, "inversionRisk": "high" },
+    { "hour": 7, "pm25": 292, "pm10": 425, "aqi": 342, "no2": 78, "ozone": 16, "tempC": 12.1, "humidity": 84, "windKmh": 2.8, "windDirDeg": 308, "precipMm": 0, "boundaryLayerM": 150, "inversionRisk": "high" },
+    { "hour": 8, "pm25": 274, "pm10": 396, "aqi": 324, "no2": 74, "ozone": 22, "tempC": 14.2, "humidity": 76, "windKmh": 4.2, "windDirDeg": 302, "precipMm": 0, "boundaryLayerM": 240, "inversionRisk": "high" },
+    { "hour": 9, "pm25": 236, "pm10": 342, "aqi": 287, "no2": 65, "ozone": 31, "tempC": 16.9, "humidity": 66, "windKmh": 5.9, "windDirDeg": 295, "precipMm": 0, "boundaryLayerM": 420, "inversionRisk": "moderate" },
+    { "hour": 10, "pm25": 194, "pm10": 282, "aqi": 245, "no2": 52, "ozone": 44, "tempC": 19.6, "humidity": 56, "windKmh": 7.6, "windDirDeg": 290, "precipMm": 0, "boundaryLayerM": 680, "inversionRisk": "moderate" },
+    { "hour": 11, "pm25": 158, "pm10": 234, "aqi": 209, "no2": 42, "ozone": 56, "tempC": 22.1, "humidity": 48, "windKmh": 9.4, "windDirDeg": 286, "precipMm": 0, "boundaryLayerM": 960, "inversionRisk": "low" },
+    { "hour": 12, "pm25": 134, "pm10": 198, "aqi": 192, "no2": 36, "ozone": 64, "tempC": 23.8, "humidity": 43, "windKmh": 10.8, "windDirDeg": 282, "precipMm": 0, "boundaryLayerM": 1180, "inversionRisk": "low" },
+    { "hour": 13, "pm25": 118, "pm10": 176, "aqi": 183, "no2": 33, "ozone": 68, "tempC": 24.7, "humidity": 40, "windKmh": 11.6, "windDirDeg": 280, "precipMm": 0, "boundaryLayerM": 1290, "inversionRisk": "low" },
+    { "hour": 14, "pm25": 109, "pm10": 164, "aqi": 179, "no2": 31, "ozone": 70, "tempC": 25.1, "humidity": 39, "windKmh": 12.1, "windDirDeg": 278, "precipMm": 0, "boundaryLayerM": 1320, "inversionRisk": "low" },
+    { "hour": 15, "pm25": 114, "pm10": 170, "aqi": 181, "no2": 34, "ozone": 66, "tempC": 24.4, "humidity": 42, "windKmh": 10.9, "windDirDeg": 284, "precipMm": 0, "boundaryLayerM": 1140, "inversionRisk": "low" },
+    { "hour": 16, "pm25": 136, "pm10": 202, "aqi": 193, "no2": 42, "ozone": 54, "tempC": 22.6, "humidity": 49, "windKmh": 8.4, "windDirDeg": 292, "precipMm": 0, "boundaryLayerM": 760, "inversionRisk": "moderate" },
+    { "hour": 17, "pm25": 174, "pm10": 256, "aqi": 225, "no2": 58, "ozone": 38, "tempC": 19.8, "humidity": 60, "windKmh": 5.5, "windDirDeg": 300, "precipMm": 0, "boundaryLayerM": 390, "inversionRisk": "moderate" },
+    { "hour": 18, "pm25": 218, "pm10": 318, "aqi": 269, "no2": 72, "ozone": 24, "tempC": 17.5, "humidity": 69, "windKmh": 4.1, "windDirDeg": 306, "precipMm": 0, "boundaryLayerM": 230, "inversionRisk": "high" },
+    { "hour": 19, "pm25": 248, "pm10": 356, "aqi": 299, "no2": 79, "ozone": 19, "tempC": 16.1, "humidity": 74, "windKmh": 3.4, "windDirDeg": 310, "precipMm": 0, "boundaryLayerM": 185, "inversionRisk": "high" },
+    { "hour": 20, "pm25": 264, "pm10": 378, "aqi": 314, "no2": 76, "ozone": 17, "tempC": 15.0, "humidity": 78, "windKmh": 3.0, "windDirDeg": 312, "precipMm": 0, "boundaryLayerM": 165, "inversionRisk": "high" },
+    { "hour": 21, "pm25": 270, "pm10": 386, "aqi": 320, "no2": 70, "ozone": 16, "tempC": 14.2, "humidity": 80, "windKmh": 2.9, "windDirDeg": 314, "precipMm": 0, "boundaryLayerM": 155, "inversionRisk": "high" },
+    { "hour": 22, "pm25": 265, "pm10": 380, "aqi": 315, "no2": 64, "ozone": 16, "tempC": 13.6, "humidity": 81, "windKmh": 2.8, "windDirDeg": 312, "precipMm": 0, "boundaryLayerM": 150, "inversionRisk": "high" },
+    { "hour": 23, "pm25": 258, "pm10": 368, "aqi": 308, "no2": 60, "ozone": 17, "tempC": 13.1, "humidity": 82, "windKmh": 2.9, "windDirDeg": 308, "precipMm": 0, "boundaryLayerM": 155, "inversionRisk": "high" }
+  ]
+}

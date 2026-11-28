@@ -1,0 +1,397 @@
+/*
+ * AirAlly Telemetry Widgets Design Tokens
+ * Exposed as CSS Custom Properties AND Tailwind v4 @theme tokens.
+ * Supports:
+ *   - Default Dark Telemetry (.telemetry-dark / .dark) — Canvas #070B11
+ *   - Light Theme (:root / .telemetry-light) — WCAG AA
+ *   - High-Contrast Theme (.high-contrast) — WCAG AAA
+ */
+
+@theme {
+  --color-telemetry-canvas: #070b11;
+  --color-telemetry-good: #10b981;
+  --color-telemetry-moderate: #f59e0b;
+  --color-telemetry-poor: #f97316;
+  --color-telemetry-severe: #ef4444;
+  --color-telemetry-hazardous: #b91c1c;
+  --color-telemetry-accent: #38bdf8;
+  --color-telemetry-text: #e2e8f0;
+  --color-telemetry-muted: #94a3b8;
+  --radius-widget: 24px;
+  --font-widget-sans: 'Inter', 'Plus Jakarta Sans', 'Noto Sans Devanagari', 'Noto Sans Bengali', system-ui, -apple-system, sans-serif;
+  --font-widget-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+}
+
+/* Telemetry Bento Dark Surface (default visual match for the iOS-widget dark telemetry aesthetic) */
+.telemetry-surface {
+  --tw-canvas: #070b11;
+  --tw-card-bg: rgba(15, 23, 42, 0.7);
+  --tw-card-bg-elevated: rgba(15, 23, 42, 0.88);
+  --tw-card-border: rgba(255, 255, 255, 0.08);
+  --tw-card-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.09);
+  --tw-radius: 24px;
+  --tw-padding: 16px;
+
+  --tw-text: #e2e8f0;
+  --tw-muted: #94a3b8;
+  --tw-surface-well: rgba(2, 6, 23, 0.55);
+  --tw-grid-line: rgba(148, 163, 184, 0.14);
+
+  /* Status palette (always paired with icon + text label, never colour alone) */
+  --tw-good: #10b981;
+  --tw-moderate: #f59e0b;
+  --tw-poor: #f97316;
+  --tw-severe: #ef4444;
+  --tw-hazardous: #b91c1c;
+  --tw-accent: #38bdf8;
+
+  /* Exposure source palette */
+  --tw-src-outdoor: #818cf8;
+  --tw-src-commute: #e879f9;
+  --tw-src-indoor: #38bdf8;
+  --tw-dot-empty: rgba(148, 163, 184, 0.18);
+
+  --tw-hazard-stripe: rgba(239, 68, 68, 0.22);
+  font-family: var(--font-widget-sans);
+  color: var(--tw-text);
+}
+
+/* Light Telemetry Variant (WCAG AA compliant contrast) */
+.telemetry-surface.telemetry-light {
+  --tw-canvas: #eef4fb;
+  --tw-card-bg: rgba(255, 255, 255, 0.92);
+  --tw-card-bg-elevated: #ffffff;
+  --tw-card-border: rgba(15, 23, 42, 0.14);
+  --tw-card-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+
+  --tw-text: #0f172a;
+  --tw-muted: #475569;
+  --tw-surface-well: #f1f5f9;
+  --tw-grid-line: rgba(15, 23, 42, 0.12);
+
+  --tw-good: #047857;
+  --tw-moderate: #b45309;
+  --tw-poor: #c2410c;
+  --tw-severe: #b91c1c;
+  --tw-hazardous: #991b1b;
+  --tw-accent: #0369a1;
+
+  --tw-src-outdoor: #4338ca;
+  --tw-src-commute: #a21caf;
+  --tw-src-indoor: #0369a1;
+  --tw-dot-empty: rgba(15, 23, 42, 0.12);
+
+  --tw-hazard-stripe: rgba(185, 28, 28, 0.14);
+}
+
+/* High-Contrast Variant (WCAG AAA) */
+.high-contrast .telemetry-surface,
+.telemetry-surface.telemetry-high-contrast {
+  --tw-canvas: #ffffff;
+  --tw-card-bg: #ffffff;
+  --tw-card-bg-elevated: #ffffff;
+  --tw-card-border: #0f172a;
+  --tw-card-highlight: none;
+
+  --tw-text: #000000;
+  --tw-muted: #1e293b;
+  --tw-surface-well: #f1f5f9;
+  --tw-grid-line: rgba(15, 23, 42, 0.35);
+
+  --tw-good: #005a32;
+  --tw-moderate: #8a3600;
+  --tw-poor: #9a3412;
+  --tw-severe: #991b1b;
+  --tw-hazardous: #7f1d1d;
+  --tw-accent: #00449e;
+
+  --tw-src-outdoor: #312e81;
+  --tw-src-commute: #701a75;
+  --tw-src-indoor: #00449e;
+  --tw-dot-empty: rgba(15, 23, 42, 0.2);
+
+  --tw-hazard-stripe: rgba(153, 27, 27, 0.22);
+}
+
+.telemetry-card {
+  background: var(--tw-card-bg);
+  border: 1px solid var(--tw-card-border);
+  border-radius: var(--tw-radius);
+  padding: var(--tw-padding);
+  box-shadow: var(--tw-card-highlight), 0 12px 32px rgba(2, 6, 23, 0.26);
+  backdrop-filter: blur(14px);
+  transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 200ms ease,
+    box-shadow 220ms ease;
+}
+
+.telemetry-card:hover {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--tw-accent) 34%, var(--tw-card-border));
+  box-shadow: var(--tw-card-highlight), 0 18px 38px rgba(2, 6, 23, 0.34);
+}
+
+.high-contrast .telemetry-card,
+.telemetry-high-contrast .telemetry-card {
+  border-width: 2px;
+  backdrop-filter: none;
+  box-shadow: none;
+}
+
+.high-contrast .telemetry-card:hover,
+.telemetry-high-contrast .telemetry-card:hover {
+  transform: none;
+  box-shadow: none;
+}
+
+.telemetry-mono {
+  font-family: var(--font-widget-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes telemetry-hazard-scroll {
+  0% {
+    background-position: 0 0;
+  }
+  100% {
+    background-position: 22.63px 0;
+  }
+}
+
+.telemetry-hazard-header {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    var(--tw-hazard-stripe),
+    var(--tw-hazard-stripe) 8px,
+    transparent 8px,
+    transparent 16px
+  );
+  background-size: 22.63px 22.63px;
+  animation: telemetry-hazard-scroll 2.2s linear infinite;
+}
+
+@keyframes telemetry-pulse {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
+
+.telemetry-pulse {
+  animation: telemetry-pulse 1.8s ease-in-out infinite;
+}
+
+@keyframes telemetry-shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.telemetry-shimmer {
+  background: linear-gradient(
+    90deg,
+    rgba(148, 163, 184, 0.12) 25%,
+    rgba(148, 163, 184, 0.28) 50%,
+    rgba(148, 163, 184, 0.12) 75%
+  );
+  background-size: 200% 100%;
+  animation: telemetry-shimmer 1.6s ease-in-out infinite;
+}
+
+@keyframes telemetry-card-enter {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.telemetry-card-enter {
+  animation: telemetry-card-enter 380ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes telemetry-bar-grow {
+  0% {
+    opacity: 0.25;
+    transform: scaleY(0.15);
+  }
+  100% {
+    opacity: 1;
+    transform: scaleY(1);
+  }
+}
+
+.telemetry-bar-grow {
+  transform-box: fill-box;
+  transform-origin: bottom center;
+  animation: telemetry-bar-grow 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes telemetry-dot-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(1.12);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.telemetry-dot-pop {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: telemetry-dot-pop 340ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes telemetry-radar-bloom {
+  0% {
+    opacity: 0;
+    transform: scale(0.25);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.telemetry-radar-bloom {
+  transform-box: view-box;
+  transform-origin: 95px 95px;
+  animation: telemetry-radar-bloom 520ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes telemetry-radar-sweep {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+.telemetry-radar-sweep {
+  transform-box: view-box;
+  transform-origin: 95px 95px;
+  animation: telemetry-radar-sweep 7.5s linear infinite;
+}
+
+@keyframes telemetry-playhead-glow {
+  0%, 100% {
+    opacity: 0.92;
+    filter: drop-shadow(0 0 3px rgba(255, 255, 255, 0.65));
+  }
+  50% {
+    opacity: 1;
+    filter: drop-shadow(0 0 8px rgba(56, 189, 248, 0.95));
+  }
+}
+
+.telemetry-playhead-glow {
+  animation: telemetry-playhead-glow 2.4s ease-in-out infinite;
+}
+
+@keyframes telemetry-cta-breathe {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.32);
+  }
+  50% {
+    box-shadow: 0 0 0 6px rgba(239, 68, 68, 0);
+  }
+}
+
+.telemetry-cta-breathe {
+  animation: telemetry-cta-breathe 2.4s ease-in-out infinite;
+}
+
+@keyframes telemetry-modal-enter {
+  0% {
+    opacity: 0;
+    transform: translateY(8px) scale(0.97);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.telemetry-modal-enter {
+  animation: telemetry-modal-enter 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes telemetry-backdrop-enter {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+.telemetry-backdrop-enter {
+  animation: telemetry-backdrop-enter 180ms ease-out both;
+}
+
+@keyframes telemetry-panel-reveal {
+  0% {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.telemetry-panel-reveal {
+  animation: telemetry-panel-reveal 200ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Subtle radial accent flash surface driven by Tailwind transition-opacity duration-500 ease-in-out */
+.telemetry-refresh-sheen {
+  background: radial-gradient(
+    120% 70% at 50% 0%,
+    color-mix(in srgb, var(--tw-accent) 18%, transparent) 0%,
+    transparent 74%
+  );
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--tw-accent) 45%, transparent);
+}
+
+.high-contrast .telemetry-refresh-sheen,
+.telemetry-high-contrast .telemetry-refresh-sheen {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .telemetry-pulse,
+  .telemetry-shimmer,
+  .telemetry-hazard-header,
+  .telemetry-card-enter,
+  .telemetry-bar-grow,
+  .telemetry-dot-pop,
+  .telemetry-radar-bloom,
+  .telemetry-radar-sweep,
+  .telemetry-playhead-glow,
+  .telemetry-cta-breathe,
+  .telemetry-modal-enter,
+  .telemetry-backdrop-enter,
+  .telemetry-panel-reveal,
+  .telemetry-surface *,
+  .telemetry-surface *::before,
+  .telemetry-surface *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

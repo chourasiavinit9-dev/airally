@@ -1,0 +1,330 @@
+import 'dotenv/config';
+import express, {
+  type ErrorRequestHandler,
+  type Request,
+  type RequestHandler,
+  type Response,
+} from 'express';
+import fs from 'node:fs';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+import multer from 'multer';
+import { z } from 'zod';
+import {
+  getAirQualityAndForecast,
+  loadCommunityDemo,
+  loadDemoSmogSeed,
+  loadHacksLibrary,
+  searchCities,
+} from './lib/data-tools.ts';
+import { generateSmartDailyPlan } from './lib/plan-engine.ts';
+import { auditRoomPhoto } from './lib/room-auditor.ts';
+import { HouseholdProfileSchema } from './lib/types.ts';
+import {
+  createDualRateLimiter,
+  createRateLimiter,
+  detectImageType,
+  parseCoordinate,
+  securityHeaders,
+  stripControlChars,
+} from './server/security.ts';
+
+const PORT = Number(process.env.PORT || 3000);
+const isProduction = process.env.NODE_ENV === 'production';
+
+const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
+const UNSUPPORTED_PHOTO_MESSAGE = 'Only JPG and PNG room photos are supported.';
+
+// RAM-only storage (max 5 MB, JPEG/PNG only) so photos are never written to disk.
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: MAX_PHOTO_BYTES, files: 1 },
+  fileFilter: (_req, file, cb) => {
+    if (file.mimetype === 'image/jpeg' || file.mimetype === 'image/png') {
+      cb(null, true);
+    } else {
+      cb(new Error(UNSUPPORTED_PHOTO_MESSAGE));
+    }
+  },
+});
+
+const PlanRequestSchema = z.object({
+  profile: HouseholdProfileSchema,
+  forceDemo: z.boolean().optional().default(false),
+  voiceNote: z.string().max(300).transform(stripControlChars).optional(),
+});
+
+// Sample ids are validated for shape here; auditRoomPhoto checks them against its own allowlist.
+const SampleIdSchema = z.string().regex(/^[a-z0-9_-]{1,40}$/i).optional();
+
+const ROUTE_PROFILES = {
+  car: 'driving-car',
+  cycle: 'cycling-regular',
+  walk: 'foot-walking',
+} as const;
+
+/** Express 4 does not catch rejected promises; this forwards them to the error handler. */
+const asyncHandler =
+  (handler: (req: Request, res: Response) => Promise<unknown>): RequestHandler =>
+  (req, res, next) => {
+    handler(req, res).catch(next);
+  };
+
+let guidanceCache: unknown;
+function loadGuidance(): unknown {
+  if (guidanceCache === undefined) {
+    const guidancePath = path.resolve(process.cwd(), 'data/guidance.json');
+    guidanceCache = JSON.parse(fs.readFileSync(guidancePath, 'utf-8'));
+  }
+  return guidanceCache;
+}
+
+const handlePhotoUpload: RequestHandler = (req, res, next) => {
+  upload.single('photo')(req, res, (err: unknown) => {
+    if (!err) return next();
+    if (err instanceof multer.MulterError) {
+      const message =
+        err.code === 'LIMIT_FILE_SIZE' ? 'Photo is larger than 5 MB.' : 'Invalid photo upload.';
+      return res.status(400).json({ error: message });
+    }
+    if (err instanceof Error && err.message === UNSUPPORTED_PHOTO_MESSAGE) {
+      return res.status(400).json({ error: UNSUPPORTED_PHOTO_MESSAGE });
+    }
+    return next(err);
+  });
+};
+
+const errorHandler: ErrorRequestHandler = (err, _req, res, next) => {
+  if (res.headersSent) return next(err);
+  const status = typeof err?.status === 'number' && err.status >= 400 && err.status < 500 ? err.status : 500;
+  if (status === 500) {
+    console.error('[server] Unhandled error:', err);
+  }
+  res.status(status).json({
+    error: status === 500 ? 'Something went wrong. Please try again.' : 'Invalid request.',
+  });
+};
+
+export interface CreateAppOptions {
+  /** Serve the React client (Vite in dev, dist/ in production). Tests pass false. */
+  serveClient?: boolean;
+}
+
+export async function createApp({ serveClient = true }: CreateAppOptions = {}) {
+  const app = express();
+  app.disable('x-powered-by');
+
+  const trustProxyHops = Number(process.env.TRUST_PROXY_HOPS ?? 0);
+  if (trustProxyHops > 0) app.set('trust proxy', trustProxyHops);
+
+  app.use(securityHeaders(isProduction));
+  app.use(express.json({ limit: '100kb' }));
+  app.use('/api', createRateLimiter(120, 60_000));
+
+  // Routes that call paid LLMs or third-party APIs get dual burst+sliding rate limits.
+  const planLimiter = createDualRateLimiter(5, 3_000, 10, 60_000);
+  const roomAuditLimiter = createDualRateLimiter(10, 3_000, 15, 60_000);
+  const geocodeLimiter = createRateLimiter(30, 60_000);
+  const routeLimiter = createRateLimiter(20, 60_000);
+
+  app.get('/api/health', (_req, res) => {
+    res.json({ ok: true });
+  });
+
+  app.get('/api/demo-family', (_req, res) => {
+    const seed = loadDemoSmogSeed();
+    res.json({ profile: seed.demoFamily, scenarioNote: seed.scenarioNote });
+  });
+
+  app.get(
+    '/api/geocode',
+    geocodeLimiter,
+    asyncHandler(async (req, res) => {
+      const q = typeof req.query.q === 'string' ? req.query.q.trim().slice(0, 80) : '';
+      res.json(await searchCities(q));
+    }),
+  );
+
+  app.get(
+    '/api/air-quality',
+    asyncHandler(async (req, res) => {
+      const lat = parseCoordinate(req.query.lat, -90, 90);
+      const lng = parseCoordinate(req.query.lng, -180, 180);
+      if (lat === null || lng === null) {
+        return res.status(400).json({ error: 'Valid lat and lng query parameters are required.' });
+      }
+      const snapshot = await getAirQualityAndForecast(lat, lng, { forceDemo: req.query.demo === 'true' });
+      return res.json(snapshot);
+    }),
+  );
+
+  app.get('/api/hacks', (_req, res) => {
+    res.json({ hacks: loadHacksLibrary() });
+  });
+
+  app.get('/api/community', (_req, res) => {
+    res.json(loadCommunityDemo());
+  });
+
+  app.get('/api/guidance', (_req, res) => {
+    try {
+      res.setHeader('Cache-Control', 'public, max-age=3600');
+      return res.json(loadGuidance());
+    } catch {
+      return res.status(404).json({ error: 'Offline guidance file missing.' });
+    }
+  });
+
+  // Optional server-side distance lookup, only when OPENROUTESERVICE_API_KEY is configured.
+  app.get(
+    '/api/route-distance',
+    routeLimiter,
+    asyncHandler(async (req, res) => {
+      const key = process.env.OPENROUTESERVICE_API_KEY?.trim();
+      if (!key) {
+        return res.json({
+          available: false,
+          reason: 'Routing API key not configured; enter trip distance manually.',
+        });
+      }
+
+      const startLat = parseCoordinate(req.query.startLat, -90, 90);
+      const startLng = parseCoordinate(req.query.startLng, -180, 180);
+      const endLat = parseCoordinate(req.query.endLat, -90, 90);
+      const endLng = parseCoordinate(req.query.endLng, -180, 180);
+      if (startLat === null || startLng === null || endLat === null || endLng === null) {
+        return res.status(400).json({ error: 'Valid startLat, startLng, endLat, endLng required.' });
+      }
+
+      const mode = typeof req.query.mode === 'string' && Object.hasOwn(ROUTE_PROFILES, req.query.mode)
+        ? (req.query.mode as keyof typeof ROUTE_PROFILES)
+        : 'car';
+
+      try {
+        const url = `https://api.openrouteservice.org/v2/directions/${ROUTE_PROFILES[mode]}?start=${startLng},${startLat}&end=${endLng},${endLat}`;
+        const resp = await fetch(url, {
+          headers: { Authorization: key, Accept: 'application/json' },
+          signal: AbortSignal.timeout(5000),
+        });
+        if (!resp.ok) {
+          return res.json({ available: false, reason: 'Routing provider returned non-OK status.' });
+        }
+        const data = (await resp.json()) as {
+          features?: Array<{ properties?: { summary?: { distance?: number } } }>;
+        };
+        const meters = data.features?.[0]?.properties?.summary?.distance;
+        if (typeof meters === 'number' && Number.isFinite(meters)) {
+          return res.json({ available: true, distanceKm: Math.round((meters / 1000) * 10) / 10 });
+        }
+        return res.json({ available: false, reason: 'No route summary returned.' });
+      } catch {
+        return res.json({ available: false, reason: 'Routing request timed out.' });
+      }
+    }),
+  );
+
+  app.post(
+    '/api/plan',
+    planLimiter,
+    asyncHandler(async (req, res) => {
+      const parsed = PlanRequestSchema.safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({
+          error: 'Invalid household profile payload.',
+          details: parsed.error.flatten(),
+        });
+      }
+      const result = await generateSmartDailyPlan(parsed.data.profile, {
+        forceDemo: parsed.data.forceDemo,
+        voiceNote: parsed.data.voiceNote,
+      });
+      return res.json(result);
+    }),
+  );
+
+  app.post(
+    '/api/room-audit',
+    roomAuditLimiter,
+    handlePhotoUpload,
+    asyncHandler(async (req, res) => {
+      const file = req.file;
+      try {
+        const sampleId = SampleIdSchema.safeParse(req.body?.sampleId);
+        if (!sampleId.success) {
+          return res.status(400).json({ error: 'Invalid demo room id.' });
+        }
+        if (!file && !sampleId.data) {
+          return res.status(400).json({ error: 'Upload a JPG/PNG room photo (max 5 MB) or select a demo room.' });
+        }
+
+        // Trust the file signature, not the client-declared MIME type.
+        const detectedType = file ? detectImageType(file.buffer) : undefined;
+        if (file && !detectedType) {
+          return res.status(400).json({ error: UNSUPPORTED_PHOTO_MESSAGE });
+        }
+
+        const result = await auditRoomPhoto({
+          buffer: file?.buffer,
+          mimeType: detectedType ?? undefined,
+          sampleId: sampleId.data,
+        });
+        return res.json(result);
+      } finally {
+        // Best-effort: overwrite the uploaded bytes before the request ends. Nothing is written to disk.
+        file?.buffer.fill(0);
+      }
+    }),
+  );
+
+  // Unknown API routes must return JSON, not the SPA shell.
+  app.use('/api', (_req, res) => {
+    res.status(404).json({ error: 'Not found.' });
+  });
+
+  if (serveClient) {
+    if (!isProduction) {
+      const { createServer: createViteServer } = await import('vite');
+      const vite = await createViteServer({ server: { middlewareMode: true }, appType: 'spa' });
+      app.use(vite.middlewares);
+    } else {
+      const distDir = path.resolve(process.cwd(), 'dist');
+      app.use(
+        express.static(distDir, {
+          setHeaders(res, filePath) {
+            // Vite fingerprints files under /assets, so they can be cached forever; everything else revalidates.
+            const immutable = filePath.includes(`${path.sep}assets${path.sep}`);
+            res.setHeader('Cache-Control', immutable ? 'public, max-age=31536000, immutable' : 'no-cache');
+          },
+        }),
+      );
+      app.get('*', (_req: Request, res: Response) => {
+        const indexFile = path.join(distDir, 'index.html');
+        if (fs.existsSync(indexFile)) {
+          res.setHeader('Cache-Control', 'no-cache');
+          res.sendFile(indexFile);
+        } else {
+          res.status(404).send('Build output missing. Run npm run build first.');
+        }
+      });
+    }
+  }
+
+  app.use(errorHandler);
+  return app;
+}
+
+const isEntryPoint =
+  typeof process.argv[1] === 'string' && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href;
+
+if (isEntryPoint) {
+  createApp()
+    .then((app) => {
+      app.listen(PORT, '0.0.0.0', () => {
+        console.log(`AirAlly server listening on http://0.0.0.0:${PORT}`);
+      });
+    })
+    .catch((err: unknown) => {
+      console.error('Failed to start server:', err);
+      process.exit(1);
+    });
+}

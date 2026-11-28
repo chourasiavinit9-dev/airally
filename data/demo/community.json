@@ -1,0 +1,92 @@
+{
+  "simulatedNotice": "Simulated demo data for PIN 713301 (Asansol Court More & Burnpur Road). Live multi-household sync is not active in this demo.",
+  "groupName": "PIN 713301 — Court More & Burnpur Clean Air Circle",
+  "collectiveGoalPledges": 250,
+  "pledges": [
+    {
+      "id": "pledge-no-burning",
+      "actionKey": "no_waste_burning",
+      "title": "Zero leaf & garbage burning this week",
+      "description": "Compost or bag dry leaves and skip roadside trash fires during cold evenings.",
+      "cost_tier": "free",
+      "participants": 64,
+      "goalParticipants": 100,
+      "recentNote": "Block B RWA switched garden waste to composting bins."
+    },
+    {
+      "id": "pledge-transit",
+      "actionKey": "transit_over_twowheeler",
+      "title": "Bus, metro, or walk 3 days instead of two-wheeler",
+      "description": "Cut personal tailpipe exposure and morning corridor emissions on high-AQI days.",
+      "cost_tier": "free",
+      "participants": 48,
+      "goalParticipants": 80,
+      "recentNote": "11 parents from St. Vincent lane formed a walking school bus."
+    },
+    {
+      "id": "pledge-clean-cook",
+      "actionKey": "clean_cooking_swap",
+      "title": "Use LPG or induction instead of wood/coal heating",
+      "description": "Avoid solid-fuel cooking or coal sigri indoors during winter nights.",
+      "cost_tier": "free",
+      "participants": 31,
+      "goalParticipants": 50,
+      "recentNote": "Sen Residency staff quarters moved evening tea prep to induction."
+    },
+    {
+      "id": "pledge-carpool",
+      "actionKey": "carpool_no_idle",
+      "title": "Carpool & engine-off at school gates",
+      "description": "Switch off idling vehicles outside school pickup gates and share 2+ rides.",
+      "cost_tier": "free",
+      "participants": 39,
+      "goalParticipants": 60,
+      "recentNote": "Parents outside DAV Gate 2 pledged zero engine idling."
+    },
+    {
+      "id": "pledge-no-coils",
+      "actionKey": "skip_incense_coils",
+      "title": "Skip mosquito coils & incense on AQI 200+ days",
+      "description": "Use bed nets or window screens instead of burning coils in sealed rooms.",
+      "cost_tier": "free",
+      "participants": 52,
+      "goalParticipants": 75,
+      "recentNote": "Adopted by 18 apartments in Shristinagar Tower 4."
+    }
+  ],
+  "leaderboard": [
+    { "id": "lb-1", "name": "Shristinagar Tower 4 (RWA)", "type": "Building", "households": 42, "avgScore": 84, "weeklyActions": 198 },
+    { "id": "lb-2", "name": "Burnpur Riverside High Parents", "type": "School", "households": 38, "avgScore": 79, "weeklyActions": 172 },
+    { "id": "lb-3", "name": "Court More Lane 3 Residents", "type": "Neighbourhood", "households": 27, "avgScore": 76, "weeklyActions": 131 },
+    { "id": "lb-4", "name": "Sen Raleigh Road Co-op", "type": "Building", "households": 24, "avgScore": 71, "weeklyActions": 109 }
+  ],
+  "challenges": [
+    {
+      "id": "ch-no-burn",
+      "title": "No Waste Burning Week",
+      "subtitle": "Keep 7 consecutive evenings smoke-free in PIN 713301",
+      "progress": 64,
+      "target": 100,
+      "rewardNote": "Saves 510 – 1,660 g PM2.5/day across participating blocks",
+      "actionKey": "no_waste_burning"
+    },
+    {
+      "id": "ch-bus-walk",
+      "title": "Bus or Walk 3 Days",
+      "subtitle": "Swap peak-hour two-wheeler trips for transit or carpools",
+      "progress": 48,
+      "target": 80,
+      "rewardNote": "Cuts morning corridor soot & lowers rider inhalation dose",
+      "actionKey": "transit_over_twowheeler"
+    },
+    {
+      "id": "ch-damp-seal",
+      "title": "Damp-Mop & Seal Evening Sprint",
+      "subtitle": "Skip dry sweeping & incense while sealing evening drafts",
+      "progress": 52,
+      "target": 75,
+      "rewardNote": "Protects asthmatic children & seniors inside sealed bedrooms",
+      "actionKey": "skip_incense_coils"
+    }
+  ]
+}

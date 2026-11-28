@@ -1,0 +1,44 @@
+{
+  "version": "1.0",
+  "disclaimer": "Not medical advice. For breathlessness, chest pain, or severe wheeze, seek medical care immediately.",
+  "quickFiveMinuteActions": [
+    {
+      "id": "quick-seal-windows",
+      "title": "Close exterior windows & place rolled damp towel at main door gap",
+      "effortMinutes": 2,
+      "estimatedImpactScore": 9,
+      "cost_tier": "free",
+      "why": "Cuts peak-hour outdoor PM2.5 infiltration immediately with zero cost."
+    },
+    {
+      "id": "quick-exhaust-cook",
+      "title": "Close kitchen door, cover pots with lids, and turn on exhaust while cooking",
+      "effortMinutes": 1,
+      "estimatedImpactScore": 8,
+      "cost_tier": "free",
+      "why": "Stops cooking plumes from spreading across sleeping and living rooms."
+    },
+    {
+      "id": "quick-skip-incense",
+      "title": "Skip incense sticks, dhoop, and mosquito coils today",
+      "effortMinutes": 1,
+      "estimatedImpactScore": 8,
+      "cost_tier": "free",
+      "why": "Eliminates avoidable indoor smouldering PM2.5 spikes."
+    },
+    {
+      "id": "quick-wet-mop",
+      "title": "Use a damp cloth or wet mop instead of dry broom sweeping",
+      "effortMinutes": 5,
+      "estimatedImpactScore": 7,
+      "cost_tier": "free",
+      "why": "Prevents resuspending settled fine dust back into breathing height."
+    }
+  ],
+  "emergencySigns": [
+    "Shortness of breath at rest or difficulty speaking full sentences",
+    "Chest tightness, chest pain, or persistent dizziness",
+    "Severe wheezing or rescue inhaler not providing relief"
+  ],
+  "offlineNotice": "Cached guidance available offline. Live station readings resume automatically when connectivity returns."
+}

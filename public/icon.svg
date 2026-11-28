@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="AirAlly icon">
+  <rect width="512" height="512" rx="112" fill="#070B11" />
+  <circle cx="256" cy="256" r="172" fill="#0F172A" stroke="#38BDF8" stroke-width="20" />
+  <path d="M168 276c24-44 64-66 120-66 28 0 52-10 64-28-4 68-42 122-116 134-34 6-58-10-68-40z" fill="#10B981" />
+  <path d="M162 292c34-18 76-26 132-24" fill="none" stroke="#E2E8F0" stroke-width="16" stroke-linecap="round" />
+</svg>

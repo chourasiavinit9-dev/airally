@@ -1,0 +1,6 @@
+{
+  "name": "AirAlly",
+  "description": "GenAI-powered winter smog decision engine with timed daily plans, deterministic Exposure Impact Receipt, Vision Room Auditor, and Dual Ledger.",
+  "requestFramePermissions": ["geolocation", "microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

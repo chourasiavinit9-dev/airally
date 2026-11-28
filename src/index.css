@@ -1,0 +1,569 @@
+@import "tailwindcss";
+@import "./styles/tokens.css";
+@import "leaflet/dist/leaflet.css";
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --bg-canvas: #eef4fb;
+  --bg-canvas-accent: radial-gradient(circle at 12% 10%, rgba(219, 234, 254, 0.72), transparent 44%),
+    radial-gradient(circle at 88% 82%, rgba(237, 233, 254, 0.58), transparent 48%),
+    #eef4fb;
+  --bg-panel: rgba(248, 251, 255, 0.88);
+  --bg-surface: #ffffff;
+  --bg-surface-alt: #f3f7fc;
+  --border-hairline: #cbd8e6;
+  --border-subtle: #dde7f2;
+  --text-primary: #0f172a;
+  --text-secondary: #334155;
+  --text-muted: #475569;
+  --accent-sky: #0369a1;
+  --accent-emerald: #047857;
+  --accent-amber: #b45309;
+  --accent-orange: #c2410c;
+  --accent-crimson: #b91c1c;
+  --card-shadow: 0 4px 20px rgba(148, 175, 204, 0.14);
+  --hazard-stripe: rgba(185, 28, 28, 0.08);
+  --shift-amber-bg: linear-gradient(135deg, rgba(254, 243, 199, 0.85) 0%, rgba(255, 251, 235, 0.92) 55%, rgba(255, 255, 255, 0.96) 100%);
+  --shift-emerald-bg: linear-gradient(135deg, rgba(209, 250, 229, 0.85) 0%, rgba(236, 253, 245, 0.92) 55%, rgba(255, 255, 255, 0.96) 100%);
+}
+
+/* Light High-Contrast Theme (WCAG AAA ink & borders, crisp non-blurred panels) */
+.high-contrast {
+  --bg-canvas: #ffffff;
+  --bg-canvas-accent: #ffffff;
+  --bg-panel: #ffffff;
+  --bg-surface: #ffffff;
+  --bg-surface-alt: #f1f5f9;
+  --border-hairline: #0f172a;
+  --border-subtle: #334155;
+  --text-primary: #000000;
+  --text-secondary: #0f172a;
+  --text-muted: #1e293b;
+  --accent-sky: #00449e;
+  --accent-emerald: #005a32;
+  --accent-amber: #8a3600;
+  --accent-orange: #9a3412;
+  --accent-crimson: #991b1b;
+  --card-shadow: 0 0 0 1px #0f172a;
+  --hazard-stripe: rgba(153, 27, 27, 0.14);
+  --shift-amber-bg: #fffbeb;
+  --shift-emerald-bg: #ecfdf5;
+}
+
+.dark {
+  --bg-canvas: #090b10;
+  --bg-canvas-accent: radial-gradient(circle at 14% 10%, rgba(56, 189, 248, 0.08), transparent 42%),
+    #090b10;
+  --bg-panel: #12151c;
+  --bg-surface: #171b24;
+  --bg-surface-alt: #1e2330;
+  --border-hairline: #283041;
+  --border-subtle: #232a38;
+  --text-primary: #f5f7fb;
+  --text-secondary: #cbd5e1;
+  --text-muted: #94a3b8;
+  --accent-sky: #38bdf8;
+  --accent-emerald: #34d399;
+  --accent-amber: #fbbf24;
+  --accent-orange: #fb923c;
+  --accent-crimson: #f87171;
+  --card-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
+  --hazard-stripe: rgba(239, 68, 68, 0.16);
+  --shift-amber-bg: linear-gradient(135deg, rgba(180, 83, 9, 0.22) 0%, rgba(23, 27, 36, 0.96) 100%);
+  --shift-emerald-bg: linear-gradient(135deg, rgba(4, 120, 87, 0.24) 0%, rgba(23, 27, 36, 0.96) 100%);
+}
+
+@layer base {
+  html {
+    font-family: 'Plus Jakarta Sans', 'Noto Sans Devanagari', 'Noto Sans Bengali', system-ui, -apple-system, sans-serif;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background: var(--bg-canvas-accent);
+    background-attachment: fixed;
+    color: var(--text-primary);
+  }
+
+  .dark body {
+    letter-spacing: 0.008em;
+  }
+
+  h1, h2, h3 {
+    text-wrap: balance;
+  }
+}
+
+.font-mono-tabular {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.frosted-panel {
+  background: var(--bg-panel);
+  border: 1px solid var(--border-hairline);
+  backdrop-filter: blur(10px);
+}
+
+.high-contrast .frosted-panel {
+  border-width: 2px;
+  backdrop-filter: none;
+}
+
+.kpi-tile {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--card-shadow);
+}
+
+.high-contrast .kpi-tile {
+  border-width: 1.5px;
+}
+
+/* Progress-reactive amber-to-emerald gradient shift (instant/disabled under prefers-reduced-motion) */
+.amber-emerald-card {
+  position: relative;
+  overflow: hidden;
+  background: var(--shift-amber-bg);
+  border: 1px solid var(--border-hairline);
+}
+
+.amber-emerald-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: var(--shift-emerald-bg);
+  transition: opacity 550ms ease;
+}
+
+/* Custom sleek range slider */
+input[type='range'].airally-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 8px;
+  border-radius: 9999px;
+  background: #cbd9e8;
+  outline: none;
+}
+
+.high-contrast input[type='range'].airally-slider {
+  background: #cbd5e1;
+  border: 1px solid #0f172a;
+}
+
+.dark input[type='range'].airally-slider {
+  background: #2b3548;
+}
+
+input[type='range'].airally-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 9999px;
+  background: #bae6fd;
+  border: 2.5px solid #0369a1;
+  box-shadow: 0 1px 4px rgba(2, 132, 199, 0.25);
+  cursor: pointer;
+}
+
+input[type='range'].airally-slider::-moz-range-thumb {
+  width: 22px;
+  height: 22px;
+  border-radius: 9999px;
+  background: #bae6fd;
+  border: 2.5px solid #0369a1;
+  cursor: pointer;
+}
+
+.hazard-stripe-header {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    var(--hazard-stripe),
+    var(--hazard-stripe) 8px,
+    transparent 8px,
+    transparent 16px
+  );
+}
+
+.dark .airally-map .leaflet-tile-pane {
+  filter: invert(100%) hue-rotate(180deg) brightness(86%) contrast(112%) grayscale(75%);
+}
+
+.airally-map .leaflet-control-attribution {
+  background: rgba(255, 255, 255, 0.92) !important;
+  color: #0f172a !important;
+  font-size: 10px !important;
+  padding: 2px 6px !important;
+  border-top-left-radius: 6px;
+}
+
+.dark .airally-map .leaflet-control-attribution {
+  background: rgba(10, 11, 14, 0.88) !important;
+  color: #cbd5e1 !important;
+}
+
+.airally-map .leaflet-popup-content-wrapper {
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  border: 1px solid var(--border-hairline);
+  border-radius: 12px;
+  box-shadow: var(--card-shadow);
+}
+
+.airally-map .leaflet-popup-tip {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto !important;
+  }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  .amber-emerald-overlay {
+    transition: none !important;
+  }
+}
+
+/* ==========================================================================
+   SCOPED NEO-BRUTALIST / RETRO-EDITORIAL PRINT-CARD & TYPEWRITER-RECEIPT UI
+   Applied exclusively to Plan, Routes, Live Map, Air Hacks, and Ledger views
+   ========================================================================== */
+.retro-editorial-scope {
+  --retro-paper: #f4f4f0;
+  --retro-card: #ffffff;
+  --retro-card-alt: #f7f6f2;
+  --retro-ink: #111111;
+  --retro-ink-soft: #2e3138;
+  --retro-muted: #4b4f58;
+  --retro-border: #111111;
+  --retro-shadow: #111111;
+  --retro-lilac: #b287f5;
+  --retro-lilac-deep: #9c6ade;
+  --retro-lilac-ink: #111111;
+  --retro-lemon: #f3fa8e;
+  --retro-lemon-ink: #111111;
+  --retro-obsidian: #0b0b0d;
+  --retro-obsidian-ink: #ffffff;
+  --retro-obsidian-muted: #cbd5e1;
+  --retro-obsidian-border: #111111;
+  --retro-rule: rgba(17, 17, 17, 0.25);
+
+  font-family: 'IBM Plex Mono', 'Noto Sans Devanagari', 'Noto Sans Bengali', ui-monospace, SFMono-Regular, monospace;
+  color: var(--retro-ink);
+  font-feature-settings: 'tnum' 1;
+}
+
+.dark .retro-editorial-scope {
+  --retro-paper: #101218;
+  --retro-card: #181b23;
+  --retro-card-alt: #202430;
+  --retro-ink: #f3f4f6;
+  --retro-ink-soft: #d4d8e2;
+  --retro-muted: #a6aec0;
+  --retro-border: #e5e7eb;
+  --retro-shadow: #000000;
+  --retro-lilac: #b287f5;
+  --retro-lilac-deep: #9c6ade;
+  --retro-lilac-ink: #111111;
+  --retro-lemon: #f3fa8e;
+  --retro-lemon-ink: #111111;
+  --retro-obsidian: #050608;
+  --retro-obsidian-ink: #ffffff;
+  --retro-obsidian-muted: #cbd5e1;
+  --retro-obsidian-border: #b287f5;
+  --retro-rule: rgba(243, 244, 246, 0.26);
+}
+
+.high-contrast .retro-editorial-scope {
+  --retro-paper: #ffffff;
+  --retro-card: #ffffff;
+  --retro-card-alt: #f8fafc;
+  --retro-ink: #000000;
+  --retro-ink-soft: #000000;
+  --retro-muted: #111111;
+  --retro-border: #000000;
+  --retro-shadow: #000000;
+  --retro-lilac: #c4b5fd;
+  --retro-lilac-deep: #a78bfa;
+  --retro-lilac-ink: #000000;
+  --retro-lemon: #fef08a;
+  --retro-lemon-ink: #000000;
+  --retro-obsidian: #000000;
+  --retro-obsidian-ink: #ffffff;
+  --retro-obsidian-muted: #f8fafc;
+  --retro-obsidian-border: #000000;
+  --retro-rule: #000000;
+}
+
+.retro-editorial-scope h1,
+.retro-editorial-scope h2,
+.retro-editorial-scope h3,
+.retro-editorial-scope .retro-display {
+  font-family: 'Bricolage Grotesque', 'Noto Sans Devanagari', 'Noto Sans Bengali', system-ui, sans-serif;
+  letter-spacing: -0.02em;
+}
+
+.retro-editorial-scope .retro-mono,
+.retro-editorial-scope .font-mono-tabular {
+  font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Primary Crisp Print Card (Screenshot 1) */
+.retro-card {
+  background: var(--retro-card);
+  color: var(--retro-ink);
+  border: 1.5px solid var(--retro-border);
+  border-radius: 20px;
+  box-shadow: 0 4px 0 var(--retro-shadow);
+}
+
+.dark .retro-card {
+  box-shadow: 0 4px 0 var(--retro-shadow), 0 0 0 0.5px rgba(255, 255, 255, 0.08);
+}
+
+/* Electric Lilac Accent Card (Screenshot 1 top-left) */
+.retro-card-lilac {
+  background: var(--retro-lilac);
+  color: var(--retro-lilac-ink);
+  border: 1.5px solid #111111;
+  border-radius: 20px;
+  box-shadow: 0 4px 0 #111111;
+}
+
+/* Stark Jet-Black Obsidian KPI Stat Card (Screenshot 1 bottom-right "70%") */
+.retro-card-obsidian {
+  background: var(--retro-obsidian);
+  color: var(--retro-obsidian-ink);
+  border: 1.5px solid var(--retro-obsidian-border);
+  border-radius: 20px;
+  box-shadow: 0 4px 0 var(--retro-shadow);
+}
+
+/* Pale Acid-Lemon Sticky Note with Folded Dog-Ear Corner (Screenshot 2) */
+.retro-sticky-note {
+  position: relative;
+  background: var(--retro-lemon);
+  color: var(--retro-lemon-ink);
+  border: 1.5px solid #111111;
+  border-radius: 4px;
+  box-shadow: 3px 4px 0 #111111;
+  clip-path: polygon(0 0, calc(100% - 22px) 0, 100% 22px, 100% 100%, 0 100%);
+}
+
+.retro-sticky-note::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 22px;
+  height: 22px;
+  background: #e1ea70;
+  border-left: 1.5px solid #111111;
+  border-bottom: 1.5px solid #111111;
+  pointer-events: none;
+}
+
+/* Typewriter Receipt Card with Folded Corner & Serrated Zigzag Bottom Edge (Screenshot 2) */
+.retro-receipt {
+  position: relative;
+  background: var(--retro-card);
+  color: var(--retro-ink);
+  border: 1.5px solid var(--retro-border);
+  border-bottom: none;
+  border-radius: 6px 6px 0 0;
+  box-shadow: 4px 0 0 var(--retro-shadow);
+  padding-bottom: 24px;
+  margin-bottom: 14px;
+}
+
+.retro-receipt::after {
+  content: '';
+  position: absolute;
+  left: -1.5px;
+  right: -1.5px;
+  bottom: -12px;
+  height: 12px;
+  background:
+    linear-gradient(135deg, var(--retro-card) 50%, transparent 50%) 0 0 / 16px 16px repeat-x,
+    linear-gradient(225deg, var(--retro-card) 50%, transparent 50%) 0 0 / 16px 16px repeat-x;
+  filter: drop-shadow(0 2px 0 var(--retro-border));
+  pointer-events: none;
+}
+
+/* Dashed Horizontal Typewriter Divider */
+.retro-dashed-rule {
+  border-top: 1.5px dashed var(--retro-rule);
+}
+
+/* Stark Inverted Black Highlight Strip (Screenshot 2 "bson, Neuromancer") */
+.retro-highlight-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  background: #111111;
+  color: #ffffff;
+  padding: 2px 8px;
+  border-radius: 3px;
+  font-family: 'IBM Plex Mono', monospace;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.dark .retro-highlight-bar {
+  background: #f3fa8e;
+  color: #111111;
+}
+
+/* Tactile Pill/Rounded Button with Offset Shadow & Press State (Screenshot 1) */
+.retro-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0 1rem;
+  border-radius: 14px;
+  border: 1.5px solid var(--retro-border);
+  background: var(--retro-card);
+  color: var(--retro-ink);
+  font-family: 'Bricolage Grotesque', 'Noto Sans Devanagari', 'Noto Sans Bengali', system-ui, sans-serif;
+  font-weight: 700;
+  box-shadow: 0 3px 0 var(--retro-shadow);
+  transition: transform 120ms ease, box-shadow 120ms ease, background-color 120ms ease;
+  cursor: pointer;
+}
+
+.retro-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 0 var(--retro-shadow);
+}
+
+.retro-btn:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--retro-shadow);
+}
+
+.retro-btn-lilac {
+  background: var(--retro-lilac);
+  color: var(--retro-lilac-ink);
+  border-color: #111111;
+  box-shadow: 0 3px 0 #111111;
+}
+
+.retro-btn-lilac:hover:not(:disabled) {
+  background: var(--retro-lilac-deep);
+  box-shadow: 0 4px 0 #111111;
+}
+
+.retro-btn-obsidian {
+  background: var(--retro-obsidian);
+  color: var(--retro-obsidian-ink);
+  border-color: var(--retro-obsidian-border);
+  box-shadow: 0 3px 0 var(--retro-shadow);
+}
+
+/* Circular Icon Badge inside Buttons (Screenshot 1 (+), (✓), (→)) */
+.retro-btn-circle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 9999px;
+  border: 1.5px solid currentColor;
+  background: var(--retro-card);
+  color: var(--retro-ink);
+  flex-shrink: 0;
+}
+
+.retro-btn-lilac .retro-btn-circle {
+  background: #ffffff;
+  color: #111111;
+  border-color: #111111;
+}
+
+.retro-btn-obsidian .retro-btn-circle {
+  background: #ffffff;
+  color: #111111;
+  border-color: #ffffff;
+}
+
+/* Numbered Index Pill (01, 02, 03, 04 from Screenshot 1) */
+.retro-step-num {
+  font-family: 'Bricolage Grotesque', system-ui, sans-serif;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+
+/* Crisp Inputs & Sliders Inside Retro Editorial Scope */
+.retro-editorial-scope input[type='text'],
+.retro-editorial-scope input[type='number'],
+.retro-editorial-scope select {
+  border: 1.5px solid var(--retro-border);
+  border-radius: 12px;
+  background: var(--retro-card);
+  color: var(--retro-ink);
+  box-shadow: 0 2px 0 var(--retro-shadow);
+}
+
+.retro-editorial-scope input[type='range'].airally-slider {
+  height: 10px;
+  background: var(--retro-card-alt);
+  border: 1.5px solid var(--retro-border);
+}
+
+.retro-editorial-scope input[type='range'].airally-slider::-webkit-slider-thumb {
+  width: 22px;
+  height: 22px;
+  background: var(--retro-lilac);
+  border: 2px solid #111111;
+  box-shadow: 0 2px 0 #111111;
+}
+
+.retro-editorial-scope input[type='range'].airally-slider::-moz-range-thumb {
+  width: 22px;
+  height: 22px;
+  background: var(--retro-lilac);
+  border: 2px solid #111111;
+  box-shadow: 0 2px 0 #111111;
+}
+
+/* Override nested legacy classes cleanly inside the 5 retro views */
+.retro-editorial-scope .frosted-panel {
+  background: var(--retro-card);
+  border: 1.5px solid var(--retro-border);
+  border-radius: 20px;
+  box-shadow: 0 4px 0 var(--retro-shadow);
+  backdrop-filter: none;
+}
+
+.retro-editorial-scope .kpi-tile {
+  background: var(--retro-card-alt);
+  border: 1.5px solid var(--retro-border);
+  border-radius: 16px;
+  box-shadow: 0 3px 0 var(--retro-shadow);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .retro-btn,
+  .retro-btn:hover,
+  .retro-btn:active {
+    transform: none !important;
+    transition: none !important;
+  }
+}
+

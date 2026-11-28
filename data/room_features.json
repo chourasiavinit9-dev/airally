@@ -1,0 +1,134 @@
+[
+  {
+    "feature_id": "gas_stove_no_hood",
+    "label": "Open gas stove without exhaust hood",
+    "risk_weight": 3,
+    "direction": "risk",
+    "short_note": "Cooking flames and oil aerosols release PM2.5 and NO2 directly into indoor air.",
+    "fix_hack_ids": {
+      "free": ["cook_ventilated", "midday_flush"],
+      "diy": ["kitchen_exhaust_fan"],
+      "upgrade": ["ducted_kitchen_chimney", "lpg_or_induction_swap"]
+    }
+  },
+  {
+    "feature_id": "biomass_hearth",
+    "label": "Solid-fuel / wood / coal chulha or kerosene stove",
+    "risk_weight": 4,
+    "direction": "risk",
+    "short_note": "Indoor solid-fuel combustion creates severe fine-particle spikes inside the home.",
+    "fix_hack_ids": {
+      "free": ["cook_ventilated", "no_waste_burning"],
+      "diy": ["kitchen_exhaust_fan"],
+      "upgrade": ["lpg_or_induction_swap"]
+    }
+  },
+  {
+    "feature_id": "incense",
+    "label": "Incense sticks, dhoop, candle, or mosquito coil",
+    "risk_weight": 2.5,
+    "direction": "risk",
+    "short_note": "Indoor smouldering adds concentrated fine particles in closed winter rooms.",
+    "fix_hack_ids": {
+      "free": ["skip_incense_coils", "midday_flush"],
+      "diy": ["diy_corsi_rosenthal"],
+      "upgrade": ["hepa_sizing"]
+    }
+  },
+  {
+    "feature_id": "window_gap",
+    "label": "Visible window or door frame gaps / open grille",
+    "risk_weight": 2.5,
+    "direction": "risk",
+    "short_note": "Unsealed gaps let outdoor winter smog infiltrate continuously overnight.",
+    "fix_hack_ids": {
+      "free": ["seal_door_gaps", "close_windows_peak"],
+      "diy": ["foam_weatherstrip", "diy_corsi_rosenthal"],
+      "upgrade": ["hepa_sizing"]
+    }
+  },
+  {
+    "feature_id": "heavy_curtains",
+    "label": "Heavy fabric curtains or soft drapes",
+    "risk_weight": 1.5,
+    "direction": "risk",
+    "short_note": "Thick drapes trap settled soot and release dust when moved or blown by fans.",
+    "fix_hack_ids": {
+      "free": ["wash_curtains_linens", "damp_mopping_only"],
+      "diy": ["foam_weatherstrip"],
+      "upgrade": ["hepa_sizing"]
+    }
+  },
+  {
+    "feature_id": "damp_wall",
+    "label": "Damp wall patch, peeling paint, or indoor laundry",
+    "risk_weight": 2,
+    "direction": "risk",
+    "short_note": "Excess indoor moisture fosters mould spores that compound smog irritation.",
+    "fix_hack_ids": {
+      "free": ["dry_damp_walls", "midday_flush"],
+      "diy": ["kitchen_exhaust_fan"],
+      "upgrade": ["indoor_pm_monitor"]
+    }
+  },
+  {
+    "feature_id": "dusty_clutter",
+    "label": "Visible dust buildup, rugs, or broom sweeping area",
+    "risk_weight": 1.5,
+    "direction": "risk",
+    "short_note": "Settled dust easily re-suspends into breathing air during daily movement.",
+    "fix_hack_ids": {
+      "free": ["damp_mopping_only", "post_commute_rinse"],
+      "diy": ["diy_corsi_rosenthal"],
+      "upgrade": ["hepa_sizing"]
+    }
+  },
+  {
+    "feature_id": "existing_fan",
+    "label": "Existing box, pedestal, or exhaust fan",
+    "risk_weight": -0.5,
+    "direction": "protective",
+    "short_note": "Can be paired with a MERV-13/HEPA panel to build an affordable DIY air cleaner.",
+    "fix_hack_ids": {
+      "free": ["damp_mopping_only", "create_clean_room"],
+      "diy": ["diy_corsi_rosenthal"],
+      "upgrade": ["hepa_sizing"]
+    }
+  },
+  {
+    "feature_id": "hard_floor",
+    "label": "Tile, marble, or concrete hard floor",
+    "risk_weight": -0.5,
+    "direction": "protective",
+    "short_note": "Easy to damp-mop cleanly without trapping deep soot like carpets.",
+    "fix_hack_ids": {
+      "free": ["damp_mopping_only", "post_commute_rinse"],
+      "diy": ["diy_corsi_rosenthal"],
+      "upgrade": ["hepa_sizing"]
+    }
+  },
+  {
+    "feature_id": "exhaust_hood",
+    "label": "Existing kitchen exhaust fan or chimney hood",
+    "risk_weight": -1.0,
+    "direction": "protective",
+    "short_note": "Running it before and after cooking captures most kitchen fine-particle spikes.",
+    "fix_hack_ids": {
+      "free": ["cook_ventilated"],
+      "diy": ["clean_ac_mesh"],
+      "upgrade": ["indoor_pm_monitor"]
+    }
+  },
+  {
+    "feature_id": "cross_ventilation",
+    "label": "Opposite windows or door enabling cross-ventilation",
+    "risk_weight": -0.5,
+    "direction": "protective",
+    "short_note": "Useful for quick 15-minute midday flushes, but must stay sealed during morning/evening peaks.",
+    "fix_hack_ids": {
+      "free": ["midday_flush", "close_windows_peak"],
+      "diy": ["foam_weatherstrip"],
+      "upgrade": ["indoor_pm_monitor"]
+    }
+  }
+]

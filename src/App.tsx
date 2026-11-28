@@ -1,0 +1,706 @@
+import React, { useCallback, useEffect, useState } from 'react';
+import {
+  AlertTriangle,
+  Camera,
+  ClipboardCheck,
+  Contrast,
+  Database,
+  GraduationCap,
+  LayoutGrid,
+  Lightbulb,
+  Map as MapIcon,
+  Moon,
+  Radio,
+  Route,
+  Sun,
+  Users,
+  WifiOff,
+  Zap,
+} from 'lucide-react';
+import type {
+  AirQualitySnapshot,
+  DailyPlanResponse,
+  HackEntry,
+  HouseholdProfile,
+  Language,
+} from '../lib/types.ts';
+import { AssumptionsDrawer } from './components/AssumptionsDrawer.tsx';
+import {
+  CommunityLedgerView,
+  type CommunityDemoData,
+} from './components/CommunityLedgerView.tsx';
+import { DailyPlanView } from './components/DailyPlanView.tsx';
+import { HacksLibraryView } from './components/HacksLibraryView.tsx';
+import { LiveMapView } from './components/LiveMapView.tsx';
+import { OnboardingModal } from './components/OnboardingModal.tsx';
+import { OfflineBanner } from './components/OfflineBanner.tsx';
+import { PWAInstallButton } from './components/PWAInstallButton.tsx';
+import { RoomAuditorView } from './components/RoomAuditorView.tsx';
+import { RoutePlannerView } from './components/RoutePlannerView.tsx';
+import { SchoolModeModal } from './components/SchoolModeModal.tsx';
+import { TelemetryBentoGrid } from './components/widgets/TelemetryBentoGrid.tsx';
+import { getDict } from './i18n/index.ts';
+import {
+  formatIsoDate,
+  readHabitLogFromStorage,
+  upsertTodayHabitEntry,
+  writeHabitLogToStorage,
+  type HabitAxis,
+  type HabitLog,
+} from './lib/habits.ts';
+import {
+  DATA_SAVER_KEY,
+  readOfflineCache,
+  useOnlineStatus,
+  writeOfflineCache,
+  type OfflineGuidance,
+} from './lib/offlineCache.ts';
+
+type TabId = 'widgets' | 'plan' | 'routes' | 'map' | 'room' | 'hacks' | 'community';
+type ThemeMode = 'light' | 'high-contrast' | 'dark';
+
+const STORAGE_PROFILE_KEY = 'airally_profile_v1';
+const STORAGE_COMPLETED_KEY = 'airally_completed_actions_v1';
+const STORAGE_PLEDGES_KEY = 'airally_joined_pledges_v1';
+const STORAGE_THEME_KEY = 'airally_theme_v1';
+const STORAGE_NOCOST_KEY = 'airally_nocost_mode_v1';
+
+function readStorage<T>(key: string, fallback: T): T {
+  try {
+    const raw = localStorage.getItem(key);
+    if (!raw) return fallback;
+    return JSON.parse(raw) as T;
+  } catch {
+    return fallback;
+  }
+}
+
+export default function App() {
+  const [profile, setProfile] = useState<HouseholdProfile | null>(() =>
+    readStorage<HouseholdProfile | null>(STORAGE_PROFILE_KEY, null)
+  );
+  const [activeTab, setActiveTab] = useState<TabId>('widgets');
+  const [profileModalOpen, setProfileModalOpen] = useState(false);
+  const [assumptionsOpen, setAssumptionsOpen] = useState(false);
+  const [schoolModeOpen, setSchoolModeOpen] = useState(false);
+  const [themeMode, setThemeMode] = useState<ThemeMode>(() =>
+    readStorage<ThemeMode>(STORAGE_THEME_KEY, 'light')
+  );
+  const [noCostOnly, setNoCostOnly] = useState<boolean>(() =>
+    readStorage<boolean>(STORAGE_NOCOST_KEY, false)
+  );
+  const [dataSaver, setDataSaver] = useState<boolean>(() =>
+    readStorage<boolean>(DATA_SAVER_KEY, false)
+  );
+  const [forceDemo, setForceDemo] = useState(false);
+
+  const isOnline = useOnlineStatus();
+  const initialCache = readOfflineCache();
+  const [cachedSavedAtIso, setCachedSavedAtIso] = useState<string | null>(
+    () => initialCache?.savedAtIso ?? null
+  );
+
+  const [airQuality, setAirQuality] = useState<AirQualitySnapshot | null>(
+    () => initialCache?.airQuality ?? null
+  );
+  const [plan, setPlan] = useState<DailyPlanResponse | null>(
+    () => initialCache?.plan ?? null
+  );
+  const [hacks, setHacks] = useState<HackEntry[]>(() => initialCache?.hacks ?? []);
+  const [community, setCommunity] = useState<CommunityDemoData | null>(null);
+
+  const [loadingPlan, setLoadingPlan] = useState(false);
+  const [planError, setPlanError] = useState<string | null>(null);
+
+  const [completedIds, setCompletedIds] = useState<string[]>(() =>
+    readStorage<string[]>(STORAGE_COMPLETED_KEY, [])
+  );
+  const [joinedPledgeIds, setJoinedPledgeIds] = useState<string[]>(() =>
+    readStorage<string[]>(STORAGE_PLEDGES_KEY, ['pledge-no-burning'])
+  );
+  const [habitLog, setHabitLog] = useState<HabitLog>(() => readHabitLogFromStorage());
+  const [quickHabitAxes, setQuickHabitAxes] = useState<Partial<Record<HabitAxis, number>>>(() => {
+    const todayKey = formatIsoDate(new Date());
+    const stored = readStorage<{ date: string; axes: Partial<Record<HabitAxis, number>> } | null>(
+      'airally_quick_habits_v1',
+      null
+    );
+    return stored && stored.date === todayKey ? stored.axes : {};
+  });
+
+  // Persist No-Cost & Data-Saver toggles
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_NOCOST_KEY, JSON.stringify(noCostOnly));
+      localStorage.setItem(DATA_SAVER_KEY, JSON.stringify(dataSaver));
+    } catch {
+      // ignore storage quota
+    }
+  }, [noCostOnly, dataSaver]);
+
+  // Keep today's habit entry synchronized with completed plan actions, quick-logged habits, and active pledges
+  useEffect(() => {
+    const hasQuickAxes = Object.values(quickHabitAxes).some((v) => (v ?? 0) > 0);
+    if (!plan && completedIds.length === 0 && joinedPledgeIds.length === 0 && !hasQuickAxes) return;
+    const completedCategories = (plan?.actions ?? [])
+      .filter((a) => completedIds.includes(a.id))
+      .map((a) => a.category);
+
+    setHabitLog((prev) => {
+      const next = upsertTodayHabitEntry(prev, {
+        completedCategories,
+        joinedPledgesCount: joinedPledgeIds.length,
+        extraAxes: quickHabitAxes,
+      });
+      writeHabitLogToStorage(next);
+      return next;
+    });
+  }, [completedIds, joinedPledgeIds, quickHabitAxes, plan]);
+
+  // Sync light / high-contrast / dark classes on <html>
+  useEffect(() => {
+    const root = document.documentElement;
+    root.classList.remove('dark', 'high-contrast');
+    if (themeMode === 'dark') root.classList.add('dark');
+    if (themeMode === 'high-contrast') root.classList.add('high-contrast');
+    try {
+      localStorage.setItem(STORAGE_THEME_KEY, JSON.stringify(themeMode));
+    } catch {
+      // ignore storage quota
+    }
+  }, [themeMode]);
+
+  useEffect(() => {
+    fetch('/api/hacks')
+      .then((r) => r.json())
+      .then((d: { hacks?: HackEntry[] }) => {
+        if (Array.isArray(d.hacks)) {
+          setHacks(d.hacks);
+          writeOfflineCache({ hacks: d.hacks });
+        }
+      })
+      .catch(() => {});
+
+    fetch('/api/guidance')
+      .then((r) => r.json())
+      .then((g: OfflineGuidance) => {
+        if (g && g.version) {
+          writeOfflineCache({ guidance: g });
+        }
+      })
+      .catch(() => {});
+
+    fetch('/api/community')
+      .then((r) => r.json())
+      .then((d: CommunityDemoData) => setCommunity(d))
+      .catch(() => {});
+  }, []);
+
+  const fetchPlanAndAir = useCallback(
+    async (targetProfile: HouseholdProfile, demoFlag: boolean, voiceNote?: string) => {
+      if (typeof navigator !== 'undefined' && !navigator.onLine) {
+        const cached = readOfflineCache();
+        if (cached?.airQuality && cached?.plan) {
+          setAirQuality(cached.airQuality);
+          setPlan(cached.plan);
+          setCachedSavedAtIso(cached.savedAtIso);
+          setPlanError(null);
+        }
+        return;
+      }
+
+      setLoadingPlan(true);
+      setPlanError(null);
+      try {
+        const resp = await fetch('/api/plan', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            profile: targetProfile,
+            forceDemo: demoFlag,
+            voiceNote,
+          }),
+        });
+        const data = await resp.json();
+        if (!resp.ok) {
+          throw new Error(data.error || 'Could not build daily plan.');
+        }
+        const nextPlan = data.plan as DailyPlanResponse;
+        const nextAir = data.airQuality as AirQualitySnapshot;
+        setPlan(nextPlan);
+        setAirQuality(nextAir);
+        const saved = writeOfflineCache({ airQuality: nextAir, plan: nextPlan });
+        if (saved) setCachedSavedAtIso(saved.savedAtIso);
+      } catch (err) {
+        const cached = readOfflineCache();
+        if (cached?.airQuality && cached?.plan) {
+          setAirQuality(cached.airQuality);
+          setPlan(cached.plan);
+          setCachedSavedAtIso(cached.savedAtIso);
+        } else {
+          setPlanError(err instanceof Error ? err.message : 'Network error loading plan.');
+        }
+      } finally {
+        setLoadingPlan(false);
+      }
+    },
+    []
+  );
+
+  useEffect(() => {
+    if (profile) {
+      fetchPlanAndAir(profile, forceDemo);
+    }
+  }, [profile, forceDemo, fetchPlanAndAir]);
+
+  const handleSaveProfile = (next: HouseholdProfile, enableDemo = false) => {
+    setProfile(next);
+    localStorage.setItem(STORAGE_PROFILE_KEY, JSON.stringify(next));
+    setProfileModalOpen(false);
+    if (enableDemo) setForceDemo(true);
+  };
+
+  const handleLanguageChange = (lang: Language) => {
+    if (!profile) return;
+    const updated = { ...profile, language: lang };
+    setProfile(updated);
+    localStorage.setItem(STORAGE_PROFILE_KEY, JSON.stringify(updated));
+  };
+
+  const handleToggleAction = (actionId: string) => {
+    setCompletedIds((prev) => {
+      const next = prev.includes(actionId)
+        ? prev.filter((id) => id !== actionId)
+        : [...prev, actionId];
+      localStorage.setItem(STORAGE_COMPLETED_KEY, JSON.stringify(next));
+      return next;
+    });
+  };
+
+  const handleTogglePledge = (pledgeId: string) => {
+    setJoinedPledgeIds((prev) => {
+      const next = prev.includes(pledgeId)
+        ? prev.filter((id) => id !== pledgeId)
+        : [...prev, pledgeId];
+      localStorage.setItem(STORAGE_PLEDGES_KEY, JSON.stringify(next));
+      return next;
+    });
+  };
+
+  const handleQuickLogHabit = useCallback((axis: HabitAxis) => {
+    setQuickHabitAxes((prev) => {
+      const next = {
+        ...prev,
+        [axis]: Math.min(5, (prev[axis] ?? 0) + 1),
+      };
+      try {
+        localStorage.setItem(
+          'airally_quick_habits_v1',
+          JSON.stringify({ date: formatIsoDate(new Date()), axes: next })
+        );
+      } catch {
+        // ignore storage quota
+      }
+      return next;
+    });
+  }, []);
+
+  const cycleTheme = () => {
+    setThemeMode((prev) =>
+      prev === 'light' ? 'high-contrast' : prev === 'high-contrast' ? 'dark' : 'light'
+    );
+  };
+
+  const lang = profile?.language ?? 'en';
+  const dict = getDict(lang);
+
+  if (!profile) {
+    return (
+      <OnboardingModal
+        initialProfile={null}
+        dict={dict}
+        isModal={false}
+        onSave={handleSaveProfile}
+      />
+    );
+  }
+
+  const isDemoActive = Boolean(airQuality?.demoMode || plan?.meta.demoMode || forceDemo);
+  const formattedTimestamp = airQuality
+    ? new Date(airQuality.timestamp).toLocaleTimeString([], {
+        hour: '2-digit',
+        minute: '2-digit',
+      })
+    : '--:--';
+
+  const navItems: Array<{
+    id: TabId;
+    label: string;
+    icon: React.ComponentType<{ className?: string }>;
+  }> = [
+    { id: 'widgets', label: 'Widgets', icon: LayoutGrid },
+    { id: 'plan', label: dict.nav.plan, icon: ClipboardCheck },
+    { id: 'routes', label: 'Routes', icon: Route },
+    { id: 'map', label: dict.nav.map, icon: MapIcon },
+    { id: 'room', label: dict.nav.room, icon: Camera },
+    { id: 'hacks', label: dict.nav.hacks, icon: Lightbulb },
+    { id: 'community', label: dict.nav.community, icon: Users },
+  ];
+
+  return (
+    <div className="min-h-screen text-[var(--text-primary)] flex flex-col pb-20 md:pb-0">
+      {/* STRICT 3-ZONE TOP BAR CONTRACT (Brand — 5 Single-Line Nav Links — 1 Primary Action) */}
+      <header className="sticky top-0 z-30 h-14 bg-[var(--bg-surface)]/95 backdrop-blur-md border-b border-[var(--border-hairline)] print:hidden">
+        <div className="max-w-6xl mx-auto h-full px-4 sm:px-6 flex items-center justify-between gap-6">
+          <button
+            type="button"
+            onClick={() => setActiveTab('widgets')}
+            className="min-h-[44px] text-lg font-bold tracking-tight text-[var(--text-primary)] whitespace-nowrap shrink-0 cursor-pointer flex items-center"
+          >
+            AirAlly
+          </button>
+
+          <nav
+            className="hidden md:flex items-center gap-6 text-sm font-medium"
+            aria-label="Primary navigation"
+          >
+            {navItems.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setActiveTab(item.id)}
+                className={`min-h-[44px] px-1 whitespace-nowrap shrink-0 border-b-2 transition-colors cursor-pointer ${
+                  activeTab === item.id
+                    ? 'border-[var(--accent-sky)] text-[var(--text-primary)] font-bold'
+                    : 'border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                }`}
+              >
+                {item.label}
+              </button>
+            ))}
+          </nav>
+
+          <button
+            type="button"
+            onClick={() => setProfileModalOpen(true)}
+            className="min-h-[44px] px-4 rounded-xl bg-sky-700 hover:bg-sky-600 text-white font-semibold text-xs whitespace-nowrap shrink-0 transition-colors cursor-pointer"
+          >
+            {dict.nav.profile}
+          </button>
+        </div>
+      </header>
+
+      {/* OFFLINE CACHE BANNER (Feature 11) */}
+      <OfflineBanner isOnline={isOnline} cachedSavedAtIso={cachedSavedAtIso} />
+
+      {/* LOCATION & ACCESSIBILITY WORKSPACE TOOLBAR */}
+      <div className="border-b border-[var(--border-hairline)] bg-[var(--bg-panel)] print:hidden">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div className="flex flex-wrap items-center gap-2 text-[var(--text-secondary)]">
+            <span className="font-bold text-[var(--text-primary)]">{profile.city}</span>
+            <span
+              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md border font-mono-tabular font-bold text-[11px] ${
+                isDemoActive
+                  ? 'bg-amber-500/15 border-amber-700/50 text-amber-900 dark:text-amber-300'
+                  : 'bg-emerald-500/15 border-emerald-700/50 text-emerald-900 dark:text-emerald-300'
+              }`}
+            >
+              {isDemoActive ? (
+                <AlertTriangle className="w-3 h-3" aria-hidden="true" />
+              ) : (
+                <Radio className="w-3 h-3" aria-hidden="true" />
+              )}
+              {isDemoActive ? dict.badges.demo : dict.badges.live} · {formattedTimestamp}
+            </span>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1.5">
+            {/* No-Cost Action Mode Toggle (Feature 9) */}
+            <button
+              type="button"
+              data-testid="no-cost-mode-toggle"
+              onClick={() => setNoCostOnly((prev) => !prev)}
+              aria-pressed={noCostOnly}
+              className={`min-h-[44px] px-2.5 rounded-lg border text-xs font-semibold flex items-center gap-1 whitespace-nowrap cursor-pointer ${
+                noCostOnly
+                  ? 'border-emerald-700 bg-emerald-700 text-white'
+                  : 'border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-primary)]'
+              }`}
+              title="Show zero-spend (₹0) actions, hacks, and routes only"
+            >
+              <Zap className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>{noCostOnly ? '₹0 Only ON' : '₹0 Mode'}</span>
+            </button>
+
+            {/* School Mode Trigger (Feature 10) */}
+            <button
+              type="button"
+              data-testid="open-school-mode-btn"
+              onClick={() => setSchoolModeOpen(true)}
+              className="min-h-[44px] px-2.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-primary)] text-xs font-semibold flex items-center gap-1 whitespace-nowrap hover:border-[var(--accent-sky)] cursor-pointer"
+            >
+              <GraduationCap className="w-3.5 h-3.5 text-[var(--accent-sky)]" aria-hidden="true" />
+              <span>{dict.school.openBtn}</span>
+            </button>
+
+            {/* Data-Saver Toggle (Feature 11) */}
+            <button
+              type="button"
+              data-testid="data-saver-toggle"
+              onClick={() => setDataSaver((prev) => !prev)}
+              aria-pressed={dataSaver}
+              className={`min-h-[44px] px-2.5 rounded-lg border text-xs font-semibold flex items-center gap-1 whitespace-nowrap cursor-pointer ${
+                dataSaver
+                  ? 'border-sky-700 bg-sky-700 text-white'
+                  : 'border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-primary)]'
+              }`}
+              title="Skip map tiles and large charts to save mobile data"
+            >
+              <WifiOff className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>{dataSaver ? 'Lite ON' : 'Data Saver'}</span>
+            </button>
+
+            {/* In-App PWA Install Prompt (Feature 11) */}
+            <PWAInstallButton />
+
+            {/* Demo Toggle */}
+            <button
+              type="button"
+              onClick={() => setForceDemo((prev) => !prev)}
+              className={`min-h-[44px] px-2.5 rounded-lg border text-xs font-semibold flex items-center gap-1 whitespace-nowrap cursor-pointer ${
+                forceDemo
+                  ? 'border-amber-700/60 text-amber-900 dark:text-amber-300 bg-amber-500/12'
+                  : 'border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-primary)]'
+              }`}
+              aria-pressed={forceDemo}
+              title="Toggle seeded severe-smog demo dataset"
+            >
+              <Database className="w-3.5 h-3.5" />
+              {forceDemo ? 'Demo ON' : 'Demo'}
+            </button>
+
+            {/* EN / HI / BN Static Language Switcher */}
+            <div
+              className="flex items-center p-0.5 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-hairline)]"
+              role="group"
+              aria-label="Language"
+            >
+              {(
+                [
+                  { code: 'en', label: 'EN' },
+                  { code: 'hi', label: 'हिं' },
+                  { code: 'bn', label: 'বাং' },
+                ] as Array<{ code: Language; label: string }>
+              ).map((l) => (
+                <button
+                  key={l.code}
+                  type="button"
+                  onClick={() => handleLanguageChange(l.code)}
+                  className={`min-h-[40px] min-w-[38px] px-2 rounded-md text-xs font-bold cursor-pointer ${
+                    lang === l.code
+                      ? 'bg-sky-700 text-white'
+                      : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                  }`}
+                >
+                  {l.label}
+                </button>
+              ))}
+            </div>
+
+            {/* Light / High-Contrast Light / Dark Toggle */}
+            <button
+              type="button"
+              onClick={cycleTheme}
+              className="min-h-[44px] px-3 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-primary)] font-semibold flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+              aria-label="Toggle Light, Light High-Contrast, or Dark theme"
+              title="Cycle theme: Light → Light High-Contrast → Dark"
+            >
+              {themeMode === 'high-contrast' ? (
+                <Contrast className="w-4 h-4" />
+              ) : themeMode === 'dark' ? (
+                <Moon className="w-4 h-4 text-sky-400" />
+              ) : (
+                <Sun className="w-4 h-4 text-amber-600" />
+              )}
+              <span>
+                {themeMode === 'high-contrast'
+                  ? dict.theme.highContrast
+                  : themeMode === 'dark'
+                    ? dict.theme.dark
+                    : dict.theme.daylight}
+              </span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* MAIN CONTENT VIEWPORT */}
+      <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-5 print:hidden">
+        {activeTab === 'widgets' && (
+          <TelemetryBentoGrid
+            profile={profile}
+            airQuality={airQuality}
+            plan={plan}
+            loading={loadingPlan}
+            error={planError}
+            completedIds={completedIds}
+            habitLog={habitLog}
+            appThemeMode={themeMode}
+            noCostOnly={noCostOnly}
+            dataSaver={dataSaver}
+            isOnline={isOnline}
+            onToggleAction={handleToggleAction}
+            onQuickLogHabit={handleQuickLogHabit}
+            onRefresh={() => fetchPlanAndAir(profile, forceDemo)}
+            onOpenAssumptions={() => setAssumptionsOpen(true)}
+          />
+        )}
+
+        {activeTab === 'plan' && (
+          <DailyPlanView
+            profile={profile}
+            airQuality={airQuality}
+            plan={plan}
+            loading={loadingPlan}
+            error={planError}
+            completedIds={completedIds}
+            onToggleAction={handleToggleAction}
+            onRefresh={(voiceNote) => fetchPlanAndAir(profile, forceDemo, voiceNote)}
+            onOpenAssumptions={() => setAssumptionsOpen(true)}
+            onOpenSchoolMode={() => setSchoolModeOpen(true)}
+            noCostOnly={noCostOnly}
+            dataSaver={dataSaver}
+            isOnline={isOnline}
+            dict={dict}
+          />
+        )}
+
+        {activeTab === 'routes' && (
+          <RoutePlannerView
+            profile={profile}
+            airQuality={airQuality}
+            noCostOnly={noCostOnly}
+            onOpenAssumptions={() => setAssumptionsOpen(true)}
+          />
+        )}
+
+        {activeTab === 'map' && (
+          <LiveMapView
+            profile={profile}
+            airQuality={airQuality}
+            loading={loadingPlan}
+            dataSaver={dataSaver}
+            dict={dict}
+          />
+        )}
+
+        {activeTab === 'room' && <RoomAuditorView profile={profile} dict={dict} />}
+
+        {activeTab === 'hacks' && (
+          <HacksLibraryView
+            hacks={hacks}
+            profile={profile}
+            noCostOnly={noCostOnly}
+            dict={dict}
+          />
+        )}
+
+        {activeTab === 'community' && (
+          <CommunityLedgerView
+            profile={profile}
+            plan={plan}
+            completedActionIds={completedIds}
+            community={community}
+            joinedPledgeIds={joinedPledgeIds}
+            onTogglePledge={handleTogglePledge}
+            onOpenAssumptions={() => setAssumptionsOpen(true)}
+            dataSaver={dataSaver}
+            dict={dict}
+          />
+        )}
+      </main>
+
+      {/* MANDATORY ATTRIBUTION & MEDICAL DISCLAIMER FOOTER */}
+      <footer className="border-t border-[var(--border-hairline)] bg-[var(--bg-surface)] mt-8 print:hidden">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-5 flex flex-col md:flex-row md:items-center justify-between gap-3 text-xs text-[var(--text-secondary)]">
+          <div className="font-medium">{dict.footer.notMedical}</div>
+          <div className="flex flex-wrap items-center gap-2">
+            <a
+              href="https://open-meteo.com/"
+              target="_blank"
+              rel="noreferrer"
+              className="text-[var(--accent-sky)] font-semibold hover:underline"
+            >
+              {dict.footer.weatherAttr}
+            </a>
+            <span aria-hidden="true">·</span>
+            <a
+              href="https://www.openstreetmap.org/copyright"
+              target="_blank"
+              rel="noreferrer"
+              className="hover:underline"
+            >
+              {dict.footer.osmAttr}
+            </a>
+            <span aria-hidden="true">·</span>
+            <a
+              href="https://openaq.org/"
+              target="_blank"
+              rel="noreferrer"
+              className="hover:underline"
+            >
+              {dict.footer.openaqAttr}
+            </a>
+          </div>
+        </div>
+      </footer>
+
+      {/* MOBILE THUMB-ZONE BOTTOM NAVIGATION (44px+ hitboxes, <= 15% sticky height) */}
+      <nav
+        className="md:hidden fixed bottom-0 left-0 right-0 z-40 h-14 bg-[var(--bg-surface)]/95 backdrop-blur-md border-t border-[var(--border-hairline)] grid grid-cols-7 items-center print:hidden"
+        aria-label="Mobile navigation"
+      >
+        {navItems.map((item) => {
+          const Icon = item.icon;
+          const active = activeTab === item.id;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => setActiveTab(item.id)}
+              className={`min-h-[48px] flex flex-col items-center justify-center gap-0.5 cursor-pointer ${
+                active ? 'text-[var(--accent-sky)] font-bold' : 'text-[var(--text-muted)]'
+              }`}
+              aria-current={active ? 'page' : undefined}
+            >
+              <Icon className="w-4 h-4" />
+              <span className="text-[9px] font-semibold leading-none truncate max-w-full px-0.5">
+                {item.label}
+              </span>
+            </button>
+          );
+        })}
+      </nav>
+
+      {profileModalOpen && (
+        <OnboardingModal
+          initialProfile={profile}
+          dict={dict}
+          isModal={true}
+          onSave={handleSaveProfile}
+          onClose={() => setProfileModalOpen(false)}
+        />
+      )}
+
+      <SchoolModeModal
+        open={schoolModeOpen}
+        onClose={() => setSchoolModeOpen(false)}
+        profile={profile}
+        airQuality={airQuality}
+        dict={dict}
+      />
+
+      <AssumptionsDrawer open={assumptionsOpen} onClose={() => setAssumptionsOpen(false)} />
+    </div>
+  );
+}

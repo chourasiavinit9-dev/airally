@@ -1,0 +1,36 @@
+# Git
+.git
+.gitignore
+
+# Dependencies (re-installed inside Docker)
+node_modules
+
+# Build artifacts (re-built inside Docker)
+dist
+
+# Local environment files (secrets — never bake into image)
+.env
+.env.local
+.env.*.local
+
+# macOS
+.DS_Store
+
+# Editor
+.vscode
+.idea
+*.swp
+*.swo
+
+# Logs
+*.log
+npm-debug.log*
+
+# Test output
+coverage/
+
+# TypeScript build info
+*.tsbuildinfo
+
+# Temp scratch files
+.gemini/
