@@ -226,6 +226,47 @@ async function detectWithGeminiVision(
   return parseVisionJson(rawText);
 }
 
+async function detectWithOpenRouterVision(
+  base64Data: string,
+  mimeType: 'image/jpeg' | 'image/png',
+  prompt: string
+): Promise<unknown[] | null> {
+  const apiKey = process.env.OPENROUTER_API_KEY?.trim();
+  const model = process.env.OPENROUTER_MODEL?.trim();
+  if (!apiKey || !model) return null;
+
+  const resp = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      'Content-Type': 'application/json',
+      'X-Title': 'AirAlly',
+    },
+    body: JSON.stringify({
+      model,
+      max_tokens: 800,
+      messages: [
+        {
+          role: 'user',
+          content: [
+            { type: 'image_url', image_url: { url: `data:${mimeType};base64,${base64Data}` } },
+            { type: 'text', text: prompt },
+          ],
+        },
+      ],
+    }),
+    signal: AbortSignal.timeout(13_000),
+  });
+  if (!resp.ok) return null;
+
+  const data = (await resp.json()) as {
+    choices?: Array<{ message?: { content?: string | null } }>;
+  };
+  const rawText = data.choices?.[0]?.message?.content;
+  if (!rawText) return null;
+  return parseVisionJson(rawText);
+}
+
 export async function auditRoomPhoto(params: {
   buffer?: Buffer;
   mimeType?: 'image/jpeg' | 'image/png';
@@ -236,7 +277,7 @@ export async function auditRoomPhoto(params: {
   const prompt = buildPromptWithAllowlist(allowlist);
 
   let detected: DetectedRoomFeature[] = [];
-  let provider: 'gemini' | 'demo-vision' = 'demo-vision';
+  let provider: 'gemini' | 'openrouter' | 'demo-vision' = 'demo-vision';
   let demoMode = false;
   let analysisMode: 'demo_hotspots' | 'ranked_list' = 'ranked_list';
   let resolvedSampleId: string | null = null;
@@ -255,6 +296,15 @@ export async function auditRoomPhoto(params: {
         try {
           raw = await detectWithGeminiVision(base64Data, params.mimeType, prompt);
           if (raw && raw.length > 0) provider = 'gemini';
+        } catch {
+          raw = null;
+        }
+      }
+
+      if (!raw && process.env.OPENROUTER_API_KEY?.trim() && process.env.OPENROUTER_MODEL?.trim()) {
+        try {
+          raw = await detectWithOpenRouterVision(base64Data, params.mimeType, prompt);
+          if (raw && raw.length > 0) provider = 'openrouter';
         } catch {
           raw = null;
         }

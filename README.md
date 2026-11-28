@@ -92,6 +92,8 @@ npm run typecheck  # tsc --noEmit (strict mode, 0 errors)
 | :--- | :---: | :--- |
 | `GEMINI_API_KEY` | Optional | Enables Gemini tool-use and vision (free tier). |
 | `GEMINI_MODEL` | Optional | Gemini model ID (never hardcoded). |
+| `OPENROUTER_API_KEY` | Optional | Enables OpenRouter AI/vision fallback. |
+| `OPENROUTER_MODEL` | Optional | OpenRouter model ID (never hardcoded). |
 | `OPENAQ_API_KEY` | Optional | Free OpenAQ v3 key for nearest ground stations within 25 km. |
 | `OPENROUTESERVICE_API_KEY` | Optional | Server-side route-distance lookup. |
 | `DEMO_MODE` | Optional | `true` forces seeded Asansol winter smog data with zero network calls. |

@@ -579,6 +579,115 @@ async function runGeminiPlan(
   return null;
 }
 
+async function runOpenRouterPlan(
+  userPrompt: string,
+  executeTool: (name: string) => Promise<unknown>,
+  state: { toolsCalled: Set<string> }
+): Promise<z.infer<typeof LlmPlanPayloadSchema> | null> {
+  const apiKey = process.env.OPENROUTER_API_KEY?.trim();
+  const model = process.env.OPENROUTER_MODEL?.trim();
+  if (!apiKey || !model) return null;
+
+  const tools = [
+    {
+      type: 'function',
+      function: {
+        name: 'get_air_quality',
+        description: 'Fetch current PM2.5, US AQI, source (measured vs modelled), and nearest station.',
+        parameters: {
+          type: 'object',
+          properties: { lat: { type: 'number' }, lng: { type: 'number' } },
+          required: ['lat', 'lng'],
+        },
+      },
+    },
+    {
+      type: 'function',
+      function: {
+        name: 'get_forecast',
+        description: 'Fetch 24-hour weather, PM2.5 forecast, best/worst windows, and inversion risk.',
+        parameters: {
+          type: 'object',
+          properties: { lat: { type: 'number' }, lng: { type: 'number' }, hours: { type: 'number' } },
+          required: ['lat', 'lng', 'hours'],
+        },
+      },
+    },
+    {
+      type: 'function',
+      function: {
+        name: 'calc_exposure',
+        description: 'Run deterministic baseline vs planned exposure math from impactEngine.ts and return low/mid/high ranges.',
+        parameters: { type: 'object', properties: { includeBreakdown: { type: 'boolean' } } },
+      },
+    },
+    {
+      type: 'function',
+      function: {
+        name: 'get_hacks',
+        description: 'Return eligible Rs 0-first indoor air hacks and swaps from the curated library.',
+        parameters: { type: 'object', properties: { includeAllFree: { type: 'boolean' } } },
+      },
+    },
+  ];
+
+  const messages: Array<Record<string, unknown>> = [
+    { role: 'system', content: AIRALLY_SYSTEM_PROMPT },
+    { role: 'user', content: userPrompt },
+  ];
+
+  for (let round = 0; round < 5; round++) {
+    const resp = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        'Content-Type': 'application/json',
+        'X-Title': 'AirAlly',
+      },
+      body: JSON.stringify({ model, max_tokens: 1600, tools, messages }),
+      signal: AbortSignal.timeout(13_000),
+    });
+    if (!resp.ok) return null;
+
+    const data = (await resp.json()) as {
+      choices?: Array<{
+        message?: {
+          content?: string | null;
+          tool_calls?: Array<{ id: string; function?: { name?: string } }>;
+        };
+      }>;
+    };
+    const msg = data.choices?.[0]?.message;
+    if (!msg) return null;
+
+    if (msg.tool_calls && msg.tool_calls.length > 0) {
+      messages.push(msg as unknown as Record<string, unknown>);
+      for (const tc of msg.tool_calls) {
+        const out = await executeTool(tc.function?.name ?? '');
+        messages.push({
+          role: 'tool',
+          tool_call_id: tc.id,
+          content: JSON.stringify(out),
+        });
+      }
+      continue;
+    }
+
+    if (
+      !state.toolsCalled.has('get_air_quality') ||
+      !state.toolsCalled.has('get_forecast') ||
+      !state.toolsCalled.has('calc_exposure')
+    ) {
+      return null;
+    }
+
+    if (!msg.content) return null;
+    return LlmPlanPayloadSchema.parse(extractJsonObject(msg.content));
+  }
+
+  return null;
+}
+
 export async function generateSmartDailyPlan(
   profile: HouseholdProfile,
   options?: { forceDemo?: boolean; voiceNote?: string }
@@ -607,15 +716,26 @@ Reply language code: "${profile.language}" (en=English, hi=Hindi, bn=Bengali).
 ${PLAN_JSON_INSTRUCTION}`;
 
   let llmPayload: z.infer<typeof LlmPlanPayloadSchema> | null = null;
-  let provider: 'gemini' | 'rule-based' = 'rule-based';
+  let provider: 'gemini' | 'openrouter' | 'rule-based' = 'rule-based';
 
-  // Try Gemini if configured; deterministic rule-based engine runs if absent or if LLM fails
-  if ((!forceDemo || process.env.GEMINI_API_KEY) && process.env.GEMINI_API_KEY?.trim() && process.env.GEMINI_MODEL?.trim()) {
-    try {
-      llmPayload = await runGeminiPlan(userPrompt, executeTool, toolState);
-      if (llmPayload) provider = 'gemini';
-    } catch {
-      llmPayload = null;
+  // Try Gemini first, then OpenRouter fallback; deterministic rule-based engine runs if both absent or fail
+  if (!forceDemo || process.env.GEMINI_API_KEY || process.env.OPENROUTER_API_KEY) {
+    if (process.env.GEMINI_API_KEY?.trim() && process.env.GEMINI_MODEL?.trim()) {
+      try {
+        llmPayload = await runGeminiPlan(userPrompt, executeTool, toolState);
+        if (llmPayload) provider = 'gemini';
+      } catch {
+        llmPayload = null;
+      }
+    }
+
+    if (!llmPayload && process.env.OPENROUTER_API_KEY?.trim() && process.env.OPENROUTER_MODEL?.trim()) {
+      try {
+        llmPayload = await runOpenRouterPlan(userPrompt, executeTool, toolState);
+        if (llmPayload) provider = 'openrouter';
+      } catch {
+        llmPayload = null;
+      }
     }
   }
 
