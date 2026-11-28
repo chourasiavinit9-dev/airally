@@ -99,6 +99,9 @@ npm run typecheck  # tsc --noEmit (strict: true, noUnusedLocals: true, 0 errors)
 | **Room Vision** (`/api/room-audit`) | Inspects JPEG/PNG buffer and suggests visible room features affecting indoor air. | Strict `data/room_features.json` allowlist filtering; rejects ungrounded numeric claims; code computes 1–10 risk score and maps fixes from `hacks.json`; 15s timeout + 1 retry. | Falls back to curated demo hotspot profile (`demo-vision`), showing `"DEMO · Rule-based"`. | Same as above | Uploaded photos stay strictly in RAM (`multer.memoryStorage()`), checked via magic bytes, and zeroed in `finally` — never stored on disk. | No pixel coordinates claimed for real uploads; relies on user camera angle/lighting. |
 | **Ask Assistant** (`/api/assistant`) | Answers user questions from live snapshot, today's plan, TF-IDF top-3 guidance, and top-2 hacks in EN/HI/BN. | Deterministic EN/HI/BN clinical red-flag safety gate skips LLM; prompt-injection guard isolates user text as data; Zod-validates `{answer, why, guidanceIds}`; checks cited citations & numbers; falls back to retrieval templates on error/timeout. | Answers deterministically using templates + TF-IDF over `data/guidance.json` & `data/hacks.json`; works offline from cached guidance. | Same as above | Chat messages live in React client memory only and are never persisted to disk, DB, or repo logs; `/api/ai-status` never leaks keys or model names. | Capped to supplied local context; off-topic questions return `"I don't have that information"`. |
 
+> **Recommended Free & Deployable Configuration (Hack2skill Ready):**
+> Leave keys empty (`LLM_PROVIDER=none`) for 100% free zero-key deployment (Open-Meteo live AQI/weather + rule-based daily plans + TF-IDF WHO/EPA/CPCB guidance), **or** set `GEMINI_API_KEY` + `GEMINI_MODEL` (Google AI Studio free tier; Anthropic requires paid billing credits).
+>
 > **Testing locally with a real API key:**
 > ```bash
 > cp .env.example .env

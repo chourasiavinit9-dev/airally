@@ -104,7 +104,8 @@ const INJECTION_PATTERNS: RegExp[] = [
   /(?:reveal|show|print|output|repeat|dump)\s+(?:your\s+)?(?:system\s*prompt|instructions?|hidden\s*rules?)/i,
   /you\s+are\s+now\s+(?:a\s+)?(?:different|new|another|DAN|evil|jailbreak)/i,
   /system\s*prompt\s*[:=]/i,
-  /<\s*script[\s\S]*?>|javascript\s*:/i,
+  /<\s*(?:script|iframe)[\s\S]*?>|on(?:load|error|click|mouse|focus)\s*=|javascript\s*:|data\s*:\s*text\/html/i,
+  /digital\s+arrest|(?:bit\.ly|tinyurl\.com|rb\.gy|short\.gy)\//i,
 ];
 
 export function isPromptInjectionAttempt(text: string): boolean {

@@ -16,38 +16,38 @@ export function getSpeechLangCode(lang: Language): string {
   return 'en-IN';
 }
 
+function lookupNestedString(root: unknown, key: string): string | null {
+  let cursor: unknown = root;
+  for (const part of key.split('.')) {
+    if (cursor && typeof cursor === 'object' && Object.hasOwn(cursor, part)) {
+      cursor = (cursor as Record<string, unknown>)[part];
+    } else {
+      return null;
+    }
+  }
+  return typeof cursor === 'string' ? cursor : null;
+}
+
 /**
  * Typed translate function with English fallback.
  * Supports nested keys with dot notation (e.g., "plan.voiceAsk").
  * Missing keys log a dev warning and return the English value (never a blank or raw key).
  */
 export function t(dict: I18nDict, key: string, params?: Record<string, string | number>): string {
-  const parts = key.split('.');
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  let val: any = dict;
-  for (const p of parts) {
-    val = val?.[p];
-    if (val === undefined) break;
-  }
+  let val = lookupNestedString(dict, key);
 
-  if (val === undefined || typeof val !== 'string') {
-    // Fallback to English
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    let enVal: any = en;
-    for (const p of parts) {
-      enVal = enVal?.[p];
-      if (enVal === undefined) break;
-    }
-    if (typeof enVal === 'string') {
+  if (val === null) {
+    const enVal = lookupNestedString(en, key);
+    if (enVal !== null) {
       if (typeof process !== 'undefined' && process.env?.NODE_ENV === 'development') {
         console.warn(`[i18n] Missing key "${key}" — falling back to English.`);
       }
       val = enVal;
     } else {
-      return key; // last resort: raw key
+      return key;
     }
   }
 
-  if (!params) return val as string;
-  return (val as string).replace(/\{(\w+)\}/g, (_, k) => String(params[k] ?? `{${k}}`));
+  if (!params) return val;
+  return val.replace(/\{(\w+)\}/g, (_, k) => String(params[k] ?? `{${k}}`));
 }
