@@ -161,4 +161,9 @@ describe('API routes', () => {
     const body = (await res.json()) as { error: string; rule?: string };
     expect(body.rule).toBe('PROMPT_INJECTION');
   });
+
+  it('rejects invalid coordinates on /api/reverse-geocode', async () => {
+    expect((await fetch(`${baseUrl}/api/reverse-geocode`)).status).toBe(400);
+    expect((await fetch(`${baseUrl}/api/reverse-geocode?lat=999&lng=80`)).status).toBe(400);
+  });
 });

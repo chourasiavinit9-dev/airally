@@ -2,7 +2,7 @@ import { GoogleGenAI, Type, type FunctionDeclaration } from '@google/genai';
 import { z } from 'zod';
 import { getAirQualityAndForecast, getFilteredHacks } from './data-tools.ts';
 import { LlmGroundingError } from './errors.ts';
-import { calculateExposureReceipt, pm25ToIndiaAqi } from './exposure.ts';
+import { calculateExposureReceipt, indiaAqiCategoryLabel, indiaAqiToLevel, pm25ToIndiaAqi } from './exposure.ts';
 import { makeCacheKey } from './hash.ts';
 import { guardFreeText } from './inputGuard.ts';
 import { LruCache, withCoalescing } from './lruCache.ts';
@@ -140,7 +140,8 @@ export function buildRuleBasedPlan(
   aq: AirQualitySnapshot,
   receipt: ExposureReceipt,
   hacks: HackEntry[],
-  toolsCalled: string[]
+  toolsCalled: string[],
+  aqiStandard: 'india' | 'us' = 'us'
 ): DailyPlanResponse {
   const lang = profile.language;
   const bestRange = formatHourRange(aq.bestWindow.startHour, aq.bestWindow.endHour);
@@ -345,13 +346,20 @@ export function buildRuleBasedPlan(
     });
   }
 
-  const levelLabel = aq.level.replace('_', ' ');
+  const isIndiaScale = aqiStandard === 'india';
+  const displayAqi = isIndiaScale ? pm25ToIndiaAqi(aq.pm25) : aq.aqi;
+  const displayLevel = isIndiaScale ? indiaAqiToLevel(displayAqi) : aq.level;
+  const levelLabel = isIndiaScale
+    ? indiaAqiCategoryLabel(displayAqi)
+    : displayLevel.replace('_', ' ');
+  const aqiPrefix = isIndiaScale ? `India AQI ${displayAqi}` : `AQI ${displayAqi}`;
+
   const statusOneLine =
     lang === 'hi'
-      ? `AQI ${aq.aqi} (${levelLabel}) — PM2.5 ${aq.pm25} µg/m³। अभी खिड़कियाँ बंद रखें, दोपहर ${bestRange} सबसे बेहतर समय है।`
+      ? `${aqiPrefix} (${levelLabel}) — PM2.5 ${aq.pm25} µg/m³। अभी खिड़कियाँ बंद रखें, दोपहर ${bestRange} सबसे बेहतर समय है।`
       : lang === 'bn'
-        ? `AQI ${aq.aqi} (${levelLabel}) — PM2.5 ${aq.pm25} µg/m³। এখন জানালা বন্ধ রাখুন, দুপুর ${bestRange} সবচেয়ে নিরাপদ সময়।`
-        : `AQI ${aq.aqi} (${levelLabel}) at ${aq.pm25} µg/m³ PM2.5 — keep air sealed now; cleanest window is ${bestRange}.`;
+        ? `${aqiPrefix} (${levelLabel}) — PM2.5 ${aq.pm25} µg/m³। এখন জানালা বন্ধ রাখুন, দুপুর ${bestRange} সবচেয়ে নিরাপদ সময়।`
+        : `${aqiPrefix} (${levelLabel}) at ${aq.pm25} µg/m³ PM2.5 — keep air sealed now; cleanest window is ${bestRange}.`;
 
   const rightNow =
     lang === 'hi'
@@ -736,9 +744,10 @@ const inflightPlans = new Map<string, Promise<{ plan: DailyPlanResponse; airQual
 
 export async function generateSmartDailyPlan(
   profile: HouseholdProfile,
-  options?: { forceDemo?: boolean; voiceNote?: string }
+  options?: { forceDemo?: boolean; voiceNote?: string; aqiStandard?: 'india' | 'us' }
 ): Promise<{ plan: DailyPlanResponse; airQuality: AirQualitySnapshot }> {
   const forceDemo = Boolean(options?.forceDemo) || process.env.DEMO_MODE === 'true';
+  const aqiStandard: 'india' | 'us' = options?.aqiStandard ?? 'india';
 
   // Zero-trust security guard: block XSS, prompt-injection, or phishing in user-provided free text.
   const cityGuard = guardFreeText(profile.city, 100);
@@ -769,6 +778,7 @@ export async function generateSmartDailyPlan(
     usesIncenseOrCoil: safeProfile.usesIncenseOrCoil,
     members: safeProfile.members.map((m) => `${m.ageGroup}:${m.conditions.join(',')}`),
     forceDemo,
+    aqiStandard,
     voiceNote: safeVoiceNote ?? '',
   });
 
@@ -793,6 +803,7 @@ export async function generateSmartDailyPlan(
     const userPrompt = `Create today's Smart Daily Plan for this household.
 You MUST call get_air_quality, get_forecast, calc_exposure, and get_hacks BEFORE responding.
 Household profile: ${JSON.stringify(safeProfile)}
+Preferred AQI scale: ${aqiStandard === 'india' ? 'India CPCB NAQI (cite India AQI derived from PM2.5, not US AQI)' : 'US EPA AQI'}.
 ${safeVoiceNote ? `User spoken question/context: "${safeVoiceNote}"` : ''}
 Reply language code: "${safeProfile.language}" (en=English, hi=Hindi, bn=Bengali).
 ${PLAN_JSON_INSTRUCTION}`;
@@ -891,7 +902,7 @@ ${PLAN_JSON_INSTRUCTION}`;
     }
 
     // Fallback to deterministic rule-based plan generator
-    const fallbackPlan = buildRuleBasedPlan(safeProfile, aq, receipt, hacks, toolsCalledArr);
+    const fallbackPlan = buildRuleBasedPlan(safeProfile, aq, receipt, hacks, toolsCalledArr, aqiStandard);
     const result = { plan: fallbackPlan, airQuality: aq };
     planCache.set(cacheKey, result);
     return result;

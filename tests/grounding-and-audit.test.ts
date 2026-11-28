@@ -209,5 +209,13 @@ describe('OpenAQ station freshness & proximity filtering', () => {
     expect(indiaAqiCategoryLabel(151)).toBe('Moderate');
     expect(pm25ToIndiaAqi(274.5)).toBe(420);
     expect(indiaAqiCategoryLabel(420)).toBe('Severe');
+
+    const seed = loadDemoSmogSeed();
+    const aq = buildDemoAirQualitySnapshot('unit-test');
+    const receipt = calculateExposureReceipt(seed.demoFamily, aq.hourly);
+    const hacks = getFilteredHacks(seed.demoFamily);
+    const indiaPlan = buildRuleBasedPlan(seed.demoFamily, aq, receipt, hacks, ['get_air_quality'], 'india');
+    expect(indiaPlan.status.one_line).toContain('India AQI 420');
+    expect(indiaPlan.status.one_line).not.toContain('325');
   });
 });

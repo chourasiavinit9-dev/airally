@@ -15,6 +15,7 @@ import {
   loadCommunityDemo,
   loadDemoSmogSeed,
   loadHacksLibrary,
+  reverseGeocodeCoords,
   searchCities,
 } from './lib/data-tools.ts';
 import { AirAllyError, SecurityViolationError } from './lib/errors.ts';
@@ -53,6 +54,7 @@ const upload = multer({
 const PlanRequestSchema = z.object({
   profile: HouseholdProfileSchema,
   forceDemo: z.boolean().optional().default(false),
+  aqiStandard: z.enum(['india', 'us']).optional().default('india'),
   voiceNote: z.string().max(300).transform(stripControlChars).optional(),
 });
 
@@ -155,6 +157,19 @@ export async function createApp({ serveClient = true }: CreateAppOptions = {}) {
   );
 
   app.get(
+    '/api/reverse-geocode',
+    geocodeLimiter,
+    asyncHandler(async (req, res) => {
+      const lat = parseCoordinate(req.query.lat, -90, 90);
+      const lng = parseCoordinate(req.query.lng, -180, 180);
+      if (lat === null || lng === null) {
+        return res.status(400).json({ error: 'Valid lat and lng query parameters are required.' });
+      }
+      return res.json(await reverseGeocodeCoords(lat, lng));
+    }),
+  );
+
+  app.get(
     '/api/air-quality',
     asyncHandler(async (req, res) => {
       const lat = parseCoordinate(req.query.lat, -90, 90);
@@ -245,6 +260,7 @@ export async function createApp({ serveClient = true }: CreateAppOptions = {}) {
       }
       const result = await generateSmartDailyPlan(parsed.data.profile, {
         forceDemo: parsed.data.forceDemo,
+        aqiStandard: parsed.data.aqiStandard,
         voiceNote: parsed.data.voiceNote,
       });
       return res.json(result);

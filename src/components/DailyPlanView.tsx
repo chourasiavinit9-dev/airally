@@ -445,7 +445,9 @@ export function DailyPlanView({
           {/* Left Hero Copy + Stark Obsidian Exposure Avoided Stat Card */}
           <div className="md:col-span-7 flex flex-col justify-between space-y-4">
             <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[var(--retro-ink)] leading-tight">
-              {plan.status.one_line}
+              {aqiStandard === 'india' && /\bAQI\s+\d+/i.test(plan.status.one_line) && !/India AQI/i.test(plan.status.one_line)
+                ? `India AQI ${aqiDisplay.value} (${aqiDisplay.categoryLabel}) at ${airQuality.pm25} µg/m³ PM2.5 — cleanest window is ${formatHourFull(airQuality.bestWindow.startHour)} – ${formatHourFull(airQuality.bestWindow.endHour)}.`
+                : plan.status.one_line}
             </h1>
 
             {/* HEADLINE METRIC: Stark Obsidian KPI Card (Screenshot 1 "70%" aesthetic) */}
@@ -491,7 +493,7 @@ export function DailyPlanView({
               value={aqiDisplay.value}
               max={500}
               displayValue={String(aqiDisplay.value)}
-              statusLabel={`${aqiDisplay.categoryLabel} · ${aqiDisplay.altLabel} ${aqiDisplay.altValue}`}
+              statusLabel={aqiDisplay.categoryLabel}
               statusTone={gaugeTone}
               caption={airQuality.sourceLabel}
               ticks={[0, 100, 200, 300, 400, 500]}

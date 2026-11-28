@@ -4,6 +4,7 @@ import {
   Camera,
   ClipboardCheck,
   Contrast,
+  Crosshair,
   Database,
   GraduationCap,
   LayoutGrid,
@@ -62,6 +63,7 @@ type TabId = 'widgets' | 'plan' | 'routes' | 'map' | 'room' | 'hacks' | 'communi
 type ThemeMode = 'light' | 'high-contrast' | 'dark';
 
 const STORAGE_PROFILE_KEY = 'airally_profile_v1';
+const STORAGE_LIVE_PROFILE_KEY = 'airally_live_profile_v1';
 const STORAGE_COMPLETED_KEY = 'airally_completed_actions_v1';
 const STORAGE_PLEDGES_KEY = 'airally_joined_pledges_v1';
 const STORAGE_THEME_KEY = 'airally_theme_v1';
@@ -121,6 +123,7 @@ export default function App() {
 
   const [loadingPlan, setLoadingPlan] = useState(false);
   const [planError, setPlanError] = useState<string | null>(null);
+  const [locatingGps, setLocatingGps] = useState(false);
 
   const [completedIds, setCompletedIds] = useState<string[]>(() =>
     readStorage<string[]>(STORAGE_COMPLETED_KEY, [])
@@ -208,7 +211,12 @@ export default function App() {
   }, []);
 
   const fetchPlanAndAir = useCallback(
-    async (targetProfile: HouseholdProfile, demoFlag: boolean, voiceNote?: string) => {
+    async (
+      targetProfile: HouseholdProfile,
+      demoFlag: boolean,
+      scale: AqiStandard,
+      voiceNote?: string
+    ) => {
       const targetLocationKey = buildCacheLocationKey(targetProfile.lat, targetProfile.lng, demoFlag);
 
       if (typeof navigator !== 'undefined' && !navigator.onLine) {
@@ -231,6 +239,7 @@ export default function App() {
           body: JSON.stringify({
             profile: targetProfile,
             forceDemo: demoFlag,
+            aqiStandard: scale,
             voiceNote,
           }),
         });
@@ -266,13 +275,101 @@ export default function App() {
 
   useEffect(() => {
     if (profile) {
-      fetchPlanAndAir(profile, forceDemo);
+      fetchPlanAndAir(profile, forceDemo, aqiStandard);
     }
-  }, [profile, forceDemo, fetchPlanAndAir]);
+  }, [profile, forceDemo, aqiStandard, fetchPlanAndAir]);
+
+  const applySavedLiveProfile = (next: HouseholdProfile) => {
+    setProfile(next);
+    localStorage.setItem(STORAGE_PROFILE_KEY, JSON.stringify(next));
+    localStorage.setItem(STORAGE_LIVE_PROFILE_KEY, JSON.stringify(next));
+  };
+
+  const handleDetectMyLocation = useCallback(
+    (silent = false) => {
+      if (!profile || typeof navigator === 'undefined' || !('geolocation' in navigator)) {
+        if (!silent) setProfileModalOpen(true);
+        return;
+      }
+      setLocatingGps(true);
+      navigator.geolocation.getCurrentPosition(
+        async (pos) => {
+          const lat = Math.round(pos.coords.latitude * 10000) / 10000;
+          const lng = Math.round(pos.coords.longitude * 10000) / 10000;
+          let city = `My Location (${lat.toFixed(2)}, ${lng.toFixed(2)})`;
+          let pincode = profile.pincode === '713301' ? '' : profile.pincode;
+          try {
+            const resp = await fetch(`/api/reverse-geocode?lat=${lat}&lng=${lng}`);
+            if (resp.ok) {
+              const rev = (await resp.json()) as { city?: string; pincode?: string };
+              if (rev.city) city = rev.city;
+              if (rev.pincode) pincode = rev.pincode;
+            }
+          } catch {
+            // keep coordinate label fallback
+          }
+          const updated: HouseholdProfile = { ...profile, city, pincode, lat, lng };
+          setForceDemo(false);
+          applySavedLiveProfile(updated);
+          setLocatingGps(false);
+        },
+        () => {
+          setLocatingGps(false);
+          if (!silent) setProfileModalOpen(true);
+        },
+        { enableHighAccuracy: false, timeout: 8000, maximumAge: 300_000 }
+      );
+    },
+    [profile]
+  );
+
+  // If user still has old Asansol seed (no real live profile saved), auto-detect GPS once per session.
+  useEffect(() => {
+    if (!profile || typeof navigator === 'undefined' || !('geolocation' in navigator)) return;
+    const savedLive = readStorage<HouseholdProfile | null>(STORAGE_LIVE_PROFILE_KEY, null);
+    if (savedLive) return;
+    const tryOnce = () => {
+      try {
+        if (sessionStorage.getItem('airally_auto_gps_tried')) return;
+        sessionStorage.setItem('airally_auto_gps_tried', '1');
+      } catch {
+        // ignore storage restrictions
+      }
+      handleDetectMyLocation(true);
+    };
+    if ('permissions' in navigator && typeof navigator.permissions.query === 'function') {
+      navigator.permissions
+        .query({ name: 'geolocation' as PermissionName })
+        .then((perm) => {
+          if (perm.state === 'granted' || perm.state === 'prompt') {
+            tryOnce();
+          }
+        })
+        .catch(tryOnce);
+    } else {
+      tryOnce();
+    }
+  }, [profile, handleDetectMyLocation]);
+
+  const exitDemoToUserLocation = () => {
+    setForceDemo(false);
+    const savedLive = readStorage<HouseholdProfile | null>(STORAGE_LIVE_PROFILE_KEY, null);
+    if (savedLive) {
+      setProfile(savedLive);
+      localStorage.setItem(STORAGE_PROFILE_KEY, JSON.stringify(savedLive));
+      return;
+    }
+    if (profile?.city.toLowerCase().includes('asansol')) {
+      handleDetectMyLocation(false);
+    }
+  };
 
   const handleSaveProfile = (next: HouseholdProfile, enableDemo = false) => {
     setProfile(next);
     localStorage.setItem(STORAGE_PROFILE_KEY, JSON.stringify(next));
+    if (!enableDemo) {
+      localStorage.setItem(STORAGE_LIVE_PROFILE_KEY, JSON.stringify(next));
+    }
     setProfileModalOpen(false);
     setForceDemo(enableDemo);
   };
@@ -419,6 +516,17 @@ export default function App() {
                 ? `Asansol Demo (${profile.city} paused)`
                 : profile.city}
             </span>
+            <button
+              type="button"
+              data-testid="quick-gps-btn"
+              onClick={() => handleDetectMyLocation(false)}
+              disabled={locatingGps}
+              className="min-h-[34px] px-2.5 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-surface)] hover:border-sky-500 text-[11px] font-semibold text-sky-700 dark:text-sky-300 inline-flex items-center gap-1 cursor-pointer"
+              title="Detect GPS coordinates and load AQI for your exact location"
+            >
+              <Crosshair className={`w-3 h-3 ${locatingGps ? 'animate-spin' : ''}`} aria-hidden="true" />
+              <span>{locatingGps ? 'Locating…' : 'My Location'}</span>
+            </button>
             <span
               className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md border font-mono-tabular font-bold text-[11px] ${
                 isDemoActive
@@ -487,7 +595,7 @@ export default function App() {
             {/* Demo Toggle */}
             <button
               type="button"
-              onClick={() => setForceDemo((prev) => !prev)}
+              onClick={() => (forceDemo ? exitDemoToUserLocation() : setForceDemo(true))}
               className={`min-h-[44px] px-2.5 rounded-lg border text-xs font-semibold flex items-center gap-1 whitespace-nowrap cursor-pointer ${
                 forceDemo
                   ? 'border-amber-700/60 text-amber-900 dark:text-amber-300 bg-amber-500/12'
@@ -601,7 +709,7 @@ export default function App() {
             {forceDemo && (
               <button
                 type="button"
-                onClick={() => setForceDemo(false)}
+                onClick={exitDemoToUserLocation}
                 className="min-h-[34px] px-3 rounded-lg bg-amber-600 hover:bg-amber-500 text-white font-bold text-xs cursor-pointer"
               >
                 Switch to Live AQI
@@ -629,7 +737,7 @@ export default function App() {
             aqiStandard={aqiStandard}
             onToggleAction={handleToggleAction}
             onQuickLogHabit={handleQuickLogHabit}
-            onRefresh={() => fetchPlanAndAir(profile, forceDemo)}
+            onRefresh={() => fetchPlanAndAir(profile, forceDemo, aqiStandard)}
             onOpenAssumptions={() => setAssumptionsOpen(true)}
           />
         )}
@@ -643,7 +751,7 @@ export default function App() {
             error={planError}
             completedIds={completedIds}
             onToggleAction={handleToggleAction}
-            onRefresh={(voiceNote) => fetchPlanAndAir(profile, forceDemo, voiceNote)}
+            onRefresh={(voiceNote) => fetchPlanAndAir(profile, forceDemo, aqiStandard, voiceNote)}
             onOpenAssumptions={() => setAssumptionsOpen(true)}
             onOpenSchoolMode={() => setSchoolModeOpen(true)}
             noCostOnly={noCostOnly}

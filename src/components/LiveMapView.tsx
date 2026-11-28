@@ -272,9 +272,6 @@ export function LiveMapView({
                 <div className="text-3xl font-extrabold font-mono-tabular text-white mt-1">
                   {aqiDisplay.value}
                 </div>
-                <div className="text-[10px] font-mono-tabular text-slate-400 mt-0.5">
-                  {aqiDisplay.altLabel} {aqiDisplay.altValue}
-                </div>
               </div>
               <div className="retro-card-obsidian p-4">
                 <div className="text-[11px] font-bold uppercase text-slate-300">PM2.5 µg/m³</div>

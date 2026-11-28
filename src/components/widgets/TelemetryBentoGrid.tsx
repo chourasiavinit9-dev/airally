@@ -203,7 +203,6 @@ export const TelemetryBentoGrid: React.FC<TelemetryBentoGridProps> = ({
             level={aqiDisplay ? aqiDisplay.level : null}
             aqiLabel={aqiDisplay ? aqiDisplay.label : aqiStandard === 'india' ? 'India AQI' : 'US AQI'}
             categoryLabel={aqiDisplay?.categoryLabel}
-            secondaryAqiText={aqiDisplay ? `${aqiDisplay.altLabel} ${aqiDisplay.altValue}` : undefined}
             updatedAtIso={airQuality?.timestamp ?? null}
             sourceName={airQuality?.sourceLabel ?? 'Open-Meteo modelled'}
             nearestStationLabel={nearestStationLabel}

@@ -21,6 +21,7 @@ const ALLOWED_EXTERNAL_HOSTS = new Set([
   'air-quality-api.open-meteo.com',
   'geocoding-api.open-meteo.com',
   'api.openaq.org',
+  'nominatim.openstreetmap.org',
 ]);
 
 /**

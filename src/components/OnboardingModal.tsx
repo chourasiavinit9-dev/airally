@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Crosshair,
   MapPin,
@@ -52,7 +52,9 @@ export function OnboardingModal({
   onSave,
   onClose,
 }: OnboardingModalProps) {
-  const [profile, setProfile] = useState<HouseholdProfile>(initialProfile ?? DEFAULT_PROFILE);
+  const [profile, setProfile] = useState<HouseholdProfile>(
+    initialProfile ?? { ...DEFAULT_PROFILE, city: '', pincode: '' }
+  );
   const [cityQuery, setCityQuery] = useState(initialProfile?.city ?? '');
   const [locationConfirmed, setLocationConfirmed] = useState<boolean>(Boolean(initialProfile));
   const [searchResults, setSearchResults] = useState<GeocodeResult[]>([]);
@@ -82,28 +84,43 @@ export function OnboardingModal({
     }
   };
 
+  const applyGpsCoords = async (rawLat: number, rawLng: number) => {
+    const lat = Math.round(rawLat * 10000) / 10000;
+    const lng = Math.round(rawLng * 10000) / 10000;
+    let resolvedLabel = `My Location (${lat.toFixed(2)}, ${lng.toFixed(2)})`;
+    let resolvedPin = '';
+    try {
+      const revResp = await fetch(`/api/reverse-geocode?lat=${lat}&lng=${lng}`);
+      if (revResp.ok) {
+        const rev = (await revResp.json()) as { city?: string; pincode?: string };
+        if (rev.city) resolvedLabel = rev.city;
+        if (rev.pincode) resolvedPin = rev.pincode;
+      }
+    } catch {
+      // fall back cleanly to coordinates label
+    }
+    setProfile((p) => ({
+      ...p,
+      city: resolvedLabel,
+      pincode: resolvedPin || (p.pincode === '713301' ? '' : p.pincode),
+      lat,
+      lng,
+    }));
+    setCityQuery(resolvedLabel);
+    setLocationConfirmed(true);
+    setSearchResults([]);
+    setGeoStatus(`Location updated to ${resolvedLabel}.`);
+  };
+
   const handleUseLocation = () => {
     if (!('geolocation' in navigator)) {
       setGeoStatus('Browser geolocation is unavailable. Search and pick your city below.');
       return;
     }
-    setGeoStatus('Requesting location permission…');
+    setGeoStatus('Detecting your location…');
     navigator.geolocation.getCurrentPosition(
       (pos) => {
-        const lat = Math.round(pos.coords.latitude * 10000) / 10000;
-        const lng = Math.round(pos.coords.longitude * 10000) / 10000;
-        const gpsLabel = `My Location (${lat.toFixed(2)}, ${lng.toFixed(2)})`;
-        setProfile((p) => ({
-          ...p,
-          city: gpsLabel,
-          pincode: p.pincode === '713301' ? '' : p.pincode,
-          lat,
-          lng,
-        }));
-        setCityQuery(gpsLabel);
-        setLocationConfirmed(true);
-        setSearchResults([]);
-        setGeoStatus('Location updated from GPS.');
+        void applyGpsCoords(pos.coords.latitude, pos.coords.longitude);
       },
       (err) => {
         if (err.code === err.PERMISSION_DENIED) {
@@ -115,6 +132,26 @@ export function OnboardingModal({
       { enableHighAccuracy: false, timeout: 8000, maximumAge: 300_000 }
     );
   };
+
+  useEffect(() => {
+    if (initialProfile || typeof navigator === 'undefined' || !('geolocation' in navigator)) return;
+    if ('permissions' in navigator && typeof navigator.permissions.query === 'function') {
+      navigator.permissions
+        .query({ name: 'geolocation' as PermissionName })
+        .then((perm) => {
+          if (perm.state === 'granted') {
+            navigator.geolocation.getCurrentPosition(
+              (pos) => {
+                void applyGpsCoords(pos.coords.latitude, pos.coords.longitude);
+              },
+              () => {},
+              { enableHighAccuracy: false, timeout: 6000, maximumAge: 300_000 }
+            );
+          }
+        })
+        .catch(() => {});
+    }
+  }, [initialProfile]);
 
   const handleLoadDemoFamily = async () => {
     setLoadingDemo(true);

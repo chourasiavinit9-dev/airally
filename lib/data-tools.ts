@@ -89,6 +89,67 @@ const OpenMeteoGeocodeSchema = z.object({
 const inflightStations = new Map<string, Promise<StationReading[]>>();
 const inflightAirForecast = new Map<string, Promise<AirQualitySnapshot>>();
 const inflightGeocode = new Map<string, Promise<{ results: GeocodeResult[]; demoMode: boolean }>>();
+const inflightReverseGeocode = new Map<string, Promise<{ city: string; admin1?: string; pincode: string; lat: number; lng: number }>>();
+
+const NominatimReverseSchema = z.object({
+  display_name: z.string().optional(),
+  address: z
+    .object({
+      city: z.string().optional(),
+      town: z.string().optional(),
+      village: z.string().optional(),
+      suburb: z.string().optional(),
+      state_district: z.string().optional(),
+      county: z.string().optional(),
+      state: z.string().optional(),
+      postcode: z.string().optional(),
+    })
+    .optional(),
+});
+
+/**
+ * Reverse-geocodes GPS coordinates into a human-readable city, state, and pincode via Nominatim.
+ */
+export async function reverseGeocodeCoords(
+  lat: number,
+  lng: number
+): Promise<{ city: string; admin1?: string; pincode: string; lat: number; lng: number }> {
+  const cacheKey = makeCacheKey('revgeo', { lat: lat.toFixed(3), lng: lng.toFixed(3) });
+  const cached = cacheGet<{ city: string; admin1?: string; pincode: string; lat: number; lng: number }>(cacheKey);
+  if (cached) return cached;
+
+  return withCoalescing(inflightReverseGeocode, cacheKey, async () => {
+    try {
+      const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat.toFixed(5)}&lon=${lng.toFixed(5)}`;
+      const raw = await fetchJsonWithTimeoutRetry(url, {
+        headers: { 'User-Agent': 'AirAlly/1.0 (https://airally-production.up.railway.app)' },
+      });
+      const parsed = NominatimReverseSchema.parse(raw);
+      const addr = parsed.address;
+      const locality =
+        addr?.city ||
+        addr?.town ||
+        addr?.village ||
+        addr?.suburb ||
+        addr?.state_district ||
+        addr?.county ||
+        `Location (${lat.toFixed(2)}, ${lng.toFixed(2)})`;
+      const admin1 = addr?.state;
+      const city = admin1 && !locality.toLowerCase().includes(admin1.toLowerCase()) ? `${locality}, ${admin1}` : locality;
+      const pincode = (addr?.postcode ?? '').replace(/\s+/g, '').slice(0, 12);
+      const out = { city, admin1, pincode, lat, lng };
+      cacheSet(cacheKey, out, 60 * 60 * 1000);
+      return out;
+    } catch {
+      return {
+        city: `My Location (${lat.toFixed(2)}, ${lng.toFixed(2)})`,
+        pincode: '',
+        lat,
+        lng,
+      };
+    }
+  });
+}
 
 export async function searchCities(query: string): Promise<{ results: GeocodeResult[]; demoMode: boolean }> {
   const clean = query.trim();
