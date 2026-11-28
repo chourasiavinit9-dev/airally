@@ -63,7 +63,12 @@
     "cigaretteAidLabel": "Rough communication aid",
     "seeFormula": "See formula",
     "laterSubnote": "Optional paid upgrades above your selected budget — kept collapsed so free options stay first.",
-    "medicalNote": "Not medical advice. For breathlessness, chest pain or severe wheeze, seek medical care."
+    "medicalNote": "Not medical advice. For breathlessness, chest pain or severe wheeze, seek medical care.",
+    "exportCsv": "Export Plan CSV",
+    "retry": "Retry",
+    "unableToLoad": "Unable to load today's plan",
+    "exposureSnapshot": "Air & Exposure Snapshot",
+    "yourPlanMid": "Your Plan (Mid)"
   },
   "room": {
     "title": "Room Air Auditor",
@@ -134,5 +139,41 @@
     "weatherAttr": "Weather data by Open-Meteo.com",
     "osmAttr": "(c) OpenStreetMap contributors",
     "openaqAttr": "Station data from OpenAQ"
+  },
+  "voice": {
+    "listeningHint": "Listening… speak a question or routine update.",
+    "listening": "Listening…",
+    "heard": "Heard: \"{transcript}\" — updating plan…",
+    "updating": "Updating plan…",
+    "error": "Could not capture voice input. Check microphone permissions or try again.",
+    "noSpeechError": "No speech detected. Please try again.",
+    "networkError": "Network error during recognition. Check your connection and retry.",
+    "langNotSupported": "Speech recognition in {lang} is not supported on this device.",
+    "aborted": "Recognition was interrupted.",
+    "audioCaptureError": "No microphone found. Please connect one and try again.",
+    "permissionDenied": "Microphone permission was denied. Please allow it in your browser settings and try again.",
+    "readingPlan": "Reading plan aloud ({voice}).",
+    "notSupportedBrowser": "Voice input is not supported in this browser. Typing still works.",
+    "noVoiceInstalled": "No {lang} voice is installed on this device; showing text only.",
+    "offlineCached": "You're offline. Showing cached guidance.",
+    "serverBusy": "Server is busy, please try again in a moment."
+  },
+  "chat": {
+    "you": "You",
+    "assistant": "AirAlly",
+    "placeholder": "Ask about air quality, your plan, or health tips…",
+    "send": "Send",
+    "readAloud": "Read aloud",
+    "stopReading": "Stop reading",
+    "copy": "Copy",
+    "retry": "Retry",
+    "copied": "Copied!",
+    "newMessage": "New message ↓",
+    "voiceConversation": "Voice conversation",
+    "autoSend": "Send voice messages automatically",
+    "speakReplies": "Speak replies",
+    "typing": "AirAlly is thinking…",
+    "noVoiceInput": "Voice input is not supported in this browser. Typing still works.",
+    "noVoiceForLang": "No {lang} voice is installed on this device; Read aloud is disabled."
   }
 }

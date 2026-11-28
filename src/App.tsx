@@ -31,6 +31,7 @@ import {
   type CommunityDemoData,
 } from './components/CommunityLedgerView.tsx';
 import { DailyPlanView } from './components/DailyPlanView.tsx';
+import { VoiceChatView } from './components/VoiceChatView.tsx';
 import { HacksLibraryView } from './components/HacksLibraryView.tsx';
 import { LiveMapView } from './components/LiveMapView.tsx';
 import { OnboardingModal } from './components/OnboardingModal.tsx';
@@ -379,6 +380,8 @@ export default function App() {
     const updated = { ...profile, language: lang };
     setProfile(updated);
     localStorage.setItem(STORAGE_PROFILE_KEY, JSON.stringify(updated));
+    // A11y: update <html lang> so screen readers announce in the correct language
+    document.documentElement.lang = lang === 'hi' ? 'hi' : lang === 'bn' ? 'bn' : 'en';
   };
 
   const handleToggleAction = (actionId: string) => {
@@ -427,6 +430,12 @@ export default function App() {
 
   const lang = profile?.language ?? 'en';
   const dict = getDict(lang);
+
+  // Sync <html lang> whenever profile language changes (including on initial load)
+  // This ensures screen readers announce content in the correct language.
+  useEffect(() => {
+    document.documentElement.lang = lang === 'hi' ? 'hi' : lang === 'bn' ? 'bn' : 'en';
+  }, [lang]);
 
   if (!profile) {
     return (
@@ -743,23 +752,32 @@ export default function App() {
         )}
 
         {activeTab === 'plan' && (
-          <DailyPlanView
-            profile={profile}
-            airQuality={airQuality}
-            plan={plan}
-            loading={loadingPlan}
-            error={planError}
-            completedIds={completedIds}
-            onToggleAction={handleToggleAction}
-            onRefresh={(voiceNote) => fetchPlanAndAir(profile, forceDemo, aqiStandard, voiceNote)}
-            onOpenAssumptions={() => setAssumptionsOpen(true)}
-            onOpenSchoolMode={() => setSchoolModeOpen(true)}
-            noCostOnly={noCostOnly}
-            dataSaver={dataSaver}
-            isOnline={isOnline}
-            aqiStandard={aqiStandard}
-            dict={dict}
-          />
+          <>
+            <DailyPlanView
+              profile={profile}
+              airQuality={airQuality}
+              plan={plan}
+              loading={loadingPlan}
+              error={planError}
+              completedIds={completedIds}
+              onToggleAction={handleToggleAction}
+              onRefresh={(voiceNote) => fetchPlanAndAir(profile, forceDemo, aqiStandard, voiceNote)}
+              onOpenAssumptions={() => setAssumptionsOpen(true)}
+              onOpenSchoolMode={() => setSchoolModeOpen(true)}
+              noCostOnly={noCostOnly}
+              dataSaver={dataSaver}
+              isOnline={isOnline}
+              aqiStandard={aqiStandard}
+              dict={dict}
+            />
+            <VoiceChatView
+              profile={profile}
+              airQuality={airQuality}
+              plan={plan}
+              dict={dict}
+              isOnline={isOnline}
+            />
+          </>
         )}
 
         {activeTab === 'routes' && (

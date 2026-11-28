@@ -83,6 +83,79 @@ function loadGuidance(): unknown {
   return guidanceCache;
 }
 
+/**
+ * Rule-based assistant reply — zero API-key path.
+ * Keeps all responses factual and health-conservative.
+ */
+function buildAssistantReply(
+  message: string,
+  ctx: { city: string; pm25: number | null; lang: string }
+): string {
+  const q = message.toLowerCase();
+  const { city, pm25, lang } = ctx;
+  const pm25Str = pm25 !== null ? `${pm25.toFixed(1)} µg/m³` : 'unknown';
+
+  const isHi = lang === 'hi';
+  const isBn = lang === 'bn';
+
+  const replies: Array<[RegExp, string, string, string]> = [
+    // [pattern, en, hi, bn]
+    [
+      /aqi|air quality|pm2\.?5|pollution/i,
+      `Current PM2.5 in ${city} is ${pm25Str}. Check the Widgets tab for the full AQI gauge and hourly forecast.`,
+      `${city} में वर्तमान PM2.5 ${pm25Str} है। पूरे AQI गेज के लिए Widgets टैब देखें।`,
+      `${city}-এ বর্তমান PM2.5 হলো ${pm25Str}। পূর্ণ AQI গেজের জন্য Widgets ট্যাব দেখুন।`,
+    ],
+    [
+      /mask|n95|ffp2|respirator/i,
+      `A well-fitted N95, FFP2, or KF94 respirator cuts outdoor PM2.5 exposure by 65–85% (illustrative). The Plan tab shows when to wear one today.`,
+      `अच्छी तरह फिट N95/FFP2/KF94 मास्क बाहरी PM2.5 एक्सपोज़र को 65–85% तक घटाता है (अनुमानित)। Plan टैब देखें।`,
+      `ভালোভাবে ফিট N95/FFP2/KF94 মাস্ক বাইরের PM2.5 এক্সপোজার ৬৫–৮৫% পর্যন্ত কমায় (আনুমানিক)। Plan ট্যাব দেখুন।`,
+    ],
+    [
+      /window|ventilat|indoor|seal/i,
+      `Keeping windows shut during inversion peaks can cut indoor PM2.5 by 15–30% (illustrative). The Plan tab lists the safest hours to ventilate.`,
+      `इन्वर्जन पीक के दौरान खिड़कियाँ बंद रखने से इनडोर PM2.5 15–30% कम होता है (अनुमानित)।`,
+      `ইনভার্শন পিকের সময় জানালা বন্ধ রাখলে ইনডোর PM2.5 ১৫–৩০% কমে (আনুমানিক)।`,
+    ],
+    [
+      /child|school|kid|student/i,
+      `School Mode (the graduation-cap button) gives a one-screen daily air brief for parents, drivers, and teachers.`,
+      `School Mode बटन (ग्रेजुएशन कैप) अभिभावकों, ड्राइवर और शिक्षकों के लिए दैनिक वायु गाइड देता है।`,
+      `School Mode বাটন (গ্র্যাজুয়েশন ক্যাপ) অভিভাবক, ড্রাইভার ও শিক্ষকদের জন্য দৈনিক বায়ু গাইড দেয়।`,
+    ],
+    [
+      /exercise|outdoor|walk|run|commut/i,
+      `The cleanest outdoor window is shown in the Plan tab. Avoid 6–10 AM when inversions trap pollution near the ground.`,
+      `Plan टैब में सबसे स्वच्छ बाहरी समय दिखाया जाता है। 6–10 AM के बीच बाहर जाने से बचें।`,
+      `Plan ট্যাবে সবচেয়ে পরিষ্কার বাইরের সময় দেখানো হয়। সকাল ৬–১০টায় বাহিরে যাওয়া এড়ান।`,
+    ],
+    [
+      /purifier|filter|hepa/i,
+      `A HEPA air purifier for a 15–20 m² room can remove 85–99% of PM2.5 particles. The Air Hacks tab lists budget options starting from ₹5,000.`,
+      `15–20 m² कमरे के लिए HEPA पुरीफायर 85–99% PM2.5 कण हटाता है। Air Hacks टैब देखें।`,
+      `১৫–২০ m² ঘরের জন্য HEPA পিউরিফায়ার ৮৫–৯৯% PM2.5 কণা সরায়। Air Hacks ট্যাব দেখুন।`,
+    ],
+    [
+      /symptom|cough|breathless|wheeze|chest/i,
+      `These are possible health symptoms. This app gives environmental guidance only — not medical advice. For breathlessness, chest pain, or severe wheeze, seek medical care promptly.`,
+      `ये स्वास्थ्य लक्षण हो सकते हैं। यह ऐप केवल पर्यावरण मार्गदर्शन देता है — चिकित्सा सलाह नहीं। सांस फूलने पर तुरंत डॉक्टर से मिलें।`,
+      `এগুলো সম্ভাব্য স্বাস্থ্য উপসর্গ। এই অ্যাপ শুধু পরিবেশগত নির্দেশিকা দেয়—চিকিৎসা পরামর্শ নয়। শ্বাসকষ্ট হলে দ্রুত ডাক্তারের কাছে যান।`,
+    ],
+  ];
+
+  for (const [pattern, en, hi, bn] of replies) {
+    if (pattern.test(q)) {
+      return isHi ? hi : isBn ? bn : en;
+    }
+  }
+
+  // Generic fallback
+  if (isHi) return `मैं AirAlly हूँ — ${city} की हवा की गुणवत्ता के बारे में आपकी मदद करता हूँ। Plan, Widgets, Air Hacks और Room Audit टैब देखें।`;
+  if (isBn) return `আমি AirAlly — ${city}-এর বায়ু মান সম্পর্কে আপনাকে সাহায্য করি। Plan, Widgets, Air Hacks এবং Room Audit ট্যাব দেখুন।`;
+  return `I'm AirAlly — your air quality assistant for ${city}. Try the Plan, Widgets, Air Hacks, or Room Audit tabs for specific guidance.`;
+}
+
 const handlePhotoUpload: RequestHandler = (req, res, next) => {
   upload.single('photo')(req, res, (err: unknown) => {
     if (!err) return next();
@@ -298,6 +371,42 @@ export async function createApp({ serveClient = true }: CreateAppOptions = {}) {
         // Best-effort: overwrite the uploaded bytes before the request ends. Nothing is written to disk.
         file?.buffer.fill(0);
       }
+    }),
+  );
+
+  // ── /api/assistant — voice/text chat endpoint ────────────────────────────
+  const assistantLimiter = createDualRateLimiter(8, 3_000, 20, 60_000);
+
+  const AssistantRequestSchema = z.object({
+    message: z.string().min(1).max(500),
+    lang: z.enum(['en', 'hi', 'bn'] as const).default('en'),
+    profile: HouseholdProfileSchema.optional(),
+    airQuality: z.record(z.string(), z.unknown()).optional(),
+    plan: z.record(z.string(), z.unknown()).optional(),
+  });
+
+  app.post(
+    '/api/assistant',
+    assistantLimiter,
+    asyncHandler(async (req, res) => {
+      const parsed = AssistantRequestSchema.safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ error: 'Invalid request payload.', details: parsed.error.flatten() });
+      }
+
+      const { message, lang, profile, airQuality } = parsed.data;
+
+      // Security gate — guardFreeText throws SecurityViolationError on violations
+      const guard = guardFreeText(message, 500);
+
+      const city = profile?.city ?? 'your city';
+      const pm25 = typeof (airQuality as Record<string, unknown> | undefined)?.pm25 === 'number'
+        ? (airQuality as Record<string, number>).pm25
+        : null;
+
+      // Rule-based assistant (zero API-key path)
+      const ruleReply = buildAssistantReply(guard.sanitised, { city, pm25, lang });
+      return res.json({ reply: ruleReply, source: 'rule-based' });
     }),
   );
 

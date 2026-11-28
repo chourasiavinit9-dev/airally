@@ -231,7 +231,7 @@ export function DailyPlanView({
     utterance.rate = 0.96;
     utterance.onend = () => setSpeaking(false);
     utterance.onerror = () => setSpeaking(false);
-    setVoiceFeedback(`Reading plan aloud (${availability.matchedVoiceName ?? availability.langCode}).`);
+    setVoiceFeedback(dict.voice.readingPlan.replace('{voice}', availability.matchedVoiceName ?? availability.langCode));
     setSpeaking(true);
     window.speechSynthesis.speak(utterance);
   };
@@ -244,7 +244,7 @@ export function DailyPlanView({
     const SpeechRec = win.SpeechRecognition || win.webkitSpeechRecognition;
 
     if (!SpeechRec) {
-      setVoiceFeedback('Voice input is unavailable in this browser (try Chrome or Edge).');
+      setVoiceFeedback(dict.voice.notSupportedBrowser);
       return;
     }
 
@@ -254,19 +254,19 @@ export function DailyPlanView({
     rec.maxAlternatives = 1;
 
     setListening(true);
-    setVoiceFeedback('Listening… speak a routine update (e.g. "Child has outdoor play at 4 PM").');
+    setVoiceFeedback(dict.voice.listeningHint);
 
     rec.onresult = (event) => {
       const transcript = event.results?.[0]?.[0]?.transcript?.trim();
       setListening(false);
       if (transcript) {
-        setVoiceFeedback(`Heard: "${transcript}" — updating plan…`);
+        setVoiceFeedback(dict.voice.heard.replace('{transcript}', transcript));
         onRefresh(transcript);
       }
     };
     rec.onerror = () => {
       setListening(false);
-      setVoiceFeedback('Could not capture voice input. Check microphone permissions or try again.');
+      setVoiceFeedback(dict.voice.error);
     };
     rec.onend = () => setListening(false);
     rec.start();
@@ -313,7 +313,7 @@ export function DailyPlanView({
     return (
       <div className="p-6 rounded-2xl frosted-panel border-red-600/50 space-y-3">
         <div className="flex items-center gap-2 text-red-700 dark:text-red-400 font-bold">
-          <AlertTriangle className="w-5 h-5" /> Unable to load today&apos;s plan
+          <AlertTriangle className="w-5 h-5" /> {dict.plan.unableToLoad}
         </div>
         <p className="text-sm text-[var(--text-secondary)]">{error}</p>
         <button
@@ -321,7 +321,7 @@ export function DailyPlanView({
           onClick={() => onRefresh()}
           className="min-h-[44px] px-4 rounded-xl bg-sky-700 text-white font-semibold text-sm cursor-pointer"
         >
-          Retry
+          {dict.plan.retry}
         </button>
       </div>
     );
@@ -532,7 +532,7 @@ export function DailyPlanView({
                   : ''
             }`}
           >
-            <span>{listening ? 'Listening…' : dict.plan.voiceAsk}</span>
+            <span>{listening ? dict.voice.listening : dict.plan.voiceAsk}</span>
             <span className="retro-btn-circle">
               {listening ? <MicOff className="w-3.5 h-3.5" /> : <Mic className="w-3.5 h-3.5" />}
             </span>
@@ -556,7 +556,7 @@ export function DailyPlanView({
             onClick={handleExportPlanCsv}
             className="retro-btn justify-between text-xs sm:text-sm whitespace-nowrap"
           >
-            <span>Export Plan CSV</span>
+            <span>{dict.plan.exportCsv}</span>
             <span className="retro-btn-circle">
               <Download className="w-3.5 h-3.5" />
             </span>
@@ -590,7 +590,7 @@ export function DailyPlanView({
         <section className="md:col-span-7 retro-card p-5 flex flex-col justify-between space-y-4">
           <div className="flex items-center justify-between gap-3 pb-3 border-b-[1.5px] border-[var(--retro-border)]">
             <h2 className="text-lg font-extrabold text-[var(--retro-ink)]">
-              Air &amp; Exposure Snapshot
+              {dict.plan.exposureSnapshot}
             </h2>
             <button
               type="button"
@@ -806,7 +806,7 @@ export function DailyPlanView({
               points={hourlyConfidencePoints}
               unit="µg/m³"
               baselineLabel="Usual Day"
-              scenarioLabel="Your Plan (Mid)"
+              scenarioLabel={dict.plan.yourPlanMid}
               bandLabel="Low–High Range"
             />
           )}
