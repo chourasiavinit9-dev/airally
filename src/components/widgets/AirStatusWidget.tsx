@@ -28,6 +28,9 @@ export interface AirStatusWidgetProps {
   pm25: number | null;
   aqi: number | null;
   level: AqiLevel | null;
+  aqiLabel?: string;
+  categoryLabel?: string;
+  secondaryAqiText?: string;
   updatedAtIso: string | null;
   sourceName: string;
   nearestStationLabel?: string | null;
@@ -76,6 +79,9 @@ const AirStatusWidgetInner: React.FC<AirStatusWidgetProps> = ({
   pm25,
   aqi,
   level,
+  aqiLabel = 'US AQI',
+  categoryLabel,
+  secondaryAqiText,
   updatedAtIso,
   sourceName,
   nearestStationLabel,
@@ -133,10 +139,11 @@ const AirStatusWidgetInner: React.FC<AirStatusWidgetProps> = ({
 
   const dataSignature = useMemo(() => {
     if (pm25 === null || aqi === null || level === null) return undefined;
-    return `${Math.round(pm25)}|${Math.round(aqi)}|${level}|${updatedAtIso ?? ''}|${sourceName}|${nearestStationLabel ?? ''}|${isDemo ? 1 : 0}|${actionsNeededCount}|${memberProfile}`;
+    return `${Math.round(pm25)}|${Math.round(aqi)}|${aqiLabel}|${level}|${updatedAtIso ?? ''}|${sourceName}|${nearestStationLabel ?? ''}|${isDemo ? 1 : 0}|${actionsNeededCount}|${memberProfile}`;
   }, [
     pm25,
     aqi,
+    aqiLabel,
     level,
     updatedAtIso,
     sourceName,
@@ -174,7 +181,7 @@ const AirStatusWidgetInner: React.FC<AirStatusWidgetProps> = ({
         >
           {renderCategoryIcon(category)}
           <span>
-            {meta.symbol} {meta.label}
+            {meta.symbol} {categoryLabel || meta.label}
           </span>
         </span>
 
@@ -219,7 +226,7 @@ const AirStatusWidgetInner: React.FC<AirStatusWidgetProps> = ({
 
         <div className="text-right">
           <span className="block text-[10px] uppercase tracking-wider text-[var(--tw-muted)]">
-            US AQI
+            {aqiLabel}
           </span>
           <span
             data-testid="air-status-aqi"
@@ -228,6 +235,11 @@ const AirStatusWidgetInner: React.FC<AirStatusWidgetProps> = ({
           >
             {animatedAqi !== null ? Math.round(animatedAqi) : '--'}
           </span>
+          {secondaryAqiText && (
+            <span className="block text-[10px] telemetry-mono text-[var(--tw-muted)]">
+              {secondaryAqiText}
+            </span>
+          )}
         </div>
       </div>
 

@@ -1,7 +1,7 @@
 import { GoogleGenAI, Type, type FunctionDeclaration } from '@google/genai';
 import { z } from 'zod';
 import { getAirQualityAndForecast, getFilteredHacks } from './data-tools.ts';
-import { calculateExposureReceipt } from './exposure.ts';
+import { calculateExposureReceipt, pm25ToIndiaAqi } from './exposure.ts';
 import { AIRALLY_SYSTEM_PROMPT, verifyNumericGrounding } from './prompts/system.ts';
 import {
   DailyPlanResponseSchema,
@@ -13,6 +13,44 @@ import {
   type HouseholdProfile,
   type Language,
 } from './types.ts';
+
+const VALID_LEVELS = new Set(['good', 'moderate', 'sensitive', 'unhealthy', 'very_unhealthy', 'hazardous']);
+const VALID_CATEGORIES = new Set(['ventilation', 'commute', 'mask', 'cooking', 'outdoor', 'vulnerable', 'general']);
+const VALID_COST_TIERS = new Set(['free', 'low', 'medium']);
+const VALID_CONFIDENCES = new Set(['low', 'medium', 'high']);
+
+function parseNormalizedLlmPayload(rawObj: unknown): z.infer<typeof LlmPlanPayloadSchema> {
+  const obj = (rawObj && typeof rawObj === 'object' ? { ...(rawObj as Record<string, unknown>) } : {}) as Record<string, unknown>;
+  if (obj.status && typeof obj.status === 'object') {
+    const s = { ...(obj.status as Record<string, unknown>) };
+    const lvl = String(s.level ?? '').toLowerCase().trim();
+    s.level = VALID_LEVELS.has(lvl) ? lvl : 'unhealthy';
+    obj.status = s;
+  }
+  if (Array.isArray(obj.actions)) {
+    obj.actions = obj.actions.map((a, idx) => {
+      const act = (a && typeof a === 'object' ? { ...(a as Record<string, unknown>) } : {}) as Record<string, unknown>;
+      const tier = String(act.cost_tier ?? 'free').toLowerCase().trim();
+      const conf = String(act.confidence ?? 'medium').toLowerCase().trim();
+      const cat = String(act.category ?? 'general').toLowerCase().trim();
+      return {
+        ...act,
+        id: typeof act.id === 'string' && act.id ? act.id : `act-${idx + 1}`,
+        hackId: typeof act.hackId === 'string' && act.hackId !== 'null' ? act.hackId : null,
+        cost_tier: VALID_COST_TIERS.has(tier) ? tier : 'free',
+        confidence: VALID_CONFIDENCES.has(conf) ? conf : 'medium',
+        category: VALID_CATEGORIES.has(cat) ? cat : 'general',
+        isGeneralGuidance: Boolean(act.isGeneralGuidance),
+      };
+    });
+  }
+  if (typeof obj.disclaimers === 'string') {
+    obj.disclaimers = [obj.disclaimers];
+  } else if (!Array.isArray(obj.disclaimers) || obj.disclaimers.length === 0) {
+    obj.disclaimers = ['Not medical advice. Seek medical care for breathlessness or wheeze.'];
+  }
+  return LlmPlanPayloadSchema.parse(obj);
+}
 
 const LlmPlanPayloadSchema = z.object({
   status: z.object({
@@ -41,6 +79,7 @@ function collectAllowedNumbers(aq: AirQualitySnapshot, receipt: ExposureReceipt)
   const nums: number[] = [
     aq.pm25,
     aq.aqi,
+    pm25ToIndiaAqi(aq.pm25),
     aq.currentWeather.tempC,
     aq.currentWeather.windKmh,
     aq.currentWeather.humidity,
@@ -64,7 +103,7 @@ function collectAllowedNumbers(aq: AirQualitySnapshot, receipt: ExposureReceipt)
     receipt.whoMultiplePlanned.high,
   ];
   for (const h of aq.hourly) {
-    nums.push(h.pm25, h.aqi);
+    nums.push(h.pm25, h.aqi, pm25ToIndiaAqi(h.pm25));
   }
   return nums.filter((n) => Number.isFinite(n));
 }
@@ -537,7 +576,7 @@ async function runGeminiPlan(
       config: {
         systemInstruction: AIRALLY_SYSTEM_PROMPT,
         tools: [{ functionDeclarations }],
-        abortSignal: AbortSignal.timeout(13_000),
+        abortSignal: AbortSignal.timeout(25_000),
       },
     });
 
@@ -573,7 +612,7 @@ async function runGeminiPlan(
 
     const rawText = response.text;
     if (!rawText) return null;
-    return LlmPlanPayloadSchema.parse(extractJsonObject(rawText));
+    return parseNormalizedLlmPayload(extractJsonObject(rawText));
   }
 
   return null;
@@ -682,7 +721,7 @@ async function runOpenRouterPlan(
     }
 
     if (!msg.content) return null;
-    return LlmPlanPayloadSchema.parse(extractJsonObject(msg.content));
+    return parseNormalizedLlmPayload(extractJsonObject(msg.content));
   }
 
   return null;

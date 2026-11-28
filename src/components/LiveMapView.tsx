@@ -19,6 +19,8 @@ import {
   formatHourFull,
   formatHourShort,
   pm25ColorHex,
+  resolveAqiDisplay,
+  type AqiStandard,
 } from '../utils/aqiUi.ts';
 
 interface LiveMapViewProps {
@@ -26,6 +28,7 @@ interface LiveMapViewProps {
   airQuality: AirQualitySnapshot | null;
   loading: boolean;
   dataSaver?: boolean;
+  aqiStandard?: AqiStandard;
   dict: I18nDict;
 }
 
@@ -41,6 +44,7 @@ export function LiveMapView({
   airQuality,
   loading,
   dataSaver = false,
+  aqiStandard = 'india',
   dict,
 }: LiveMapViewProps) {
   const mapContainerRef = useRef<HTMLDivElement | null>(null);
@@ -99,6 +103,7 @@ export function LiveMapView({
       for (const st of airQuality.nearbyStations) {
         const hex = pm25ColorHex(st.pm25);
         const code = pm25SeverityCode(st.pm25);
+        const stDisplay = resolveAqiDisplay(st.pm25, st.aqi, aqiStandard);
         const stIcon = L.divIcon({
           className: 'airally-station-pin',
           html: `<div style="display:flex;flex-direction:column;align-items:center;transform:translate(-50%,-100%);">
@@ -117,7 +122,7 @@ export function LiveMapView({
           .bindPopup(
             `<div style="font-family:inherit;min-width:190px;">
               <div style="font-weight:700;font-size:13px;">${st.name}</div>
-              <div style="font-size:12px;margin-top:4px;">PM2.5: <strong>${st.pm25} µg/m³ (${code})</strong> · AQI <strong>${st.aqi}</strong></div>
+              <div style="font-size:12px;margin-top:4px;">PM2.5: <strong>${st.pm25} µg/m³ (${code})</strong> · ${stDisplay.label} <strong>${stDisplay.value}</strong></div>
               <div style="font-size:11px;margin-top:4px;">${st.distanceKm} km from home · OpenAQ</div>
             </div>`
           );
@@ -147,7 +152,7 @@ export function LiveMapView({
     }
 
     setTimeout(() => map.invalidateSize(), 120);
-  }, [profile.lat, profile.lng, profile.city, airQuality]);
+  }, [profile.lat, profile.lng, profile.city, airQuality, aqiStandard]);
 
   useEffect(() => {
     return () => {
@@ -161,11 +166,11 @@ export function LiveMapView({
   const handleExportHourlyCsv = () => {
     if (!airQuality) return;
     const rows = [
-      ['Hour', 'PM2.5 (ug/m3)', 'US AQI', 'Temp (C)', 'Wind (km/h)', 'Humidity (%)', 'Inversion Risk'],
+      ['Hour', 'PM2.5 (ug/m3)', aqiStandard === 'india' ? 'India AQI (CPCB)' : 'US AQI', 'Temp (C)', 'Wind (km/h)', 'Humidity (%)', 'Inversion Risk'],
       ...airQuality.hourly.map((h) => [
         formatHourFull(h.hour),
         h.pm25,
-        h.aqi,
+        resolveAqiDisplay(h.pm25, h.aqi, aqiStandard).value,
         h.tempC,
         h.windKmh,
         h.humidity,
@@ -191,7 +196,8 @@ export function LiveMapView({
     );
   }
 
-  const levelVis = AQI_LEVEL_VISUALS[airQuality.level];
+  const aqiDisplay = resolveAqiDisplay(airQuality.pm25, airQuality.aqi, aqiStandard);
+  const levelVis = AQI_LEVEL_VISUALS[aqiDisplay.level];
   const maxPm = Math.max(100, ...airQuality.hourly.map((h) => h.pm25));
   const inspected = selectedHour ?? airQuality.hourly[airQuality.bestWindow.startHour] ?? airQuality.hourly[0];
   const locationTime = new Date(airQuality.timestamp).toLocaleTimeString([], {
@@ -239,7 +245,7 @@ export function LiveMapView({
             <div className="flex items-center justify-between gap-2 pb-3 border-b-[1.5px] border-[var(--retro-border)]">
               <span className={`retro-display text-sm font-extrabold inline-flex items-center gap-1.5 ${levelVis.textClass}`}>
                 <AlertTriangle className="w-4 h-4 shrink-0" />
-                {dict.levels[airQuality.level]}
+                {aqiDisplay.categoryLabel}
               </span>
               <span className="text-xs font-mono-tabular font-bold text-[var(--retro-muted)]">
                 {airQuality.demoMode ? dict.badges.demo : dict.badges.live} · {locationTime}
@@ -248,9 +254,12 @@ export function LiveMapView({
 
             <div className="grid grid-cols-2 gap-3">
               <div className="retro-card-obsidian p-4">
-                <div className="text-[11px] font-bold uppercase text-slate-300">US AQI</div>
+                <div className="text-[11px] font-bold uppercase text-slate-300">{aqiDisplay.label}</div>
                 <div className="text-3xl font-extrabold font-mono-tabular text-white mt-1">
-                  {airQuality.aqi}
+                  {aqiDisplay.value}
+                </div>
+                <div className="text-[10px] font-mono-tabular text-slate-400 mt-0.5">
+                  {aqiDisplay.altLabel} {aqiDisplay.altValue}
                 </div>
               </div>
               <div className="retro-card-obsidian p-4">
@@ -467,7 +476,9 @@ export function LiveMapView({
               <tr className="bg-[var(--retro-card-alt)] border-b-[1.5px] border-[var(--retro-border)] text-[var(--retro-ink)] uppercase text-[11px]">
                 <th className="py-2.5 px-3.5 font-extrabold">Time</th>
                 <th className="py-2.5 px-3.5 font-extrabold text-right">PM2.5 (µg/m³)</th>
-                <th className="py-2.5 px-3.5 font-extrabold text-right">US AQI</th>
+                <th className="py-2.5 px-3.5 font-extrabold text-right">
+                  {aqiStandard === 'india' ? 'India AQI' : 'US AQI'}
+                </th>
                 <th className="py-2.5 px-3.5 font-extrabold text-right">Wind (km/h)</th>
                 <th className="py-2.5 px-3.5 font-extrabold text-right">Temp (°C)</th>
                 <th className="py-2.5 px-3.5 font-extrabold">Inversion</th>
@@ -497,7 +508,7 @@ export function LiveMapView({
                         {h.pm25.toFixed(1)}
                       </td>
                       <td className="py-2.5 px-3.5 text-right text-[var(--retro-ink)]">
-                        {h.aqi}
+                        {resolveAqiDisplay(h.pm25, h.aqi, aqiStandard).value}
                       </td>
                       <td className="py-2.5 px-3.5 text-right text-[var(--retro-ink-soft)]">
                         {h.windKmh.toFixed(1)}

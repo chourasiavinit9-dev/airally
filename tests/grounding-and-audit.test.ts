@@ -9,12 +9,13 @@ import {
 import {
   buildDemoAirQualitySnapshot,
   getFilteredHacks,
+  isStationFreshForLiveCurrent,
   loadDemoSmogSeed,
   selectFreshOpenAqLocations,
   selectNewestValidPm25Reading,
 } from '../lib/data-tools.ts';
 import { buildRuleBasedPlan } from '../lib/plan-engine.ts';
-import { calculateExposureReceipt } from '../lib/exposure.ts';
+import { calculateExposureReceipt, indiaAqiCategoryLabel, pm25ToIndiaAqi } from '../lib/exposure.ts';
 
 describe('LLM numeric grounding guard', () => {
   it('passes when LLM output only cites AQI/PM2.5 values returned by tools', () => {
@@ -190,5 +191,23 @@ describe('OpenAQ station freshness & proximity filtering', () => {
     );
     expect(reading?.value).toBe(174);
     expect(reading?.datetime?.utc).toBe('2026-11-28T04:15:00Z');
+  });
+
+  it('prevents >3h stale OpenAQ stations from overriding real-time current readings', () => {
+    const nowMs = Date.parse('2026-11-28T11:15:00Z');
+    expect(isStationFreshForLiveCurrent({ timestamp: '2026-11-28T10:15:00Z' }, nowMs)).toBe(true);
+    expect(isStationFreshForLiveCurrent({ timestamp: '2026-11-28T02:00:00Z' }, nowMs)).toBe(false);
+    expect(isStationFreshForLiveCurrent(null, nowMs)).toBe(false);
+  });
+
+  it('computes India CPCB NAQI accurately across Good, Satisfactory, Moderate, and Severe bands', () => {
+    expect(pm25ToIndiaAqi(30)).toBe(50);
+    expect(indiaAqiCategoryLabel(50)).toBe('Good');
+    expect(pm25ToIndiaAqi(44.8)).toBe(75);
+    expect(indiaAqiCategoryLabel(75)).toBe('Satisfactory');
+    expect(pm25ToIndiaAqi(75)).toBe(151);
+    expect(indiaAqiCategoryLabel(151)).toBe('Moderate');
+    expect(pm25ToIndiaAqi(274.5)).toBe(420);
+    expect(indiaAqiCategoryLabel(420)).toBe('Severe');
   });
 });

@@ -40,6 +40,7 @@ import { RoutePlannerView } from './components/RoutePlannerView.tsx';
 import { SchoolModeModal } from './components/SchoolModeModal.tsx';
 import { TelemetryBentoGrid } from './components/widgets/TelemetryBentoGrid.tsx';
 import { getDict } from './i18n/index.ts';
+import type { AqiStandard } from './utils/aqiUi.ts';
 import {
   formatIsoDate,
   readHabitLogFromStorage,
@@ -65,6 +66,7 @@ const STORAGE_COMPLETED_KEY = 'airally_completed_actions_v1';
 const STORAGE_PLEDGES_KEY = 'airally_joined_pledges_v1';
 const STORAGE_THEME_KEY = 'airally_theme_v1';
 const STORAGE_NOCOST_KEY = 'airally_nocost_mode_v1';
+const STORAGE_AQI_STANDARD_KEY = 'airally_aqi_standard_v1';
 
 function readStorage<T>(key: string, fallback: T): T {
   try {
@@ -92,6 +94,9 @@ export default function App() {
   );
   const [dataSaver, setDataSaver] = useState<boolean>(() =>
     readStorage<boolean>(DATA_SAVER_KEY, false)
+  );
+  const [aqiStandard, setAqiStandard] = useState<AqiStandard>(() =>
+    readStorage<AqiStandard>(STORAGE_AQI_STANDARD_KEY, 'india')
   );
   const [forceDemo, setForceDemo] = useState(false);
 
@@ -133,15 +138,16 @@ export default function App() {
     return stored && stored.date === todayKey ? stored.axes : {};
   });
 
-  // Persist No-Cost & Data-Saver toggles
+  // Persist No-Cost, Data-Saver & AQI-Standard toggles
   useEffect(() => {
     try {
       localStorage.setItem(STORAGE_NOCOST_KEY, JSON.stringify(noCostOnly));
       localStorage.setItem(DATA_SAVER_KEY, JSON.stringify(dataSaver));
+      localStorage.setItem(STORAGE_AQI_STANDARD_KEY, JSON.stringify(aqiStandard));
     } catch {
       // ignore storage quota
     }
-  }, [noCostOnly, dataSaver]);
+  }, [noCostOnly, dataSaver, aqiStandard]);
 
   // Keep today's habit entry synchronized with completed plan actions, quick-logged habits, and active pledges
   useEffect(() => {
@@ -494,6 +500,36 @@ export default function App() {
               {forceDemo ? 'Demo ON' : 'Demo'}
             </button>
 
+            {/* India NAQI (CPCB) vs US AQI (EPA) Scale Switcher */}
+            <div
+              className="flex items-center p-0.5 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-hairline)]"
+              role="group"
+              aria-label="AQI scale"
+              title="Switch between India CPCB NAQI and US EPA AQI scales"
+            >
+              {(
+                [
+                  { id: 'india', label: 'IN AQI' },
+                  { id: 'us', label: 'US AQI' },
+                ] as Array<{ id: AqiStandard; label: string }>
+              ).map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  data-testid={`aqi-scale-${opt.id}`}
+                  onClick={() => setAqiStandard(opt.id)}
+                  aria-pressed={aqiStandard === opt.id}
+                  className={`min-h-[40px] px-2 rounded-md text-xs font-bold cursor-pointer ${
+                    aqiStandard === opt.id
+                      ? 'bg-sky-700 text-white'
+                      : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+
             {/* EN / HI / BN Static Language Switcher */}
             <div
               className="flex items-center p-0.5 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-hairline)]"
@@ -549,6 +585,32 @@ export default function App() {
         </div>
       </div>
 
+      {/* CLEAR DEMO SIMULATION NOTICE WHEN DEMO IS ACTIVE */}
+      {isDemoActive && (
+        <div
+          role="status"
+          className="border-b border-amber-600/40 bg-amber-500/12 text-amber-950 dark:text-amber-200 print:hidden"
+        >
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span className="flex items-center gap-2 font-medium">
+              <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
+              <span>
+                <strong>Demo Simulation Active:</strong> Showing scripted severe-smog sample data (274.5 µg/m³ PM2.5 in Asansol), not live readings for {profile.city}.
+              </span>
+            </span>
+            {forceDemo && (
+              <button
+                type="button"
+                onClick={() => setForceDemo(false)}
+                className="min-h-[34px] px-3 rounded-lg bg-amber-600 hover:bg-amber-500 text-white font-bold text-xs cursor-pointer"
+              >
+                Switch to Live AQI
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
       {/* MAIN CONTENT VIEWPORT */}
       <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-5 print:hidden">
         {activeTab === 'widgets' && (
@@ -564,6 +626,7 @@ export default function App() {
             noCostOnly={noCostOnly}
             dataSaver={dataSaver}
             isOnline={isOnline}
+            aqiStandard={aqiStandard}
             onToggleAction={handleToggleAction}
             onQuickLogHabit={handleQuickLogHabit}
             onRefresh={() => fetchPlanAndAir(profile, forceDemo)}
@@ -586,6 +649,7 @@ export default function App() {
             noCostOnly={noCostOnly}
             dataSaver={dataSaver}
             isOnline={isOnline}
+            aqiStandard={aqiStandard}
             dict={dict}
           />
         )}
@@ -605,6 +669,7 @@ export default function App() {
             airQuality={airQuality}
             loading={loadingPlan}
             dataSaver={dataSaver}
+            aqiStandard={aqiStandard}
             dict={dict}
           />
         )}

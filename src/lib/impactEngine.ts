@@ -592,6 +592,48 @@ export function pm25ToUsAqi(pm25: number): number {
   return Math.min(999, Math.round(500 + (c - 500.4) * 0.5));
 }
 
+/**
+ * Convert PM2.5 (ug/m3) to India CPCB National Air Quality Index (NAQI).
+ * Breakpoints: 0-30 Good, 31-60 Satisfactory, 61-90 Moderate, 91-120 Poor, 121-250 Very Poor, >250 Severe.
+ */
+export function pm25ToIndiaAqi(pm25: number): number {
+  const c = Math.max(0, Math.round(pm25 * 10) / 10);
+  const breakpoints: Array<[number, number, number, number]> = [
+    [0, 30, 0, 50],
+    [30, 60, 51, 100],
+    [60, 90, 101, 200],
+    [90, 120, 201, 300],
+    [120, 250, 301, 400],
+    [250, 380, 401, 500],
+  ];
+  for (const [cLow, cHigh, iLow, iHigh] of breakpoints) {
+    if (c <= cHigh) {
+      return Math.round(((iHigh - iLow) / (cHigh - cLow)) * (c - cLow) + iLow);
+    }
+  }
+  return Math.min(999, Math.round(500 + (c - 380) * (99 / 130)));
+}
+
+export function indiaAqiToLevel(
+  indiaAqi: number
+): 'good' | 'moderate' | 'sensitive' | 'unhealthy' | 'very_unhealthy' | 'hazardous' {
+  if (indiaAqi <= 50) return 'good';
+  if (indiaAqi <= 100) return 'moderate';
+  if (indiaAqi <= 200) return 'sensitive';
+  if (indiaAqi <= 300) return 'unhealthy';
+  if (indiaAqi <= 400) return 'very_unhealthy';
+  return 'hazardous';
+}
+
+export function indiaAqiCategoryLabel(indiaAqi: number): string {
+  if (indiaAqi <= 50) return 'Good';
+  if (indiaAqi <= 100) return 'Satisfactory';
+  if (indiaAqi <= 200) return 'Moderate';
+  if (indiaAqi <= 300) return 'Poor';
+  if (indiaAqi <= 400) return 'Very Poor';
+  return 'Severe';
+}
+
 export function aqiToLevel(
   aqi: number
 ): 'good' | 'moderate' | 'sensitive' | 'unhealthy' | 'very_unhealthy' | 'hazardous' {

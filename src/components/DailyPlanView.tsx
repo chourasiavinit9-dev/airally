@@ -49,7 +49,7 @@ import type {
 import { getSpeechLangCode, type I18nDict } from '../i18n/index.ts';
 import { buildFiveMinuteQuickList, filterZeroCostActions } from '../lib/noCostMode.ts';
 import { detectVoiceAvailability } from '../lib/voiceGuide.ts';
-import { AQI_LEVEL_VISUALS, formatHourFull, formatHourShort } from '../utils/aqiUi.ts';
+import { AQI_LEVEL_VISUALS, formatHourFull, formatHourShort, resolveAqiDisplay, type AqiStandard } from '../utils/aqiUi.ts';
 import { MiniLeafletMap } from './MiniLeafletMap.tsx';
 import { ArcRiskGauge, ConfidenceLineChart, type ConfidencePoint } from './PrecisionCharts.tsx';
 
@@ -67,6 +67,7 @@ interface DailyPlanViewProps {
   noCostOnly?: boolean;
   dataSaver?: boolean;
   isOnline?: boolean;
+  aqiStandard?: AqiStandard;
   dict: I18nDict;
 }
 
@@ -101,6 +102,7 @@ export function DailyPlanView({
   noCostOnly = false,
   dataSaver = false,
   isOnline = true,
+  aqiStandard = 'india',
   dict,
 }: DailyPlanViewProps) {
   const [speaking, setSpeaking] = useState(false);
@@ -327,13 +329,14 @@ export function DailyPlanView({
 
   if (!plan || !airQuality || !simulatedReceipt || !cigaretteAid) return null;
 
-  const levelVis = AQI_LEVEL_VISUALS[plan.status.level];
+  const aqiDisplay = resolveAqiDisplay(airQuality.pm25, airQuality.aqi, aqiStandard);
+  const levelVis = AQI_LEVEL_VISUALS[aqiDisplay.level];
   const gaugeTone =
-    plan.status.level === 'good'
+    aqiDisplay.level === 'good'
       ? 'safe'
-      : plan.status.level === 'moderate' || plan.status.level === 'sensitive'
+      : aqiDisplay.level === 'moderate' || aqiDisplay.level === 'sensitive'
         ? 'moderate'
-        : plan.status.level === 'unhealthy'
+        : aqiDisplay.level === 'unhealthy'
           ? 'high'
           : 'severe';
 
@@ -482,13 +485,13 @@ export function DailyPlanView({
           <div className="md:col-span-5 retro-card p-4 flex flex-col justify-between bg-[var(--retro-card-alt)]">
             <div className="flex items-center justify-between text-xs pb-2 mb-1 border-b-[1.5px] border-[var(--retro-border)]">
               <span className="retro-display font-bold text-sm text-[var(--retro-ink)]">Air Risk Assessment</span>
-              <span className="retro-highlight-bar text-[10px]">US AQI</span>
+              <span className="retro-highlight-bar text-[10px]">{aqiDisplay.label}</span>
             </div>
             <ArcRiskGauge
-              value={airQuality.aqi}
+              value={aqiDisplay.value}
               max={500}
-              displayValue={String(airQuality.aqi)}
-              statusLabel={`${dict.levels[plan.status.level]} Risk`}
+              displayValue={String(aqiDisplay.value)}
+              statusLabel={`${aqiDisplay.categoryLabel} · ${aqiDisplay.altLabel} ${aqiDisplay.altValue}`}
               statusTone={gaugeTone}
               caption={airQuality.sourceLabel}
               ticks={[0, 100, 200, 300, 400, 500]}

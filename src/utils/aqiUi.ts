@@ -1,4 +1,56 @@
 import type { AqiLevel } from '../../lib/types.ts';
+import {
+  aqiToLevel,
+  indiaAqiCategoryLabel,
+  indiaAqiToLevel,
+  pm25ToIndiaAqi,
+} from '../lib/impactEngine.ts';
+
+export type AqiStandard = 'india' | 'us';
+
+export interface AqiDisplayInfo {
+  standard: AqiStandard;
+  value: number;
+  label: string;
+  altValue: number;
+  altLabel: string;
+  level: AqiLevel;
+  categoryLabel: string;
+}
+
+/**
+ * Convert a live/forecast reading into either India CPCB NAQI or US EPA AQI
+ * along with its cross-reference value and category label.
+ */
+export function resolveAqiDisplay(
+  pm25: number,
+  usAqi: number,
+  standard: AqiStandard = 'india'
+): AqiDisplayInfo {
+  const indiaVal = pm25ToIndiaAqi(pm25);
+  const roundedUs = Math.round(usAqi);
+  if (standard === 'india') {
+    return {
+      standard: 'india',
+      value: indiaVal,
+      label: 'India AQI',
+      altValue: roundedUs,
+      altLabel: 'US AQI',
+      level: indiaAqiToLevel(indiaVal),
+      categoryLabel: indiaAqiCategoryLabel(indiaVal),
+    };
+  }
+  const level = aqiToLevel(roundedUs);
+  return {
+    standard: 'us',
+    value: roundedUs,
+    label: 'US AQI',
+    altValue: indiaVal,
+    altLabel: 'India AQI',
+    level,
+    categoryLabel: AQI_LEVEL_VISUALS[level].label,
+  };
+}
 
 export interface LevelVisual {
   label: string;

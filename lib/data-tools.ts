@@ -337,7 +337,17 @@ const OpenAqLatestSchema = z.object({
 });
 
 const MAX_OPENAQ_STATION_AGE_MS = 24 * 60 * 60 * 1000;
+const MAX_LIVE_MEASURED_AGE_MS = 3 * 60 * 60 * 1000;
 const MAX_PLAUSIBLE_PM25 = 2000;
+
+export function isStationFreshForLiveCurrent(
+  station: { timestamp?: string | null } | null | undefined,
+  nowMs = Date.now()
+): boolean {
+  if (!station?.timestamp) return false;
+  const ts = Date.parse(station.timestamp);
+  return Number.isFinite(ts) && nowMs - ts <= MAX_LIVE_MEASURED_AGE_MS;
+}
 
 export function selectFreshOpenAqLocations<
   T extends {
@@ -496,9 +506,16 @@ export async function getAirQualityAndForecast(
       const timeStr = aqData.hourly.time[i] ?? weatherData.hourly.time[i];
       const hourParsed = Number(timeStr.slice(11, 13));
       const hour = Number.isFinite(hourParsed) ? hourParsed : i;
-      const pm25 = Math.max(0, Math.round((aqData.hourly.pm2_5[i] ?? 0) * 10) / 10);
+      const pm25Raw = aqData.hourly.pm2_5[i];
+      const pm25 = Math.max(0, Math.round((pm25Raw ?? 0) * 10) / 10);
       const aqiRaw = aqData.hourly.us_aqi?.[i];
-      const aqi = typeof aqiRaw === 'number' && aqiRaw >= 0 ? Math.round(aqiRaw) : pm25ToUsAqi(pm25);
+      // Compute US AQI directly from hourly PM2.5 when present so PM2.5 and AQI stay mathematically consistent.
+      const aqi =
+        typeof pm25Raw === 'number' && Number.isFinite(pm25Raw)
+          ? pm25ToUsAqi(pm25)
+          : typeof aqiRaw === 'number' && aqiRaw >= 0
+            ? Math.round(aqiRaw)
+            : 0;
       const tempC = Math.round((weatherData.hourly.temperature_2m[i] ?? 18) * 10) / 10;
       const humidity = Math.round(weatherData.hourly.relative_humidity_2m[i] ?? 60);
       const windKmh = Math.round((weatherData.hourly.wind_speed_10m[i] ?? 5) * 10) / 10;
@@ -540,23 +557,34 @@ export async function getAirQualityAndForecast(
     const current = hourly[currentIdx];
 
     const nearestStation = nearbyStations[0] ?? null;
-    const useMeasured = nearestStation !== null;
-    const liveModelledPm25 =
-      typeof aqData.current?.pm2_5 === 'number' && Number.isFinite(aqData.current.pm2_5) && aqData.current.pm2_5 >= 0
-        ? Math.round(aqData.current.pm2_5 * 10) / 10
-        : current.pm25;
-    const liveModelledAqi =
-      typeof aqData.current?.us_aqi === 'number' && Number.isFinite(aqData.current.us_aqi) && aqData.current.us_aqi >= 0
+    // Do not let multi-hour-old OpenAQ CPCB sync lag (e.g. 9h-stale morning peak) override live current readings.
+    const useMeasured = isStationFreshForLiveCurrent(nearestStation);
+    const hasCurrentPm25 =
+      typeof aqData.current?.pm2_5 === 'number' && Number.isFinite(aqData.current.pm2_5) && aqData.current.pm2_5 >= 0;
+    const liveModelledPm25 = hasCurrentPm25
+      ? Math.round(aqData.current!.pm2_5! * 10) / 10
+      : current.pm25;
+    const liveModelledAqi = hasCurrentPm25
+      ? pm25ToUsAqi(liveModelledPm25)
+      : typeof aqData.current?.us_aqi === 'number' && Number.isFinite(aqData.current.us_aqi) && aqData.current.us_aqi >= 0
         ? Math.round(aqData.current.us_aqi)
         : current.aqi;
 
-    const currentPm25 = useMeasured ? nearestStation.pm25 : liveModelledPm25;
-    const currentAqi = useMeasured ? nearestStation.aqi : liveModelledAqi;
-    const timestamp = useMeasured ? nearestStation.timestamp : new Date().toISOString();
+    const currentPm25 = useMeasured ? nearestStation!.pm25 : liveModelledPm25;
+    const currentAqi = useMeasured ? nearestStation!.aqi : liveModelledAqi;
+    const timestamp = useMeasured
+      ? nearestStation!.timestamp
+      : aqData.current?.time
+        ? new Date(Date.now() - Math.max(0, (new Date().getUTCMinutes() % 60) * 60000)).toISOString()
+        : new Date().toISOString();
     const freshnessMinutes = Math.max(
       1,
       Math.round(Math.abs(Date.now() - new Date(timestamp).getTime()) / 60000)
     );
+    const staleStationHours =
+      !useMeasured && nearestStation
+        ? Math.max(1, Math.round((Date.now() - new Date(nearestStation.timestamp).getTime()) / 3600000))
+        : null;
 
     const { bestWindow, worstWindow } = findBestAndWorstWindows(hourly);
 
@@ -566,9 +594,11 @@ export async function getAirQualityAndForecast(
       level: aqiToLevel(currentAqi),
       source: useMeasured ? 'measured' : 'modelled',
       sourceLabel: useMeasured
-        ? `Measured by ${nearestStation.name}, ${nearestStation.distanceKm} km away`
-        : 'Modelled (Open-Meteo CAMS coarse grid)',
-      station: nearestStation,
+        ? `Measured by ${nearestStation!.name}, ${nearestStation!.distanceKm} km away`
+        : nearestStation
+          ? `Live model (Open-Meteo CAMS · ${nearestStation.name} last synced ${staleStationHours}h ago)`
+          : 'Live model (Open-Meteo CAMS)',
+      station: useMeasured ? nearestStation : null,
       nearbyStations,
       timestamp,
       freshnessMinutes: Math.min(freshnessMinutes, 1440),

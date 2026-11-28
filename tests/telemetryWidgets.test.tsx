@@ -584,4 +584,76 @@ describe('Telemetry Widgets — StreakBalanceWidget', () => {
 
     vi.useRealTimers();
   });
+
+  it('displays India CPCB NAQI by default in TelemetryBentoGrid and switches to US AQI when selected', () => {
+    const hourly = makeHourly(() => 44.8);
+    const fixedNow = new Date(2026, 10, 28, 16, 30, 0);
+    const baseAq = {
+      pm25: 44.8,
+      aqi: 124,
+      level: 'sensitive' as const,
+      source: 'modelled' as const,
+      sourceLabel: 'Live model (Open-Meteo CAMS)',
+      station: null,
+      nearbyStations: [],
+      timestamp: fixedNow.toISOString(),
+      freshnessMinutes: 5,
+      demoMode: false,
+      demoReason: null,
+      currentWeather: {
+        tempC: 24,
+        humidity: 52,
+        windKmh: 8,
+        windDirDeg: 280,
+        precipMm: 0,
+        inversionRisk: 'low' as const,
+        inversionProxyUsed: 'boundary_layer_height' as const,
+      },
+      hourly,
+      bestWindow: { startHour: 13, endHour: 15, avgPm25: 44.8 },
+      worstWindow: { startHour: 7, endHour: 9, avgPm25: 44.8 },
+    };
+
+    const { rerender } = render(
+      <TelemetryBentoGrid
+        profile={SAMPLE_PROFILE}
+        airQuality={baseAq}
+        plan={null}
+        loading={false}
+        error={null}
+        completedIds={[]}
+        habitLog={[]}
+        appThemeMode="light"
+        aqiStandard="india"
+        onToggleAction={vi.fn()}
+        onRefresh={vi.fn()}
+        onOpenAssumptions={vi.fn()}
+        now={fixedNow}
+      />
+    );
+
+    expect(screen.getByTestId('air-status-category-badge')).toHaveTextContent(/Satisfactory/i);
+    expect(screen.getByText(/India AQI/i)).toBeInTheDocument();
+
+    rerender(
+      <TelemetryBentoGrid
+        profile={SAMPLE_PROFILE}
+        airQuality={baseAq}
+        plan={null}
+        loading={false}
+        error={null}
+        completedIds={[]}
+        habitLog={[]}
+        appThemeMode="light"
+        aqiStandard="us"
+        onToggleAction={vi.fn()}
+        onRefresh={vi.fn()}
+        onOpenAssumptions={vi.fn()}
+        now={fixedNow}
+      />
+    );
+
+    expect(screen.getByTestId('air-status-category-badge')).toHaveTextContent(/Sensitive Groups/i);
+    expect(screen.getByText(/US AQI/i)).toBeInTheDocument();
+  });
 });

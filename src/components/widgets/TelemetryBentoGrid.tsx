@@ -17,6 +17,7 @@ import type {
   HouseholdProfile,
 } from '../../../lib/types.ts';
 import type { MemberProfileKind } from '../../lib/aqi.ts';
+import { resolveAqiDisplay, type AqiStandard } from '../../utils/aqiUi.ts';
 import { computeHabitSummary, type HabitAxis, type HabitLog } from '../../lib/habits.ts';
 import { calculateExposureBudgetBreakdown } from '../../lib/impactEngine.ts';
 import { filterZeroCostActions } from '../../lib/noCostMode.ts';
@@ -53,6 +54,7 @@ export interface TelemetryBentoGridProps {
   noCostOnly?: boolean;
   dataSaver?: boolean;
   isOnline?: boolean;
+  aqiStandard?: AqiStandard;
   onToggleAction: (actionId: string) => void;
   onQuickLogHabit?: (axis: HabitAxis) => void;
   onRefresh: () => void;
@@ -74,6 +76,7 @@ export const TelemetryBentoGrid: React.FC<TelemetryBentoGridProps> = ({
   noCostOnly = false,
   dataSaver = false,
   isOnline = true,
+  aqiStandard = 'india',
   onToggleAction,
   onQuickLogHabit,
   onRefresh,
@@ -156,12 +159,16 @@ export const TelemetryBentoGrid: React.FC<TelemetryBentoGridProps> = ({
 
   const nearestStationLabel = useMemo(() => {
     if (!airQuality) return null;
-    const st = airQuality.station ?? airQuality.nearbyStations?.[0];
-    if (st) {
-      return `OpenAQ · ${st.name} (${st.distanceKm.toFixed(1)} km)`;
+    if (airQuality.source === 'measured' && airQuality.station) {
+      return `OpenAQ · ${airQuality.station.name} (${airQuality.station.distanceKm.toFixed(1)} km)`;
     }
     return airQuality.sourceLabel || 'Open-Meteo modelled';
   }, [airQuality]);
+
+  const aqiDisplay = useMemo(
+    () => (airQuality ? resolveAqiDisplay(airQuality.pm25, airQuality.aqi, aqiStandard) : null),
+    [airQuality, aqiStandard]
+  );
 
   const isDemo = Boolean(airQuality?.demoMode || plan?.meta.demoMode);
 
@@ -192,8 +199,11 @@ export const TelemetryBentoGrid: React.FC<TelemetryBentoGridProps> = ({
         return (
           <AirStatusWidget
             pm25={airQuality ? airQuality.pm25 : null}
-            aqi={airQuality ? airQuality.aqi : null}
-            level={airQuality ? airQuality.level : null}
+            aqi={aqiDisplay ? aqiDisplay.value : null}
+            level={aqiDisplay ? aqiDisplay.level : null}
+            aqiLabel={aqiDisplay ? aqiDisplay.label : aqiStandard === 'india' ? 'India AQI' : 'US AQI'}
+            categoryLabel={aqiDisplay?.categoryLabel}
+            secondaryAqiText={aqiDisplay ? `${aqiDisplay.altLabel} ${aqiDisplay.altValue}` : undefined}
             updatedAtIso={airQuality?.timestamp ?? null}
             sourceName={airQuality?.sourceLabel ?? 'Open-Meteo modelled'}
             nearestStationLabel={nearestStationLabel}

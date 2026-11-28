@@ -201,27 +201,6 @@ export function OnboardingModal({
           )}
         </div>
 
-        {/* One-tap Demo Family shortcut */}
-        <div className="mt-5 p-4 rounded-xl bg-[var(--bg-surface-alt)] border border-[var(--border-hairline)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div>
-            <p className="text-sm font-semibold text-[var(--text-primary)]">
-              Want to test a severe winter smog day right now?
-            </p>
-            <p className="text-xs text-[var(--text-muted)] mt-0.5">
-              Loads Das Family in Asansol (AQI 325, child with asthma, senior with heart care, leaky windows).
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={handleLoadDemoFamily}
-            disabled={loadingDemo}
-            className="min-h-[44px] px-4 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-semibold text-sm flex items-center justify-center gap-2 whitespace-nowrap shrink-0 transition-colors cursor-pointer"
-          >
-            <Sparkles className="w-4 h-4" />
-            {loadingDemo ? 'Loading…' : dict.onboarding.loadDemo}
-          </button>
-        </div>
-
         <form
           className="mt-6 space-y-6"
           onSubmit={async (e) => {
@@ -263,7 +242,7 @@ export function OnboardingModal({
             }
 
             if (!locationConfirmed) {
-              setGeoStatus('Please search & select your city or tap "Use GPS" for local AQI (or load the Demo Family above).');
+              setGeoStatus('Please search & select your city or tap "Use GPS" for local AQI (or load the Demo Family below).');
               return;
             }
 
@@ -658,6 +637,27 @@ export function OnboardingModal({
             </button>
           </div>
         </form>
+
+        {/* Secondary scripted simulation shortcut — kept below real location setup so live data stays primary */}
+        <div className="mt-6 pt-5 border-t border-[var(--border-hairline)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <p className="text-xs font-semibold text-[var(--text-primary)]">
+              Demo Mode (Scripted Severe Smog Simulation)
+            </p>
+            <p className="text-[11px] text-[var(--text-muted)] mt-0.5">
+              Simulates an extreme winter inversion day (274.5 µg/m³ · India AQI 420 / US AQI 325 in Asansol) — not live readings for your city.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={handleLoadDemoFamily}
+            disabled={loadingDemo}
+            className="min-h-[44px] px-4 py-2 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface-alt)] hover:border-amber-500/70 text-[var(--text-primary)] font-semibold text-xs flex items-center justify-center gap-2 whitespace-nowrap shrink-0 transition-colors cursor-pointer"
+          >
+            <Sparkles className="w-3.5 h-3.5 text-amber-500" />
+            {loadingDemo ? 'Loading…' : dict.onboarding.loadDemo}
+          </button>
+        </div>
       </div>
     </div>
   );
