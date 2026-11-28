@@ -53,5 +53,9 @@
     "vite-plugin-pwa": "^2.0.0",
     "vitest": "^5.1.2"
   },
-  "description": "AirAlly: GenAI winter smog decision engine for families (timed plans, impact receipt, route trade-offs, offline PWA)."
+  "description": "AirAlly: GenAI winter smog decision engine for families (timed plans, impact receipt, route trade-offs, offline PWA).",
+  "engines": {
+    "node": ">=22.0.0",
+    "npm": ">=10.0.0"
+  }
 }
