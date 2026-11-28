@@ -1,9 +1,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { GoogleGenAI, Type } from '@google/genai';
 import { z } from 'zod';
 import { loadHacksLibrary } from './data-tools.ts';
-import { ROOM_AUDITOR_VISION_PROMPT } from './prompts/system.ts';
+import { generateLlmVision, type ProviderOptions } from './llm/provider.ts';
+import { ROOM_AUDITOR_VISION_PROMPT, verifyNumericGrounding } from './prompts/system.ts';
 import {
   DetectedRoomFeatureSchema,
   RoomAuditResponseSchema,
@@ -161,123 +161,30 @@ function buildPromptWithAllowlist(allowlist: RoomFeatureDefinition[]): string {
   return `${ROOM_AUDITOR_VISION_PROMPT}\n\nALLOWED feature_id LIST:\n${allowedListText}`;
 }
 
-function parseVisionJson(rawText: string): unknown[] {
+export function parseVisionJson(rawText: string): unknown[] {
   const trimmed = rawText.trim();
   const fenced = trimmed.match(/```(?:json)?\s*([\s\S]*?)```/i);
   const candidate = fenced ? fenced[1].trim() : trimmed;
   const start = candidate.indexOf('{');
   const end = candidate.lastIndexOf('}');
-  if (start === -1 || end === -1) return [];
+  if (start === -1 || end === -1) throw new Error('Invalid vision JSON payload');
   const parsed = JSON.parse(candidate.slice(start, end + 1)) as { features?: unknown[] };
-  return Array.isArray(parsed.features) ? parsed.features : [];
-}
-
-async function detectWithGeminiVision(
-  base64Data: string,
-  mimeType: 'image/jpeg' | 'image/png',
-  prompt: string
-): Promise<unknown[] | null> {
-  const apiKey = process.env.GEMINI_API_KEY?.trim();
-  const model = process.env.GEMINI_MODEL?.trim();
-  if (!apiKey || !model) return null;
-
-  const ai = new GoogleGenAI({
-    apiKey,
-    httpOptions: {
-      headers: {
-        'User-Agent': 'aistudio-build',
-      },
-    },
-  });
-
-  const response = await ai.models.generateContent({
-    model,
-    contents: {
-      parts: [
-        { inlineData: { mimeType, data: base64Data } },
-        { text: prompt },
-      ],
-    },
-    config: {
-      responseMimeType: 'application/json',
-      responseSchema: {
-        type: Type.OBJECT,
-        properties: {
-          features: {
-            type: Type.ARRAY,
-            items: {
-              type: Type.OBJECT,
-              properties: {
-                feature_id: { type: Type.STRING },
-                what_saw: { type: Type.STRING },
-                confidence: { type: Type.STRING },
-              },
-              required: ['feature_id', 'what_saw', 'confidence'],
-            },
-          },
-        },
-        required: ['features'],
-      },
-    },
-  });
-
-  const rawText = response.text;
-  if (!rawText) return null;
-  return parseVisionJson(rawText);
-}
-
-async function detectWithOpenRouterVision(
-  base64Data: string,
-  mimeType: 'image/jpeg' | 'image/png',
-  prompt: string
-): Promise<unknown[] | null> {
-  const apiKey = process.env.OPENROUTER_API_KEY?.trim();
-  const model = process.env.OPENROUTER_MODEL?.trim();
-  if (!apiKey || !model) return null;
-
-  const resp = await fetch('https://openrouter.ai/api/v1/chat/completions', {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-      'Content-Type': 'application/json',
-      'X-Title': 'AirAlly',
-    },
-    body: JSON.stringify({
-      model,
-      max_tokens: 800,
-      messages: [
-        {
-          role: 'user',
-          content: [
-            { type: 'image_url', image_url: { url: `data:${mimeType};base64,${base64Data}` } },
-            { type: 'text', text: prompt },
-          ],
-        },
-      ],
-    }),
-    signal: AbortSignal.timeout(13_000),
-  });
-  if (!resp.ok) return null;
-
-  const data = (await resp.json()) as {
-    choices?: Array<{ message?: { content?: string | null } }>;
-  };
-  const rawText = data.choices?.[0]?.message?.content;
-  if (!rawText) return null;
-  return parseVisionJson(rawText);
+  if (!Array.isArray(parsed.features)) throw new Error('Missing features array');
+  return parsed.features;
 }
 
 export async function auditRoomPhoto(params: {
   buffer?: Buffer;
   mimeType?: 'image/jpeg' | 'image/png';
   sampleId?: string;
+  providerOptions?: ProviderOptions;
 }): Promise<RoomAuditResponse> {
   const allowlist = loadRoomFeaturesAllowlist();
   const byId = new Map(allowlist.map((f) => [f.feature_id, f]));
   const prompt = buildPromptWithAllowlist(allowlist);
 
   let detected: DetectedRoomFeature[] = [];
-  let provider: 'gemini' | 'openrouter' | 'demo-vision' = 'demo-vision';
+  let provider: 'anthropic' | 'gemini' | 'demo-vision' = 'demo-vision';
   let demoMode = false;
   let analysisMode: 'demo_hotspots' | 'ranked_list' = 'ranked_list';
   let resolvedSampleId: string | null = null;
@@ -291,27 +198,30 @@ export async function auditRoomPhoto(params: {
     analysisMode = 'ranked_list';
     let base64Data: string | null = params.buffer.toString('base64');
     try {
-      let raw: unknown[] | null = null;
-      if (process.env.GEMINI_API_KEY?.trim() && process.env.GEMINI_MODEL?.trim()) {
-        try {
-          raw = await detectWithGeminiVision(base64Data, params.mimeType, prompt);
-          if (raw && raw.length > 0) provider = 'gemini';
-        } catch {
-          raw = null;
-        }
-      }
+      const visionResult = await generateLlmVision({
+        base64Data,
+        mimeType: params.mimeType,
+        prompt,
+        maxTokens: 800,
+        ...params.providerOptions,
+      });
 
-      if (!raw && process.env.OPENROUTER_API_KEY?.trim() && process.env.OPENROUTER_MODEL?.trim()) {
+      if (visionResult.ok && visionResult.text) {
         try {
-          raw = await detectWithOpenRouterVision(base64Data, params.mimeType, prompt);
-          if (raw && raw.length > 0) provider = 'openrouter';
+          const raw = parseVisionJson(visionResult.text);
+          const filtered = filterAllowedRoomFeatures(raw, allowlist).filter(
+            (item) => verifyNumericGrounding(item.what_saw, []).verified
+          );
+          if (
+            filtered.length > 0 &&
+            (visionResult.provider === 'anthropic' || visionResult.provider === 'gemini')
+          ) {
+            detected = filtered;
+            provider = visionResult.provider;
+          }
         } catch {
-          raw = null;
+          detected = [];
         }
-      }
-
-      if (raw && raw.length > 0) {
-        detected = filterAllowedRoomFeatures(raw, allowlist);
       }
     } finally {
       // Explicitly release in-memory image buffer immediately after processing
