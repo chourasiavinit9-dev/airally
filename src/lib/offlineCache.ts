@@ -14,6 +14,15 @@ export interface OfflineGuidance {
   }>;
   emergencySigns: string[];
   offlineNotice: string;
+  entries?: Array<{
+    id: string;
+    title: string;
+    summary: string;
+    topic: string;
+    source: string;
+    url: string;
+    verified: boolean;
+  }>;
 }
 
 export interface OfflineCacheBundle {

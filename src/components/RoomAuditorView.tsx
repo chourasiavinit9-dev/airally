@@ -365,8 +365,15 @@ export function RoomAuditorView({ profile, dict }: RoomAuditorViewProps) {
                   <h2 className="text-base font-bold text-[var(--text-primary)]">
                     {dict.room.riskScore}
                   </h2>
-                  <span className="text-xs font-mono-tabular font-semibold text-[var(--text-muted)]">
-                    {result.demoMode ? dict.badges.demo : `Vision · ${result.provider}`}
+                  <span
+                    data-testid="room-vision-provider-badge"
+                    className="text-xs font-mono-tabular font-semibold text-[var(--text-muted)]"
+                  >
+                    {result.provider === 'anthropic'
+                      ? 'Vision · Anthropic (allowlisted)'
+                      : result.provider === 'gemini'
+                        ? 'Vision · Gemini (allowlisted)'
+                        : `${dict.badges.demo} · ${dict.ai.ruleBased}`}
                   </span>
                 </div>
 

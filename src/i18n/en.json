@@ -6,7 +6,8 @@
     "room": "Room Audit",
     "hacks": "Air Hacks",
     "community": "Ledger",
-    "profile": "Family"
+    "profile": "Family",
+    "ask": "Ask"
   },
   "badges": {
     "live": "LIVE",
@@ -174,6 +175,22 @@
     "speakReplies": "Speak replies",
     "typing": "AirAlly is thinking…",
     "noVoiceInput": "Voice input is not supported in this browser. Typing still works.",
-    "noVoiceForLang": "No {lang} voice is installed on this device; Read aloud is disabled."
+    "noVoiceForLang": "No {lang} voice is installed on this device; Read aloud is disabled.",
+    "whyRecommend": "Why I recommend this",
+    "sources": "Guidance sources",
+    "verified": "Verified",
+    "unverified": "Reference (unverified page)",
+    "offlineBanner": "Offline mode — showing guidance-only answers from cached library.",
+    "suggestionsLabel": "Suggested questions",
+    "modeLlm": "Grounded AI",
+    "modeRetrieval": "Rules & guidance"
+  },
+  "ai": {
+    "statusOn": "AI on",
+    "statusOff": "AI off (rule-based mode)",
+    "statusTooltipOn": "GenAI improves explanations, photo analysis, and Q&A using grounded context numbers only.",
+    "statusTooltipOff": "Running deterministic exposure rules and verified WHO/CPCB guidance with zero API keys.",
+    "explainedByAi": "Explained by AI",
+    "ruleBased": "Rule-based"
   }
 }

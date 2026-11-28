@@ -10,6 +10,7 @@ import {
   LayoutGrid,
   Lightbulb,
   Map as MapIcon,
+  MessageSquare,
   Moon,
   Radio,
   Route,
@@ -25,6 +26,7 @@ import type {
   HouseholdProfile,
   Language,
 } from '../lib/types.ts';
+import { AiStatusChip, type AiStatusChipData } from './components/AiStatusChip.tsx';
 import { AssumptionsDrawer } from './components/AssumptionsDrawer.tsx';
 import {
   CommunityLedgerView,
@@ -60,7 +62,7 @@ import {
   type OfflineGuidance,
 } from './lib/offlineCache.ts';
 
-type TabId = 'widgets' | 'plan' | 'routes' | 'map' | 'room' | 'hacks' | 'community';
+type TabId = 'widgets' | 'plan' | 'ask' | 'routes' | 'map' | 'room' | 'hacks' | 'community';
 type ThemeMode = 'light' | 'high-contrast' | 'dark';
 
 const STORAGE_PROFILE_KEY = 'airally_profile_v1';
@@ -121,6 +123,7 @@ export default function App() {
   );
   const [hacks, setHacks] = useState<HackEntry[]>(() => initialCache?.hacks ?? []);
   const [community, setCommunity] = useState<CommunityDemoData | null>(null);
+  const [aiStatus, setAiStatus] = useState<AiStatusChipData | null>(null);
 
   const [loadingPlan, setLoadingPlan] = useState(false);
   const [planError, setPlanError] = useState<string | null>(null);
@@ -208,6 +211,13 @@ export default function App() {
     fetch('/api/community')
       .then((r) => r.json())
       .then((d: CommunityDemoData) => setCommunity(d))
+      .catch(() => {});
+
+    fetch('/api/ai-status')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((s: AiStatusChipData | null) => {
+        if (s && typeof s.enabled === 'boolean') setAiStatus(s);
+      })
       .catch(() => {});
   }, []);
 
@@ -463,6 +473,7 @@ export default function App() {
   }> = [
     { id: 'widgets', label: 'Widgets', icon: LayoutGrid },
     { id: 'plan', label: dict.nav.plan, icon: ClipboardCheck },
+    { id: 'ask', label: dict.nav.ask, icon: MessageSquare },
     { id: 'routes', label: 'Routes', icon: Route },
     { id: 'map', label: dict.nav.map, icon: MapIcon },
     { id: 'room', label: dict.nav.room, icon: Camera },
@@ -474,7 +485,7 @@ export default function App() {
     <div className="min-h-screen text-[var(--text-primary)] flex flex-col pb-20 md:pb-0">
       {/* STRICT 3-ZONE TOP BAR CONTRACT (Brand — 5 Single-Line Nav Links — 1 Primary Action) */}
       <header className="sticky top-0 z-30 h-14 bg-[var(--bg-surface)]/95 backdrop-blur-md border-b border-[var(--border-hairline)] print:hidden">
-        <div className="max-w-6xl mx-auto h-full px-4 sm:px-6 flex items-center justify-between gap-6">
+        <div className="max-w-6xl mx-auto h-full px-4 sm:px-6 flex items-center justify-between gap-4">
           <button
             type="button"
             onClick={() => setActiveTab('widgets')}
@@ -484,7 +495,7 @@ export default function App() {
           </button>
 
           <nav
-            className="hidden md:flex items-center gap-6 text-sm font-medium"
+            className="hidden md:flex items-center gap-3.5 lg:gap-5 text-sm font-medium"
             aria-label="Primary navigation"
           >
             {navItems.map((item) => (
@@ -550,6 +561,7 @@ export default function App() {
               )}
               {isDemoActive ? dict.badges.demo : dict.badges.live} · {formattedTimestamp}
             </span>
+            <AiStatusChip status={aiStatus} dict={dict} />
           </div>
 
           <div className="flex flex-wrap items-center gap-1.5">
@@ -752,32 +764,33 @@ export default function App() {
         )}
 
         {activeTab === 'plan' && (
-          <>
-            <DailyPlanView
-              profile={profile}
-              airQuality={airQuality}
-              plan={plan}
-              loading={loadingPlan}
-              error={planError}
-              completedIds={completedIds}
-              onToggleAction={handleToggleAction}
-              onRefresh={(voiceNote) => fetchPlanAndAir(profile, forceDemo, aqiStandard, voiceNote)}
-              onOpenAssumptions={() => setAssumptionsOpen(true)}
-              onOpenSchoolMode={() => setSchoolModeOpen(true)}
-              noCostOnly={noCostOnly}
-              dataSaver={dataSaver}
-              isOnline={isOnline}
-              aqiStandard={aqiStandard}
-              dict={dict}
-            />
-            <VoiceChatView
-              profile={profile}
-              airQuality={airQuality}
-              plan={plan}
-              dict={dict}
-              isOnline={isOnline}
-            />
-          </>
+          <DailyPlanView
+            profile={profile}
+            airQuality={airQuality}
+            plan={plan}
+            loading={loadingPlan}
+            error={planError}
+            completedIds={completedIds}
+            onToggleAction={handleToggleAction}
+            onRefresh={(voiceNote) => fetchPlanAndAir(profile, forceDemo, aqiStandard, voiceNote)}
+            onOpenAssumptions={() => setAssumptionsOpen(true)}
+            onOpenSchoolMode={() => setSchoolModeOpen(true)}
+            noCostOnly={noCostOnly}
+            dataSaver={dataSaver}
+            isOnline={isOnline}
+            aqiStandard={aqiStandard}
+            dict={dict}
+          />
+        )}
+
+        {activeTab === 'ask' && (
+          <VoiceChatView
+            profile={profile}
+            airQuality={airQuality}
+            plan={plan}
+            dict={dict}
+            isOnline={isOnline}
+          />
         )}
 
         {activeTab === 'routes' && (
@@ -863,7 +876,7 @@ export default function App() {
 
       {/* MOBILE THUMB-ZONE BOTTOM NAVIGATION (44px+ hitboxes, <= 15% sticky height) */}
       <nav
-        className="md:hidden fixed bottom-0 left-0 right-0 z-40 h-14 bg-[var(--bg-surface)]/95 backdrop-blur-md border-t border-[var(--border-hairline)] grid grid-cols-7 items-center print:hidden"
+        className="md:hidden fixed bottom-0 left-0 right-0 z-40 h-14 bg-[var(--bg-surface)]/95 backdrop-blur-md border-t border-[var(--border-hairline)] grid grid-cols-8 items-center print:hidden"
         aria-label="Mobile navigation"
       >
         {navItems.map((item) => {

@@ -435,6 +435,16 @@ export function DailyPlanView({
             <span className="text-[var(--retro-muted)]">
               ({airQuality.source === 'measured' ? dict.badges.measured : dict.badges.modelled})
             </span>
+            <span
+              data-testid="plan-explainer-badge"
+              className={`px-2 py-0.5 rounded-md border font-mono-tabular font-bold text-[11px] ${
+                plan.meta.provider !== 'rule-based'
+                  ? 'bg-sky-500/12 border-sky-700/40 text-sky-900 dark:text-sky-300'
+                  : 'bg-[var(--bg-surface)] border-[var(--border-hairline)] text-[var(--retro-muted)]'
+              }`}
+            >
+              {plan.meta.provider !== 'rule-based' ? dict.ai.explainedByAi : dict.ai.ruleBased}
+            </span>
           </div>
           <span className="retro-mono text-[11px] font-bold uppercase tracking-wider text-[var(--retro-muted)]">
             {completedCount}/{plan.actions.length} DONE · {Math.round(progressRatio * 100)}%

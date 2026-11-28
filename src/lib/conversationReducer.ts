@@ -1,10 +1,32 @@
 /**
  * Pure reducer for the voice/text chat thread.
- * No browser APIs — safe to test in Node.
+ * No browser APIs — safe to test in Node. Chat stays in memory only.
  */
 
 export type MessageRole = 'user' | 'assistant' | 'system';
 export type VoiceStatus = 'idle' | 'listening' | 'processing' | 'speaking';
+
+export interface AssistantWhyEntry {
+  kind: 'data' | 'rule' | 'guidance' | 'hack' | string;
+  ref: string;
+}
+
+export interface AssistantSourceEntry {
+  id: string;
+  name: string;
+  url: string;
+  verified: boolean;
+}
+
+export interface AssistantMetaPayload {
+  why?: AssistantWhyEntry[];
+  sources?: AssistantSourceEntry[];
+  mode?: 'llm' | 'retrieval';
+  isLive?: boolean;
+  updatedAt?: string;
+  disclaimer?: string;
+  isError?: boolean;
+}
 
 export interface ChatMessage {
   id: string;
@@ -14,6 +36,7 @@ export interface ChatMessage {
   source?: 'voice' | 'text';
   isInterim?: boolean;
   isTyping?: boolean;
+  meta?: AssistantMetaPayload;
 }
 
 export interface ConversationState {
@@ -27,7 +50,7 @@ export type ConversationAction =
   | { type: 'UPDATE_INTERIM'; payload: { content: string } }
   | { type: 'FINALIZE_INTERIM' }
   | { type: 'ADD_ASSISTANT_TYPING' }
-  | { type: 'RESOLVE_ASSISTANT'; payload: { content: string } }
+  | { type: 'RESOLVE_ASSISTANT'; payload: { content: string; meta?: AssistantMetaPayload } }
   | { type: 'ADD_SYSTEM_NOTICE'; payload: { content: string } }
   | { type: 'SET_STATUS'; payload: VoiceStatus }
   | { type: 'SET_ERROR'; payload: string | null }
@@ -53,7 +76,6 @@ export function conversationReducer(
 ): ConversationState {
   switch (action.type) {
     case 'ADD_USER_MESSAGE': {
-      // Remove any existing interim bubble
       const msgs = state.messages.filter((m) => m.id !== INTERIM_ID);
       return {
         ...state,
@@ -98,7 +120,6 @@ export function conversationReducer(
     }
 
     case 'FINALIZE_INTERIM': {
-      // Convert interim into a real message
       return {
         ...state,
         messages: state.messages.map((m) =>
@@ -136,6 +157,7 @@ export function conversationReducer(
             role: 'assistant',
             content: action.payload.content,
             time: new Date(),
+            meta: action.payload.meta,
           },
         ],
       };
@@ -163,7 +185,6 @@ export function conversationReducer(
       return { ...state, error: action.payload };
 
     case 'RETRY_LAST': {
-      // Remove the last assistant typing bubble if present
       const cleaned = state.messages.filter((m) => !m.isTyping);
       return { ...state, messages: cleaned, error: null };
     }
@@ -176,7 +197,7 @@ export function conversationReducer(
   }
 }
 
-/** Map SpeechRecognition error codes to human-readable keys. */
+/** Map SpeechRecognition error codes to dict.voice keys. */
 export function mapSpeechError(code: string): string {
   switch (code) {
     case 'not-allowed':
