@@ -98,8 +98,6 @@ export function parseCoordinate(value: unknown, min: number, max: number): numbe
   return Number.isFinite(parsed) && parsed >= min && parsed <= max ? parsed : null;
 }
 
-export type RequestWithIp = Pick<Request, 'ip'>;
-
 interface RequestLog { timestamps: number[]; }
 
 /**

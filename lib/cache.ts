@@ -1,6 +1,6 @@
 import { LruCache } from './lruCache.ts';
 
-export const DEFAULT_TTL_MS = 12 * 60 * 1000; // 12 minutes
+const DEFAULT_TTL_MS = 12 * 60 * 1000; // 12 minutes
 
 const store = new LruCache<unknown>(500, DEFAULT_TTL_MS);
 
@@ -10,10 +10,6 @@ export function cacheGet<T>(key: string): T | null {
 
 export function cacheSet<T>(key: string, value: T, ttlMs = DEFAULT_TTL_MS): void {
   store.set(key, value, ttlMs);
-}
-
-export function cacheClear(): void {
-  store.clear();
 }
 
 const ALLOWED_EXTERNAL_HOSTS = new Set([

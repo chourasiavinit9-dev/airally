@@ -650,7 +650,9 @@ export function DailyPlanView({
 
             <div className="kpi-tile p-4 space-y-1.5">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--retro-muted)]">WHO 24h Ratio (15 µg/m³)</span>
+                <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--retro-muted)]">
+                  WHO 24h Ratio (15 <span className="normal-case">µg/m³</span>)
+                </span>
                 <Activity className="w-4 h-4 text-[var(--retro-ink)]" />
               </div>
               <div className="text-2xl font-extrabold font-mono-tabular text-[var(--retro-ink)]">

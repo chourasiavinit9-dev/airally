@@ -25,7 +25,7 @@ export type HabitDayEntry = z.infer<typeof HabitDayEntrySchema>;
 export const HabitLogSchema = z.array(HabitDayEntrySchema);
 export type HabitLog = z.infer<typeof HabitLogSchema>;
 
-export const STORAGE_HABIT_LOG_KEY = 'airally_habit_log_v1';
+const STORAGE_HABIT_LOG_KEY = 'airally_habit_log_v1';
 
 export interface RadarAxisScore {
   axis: HabitAxis;
@@ -244,33 +244,4 @@ export function upsertTodayHabitEntry(
   return [...filtered, { date: todayStr, completedCount, axes }].sort((a, b) =>
     a.date.localeCompare(b.date)
   );
-}
-
-/**
- * Increment a single habit axis for today (capped at 5/axis and 20 total/day)
- * so users can interactively log clean-air habits directly inside StreakBalanceWidget.
- */
-export function incrementTodayHabitAxis(
-  existing: HabitLog,
-  axis: HabitAxis,
-  today: Date = new Date()
-): HabitLog {
-  const todayStr = formatIsoDate(today);
-  const current = existing.find((e) => e.date === todayStr) ?? {
-    date: todayStr,
-    completedCount: 0,
-    axes: { commute: 0, cooking: 0, ventilation: 0, mask: 0, community: 0 },
-  };
-
-  const nextEntry: HabitDayEntry = {
-    date: todayStr,
-    completedCount: Math.min(20, current.completedCount + 1),
-    axes: {
-      ...current.axes,
-      [axis]: Math.min(5, current.axes[axis] + 1),
-    },
-  };
-
-  const filtered = existing.filter((e) => e.date !== todayStr);
-  return [...filtered, nextEntry].sort((a, b) => a.date.localeCompare(b.date));
 }

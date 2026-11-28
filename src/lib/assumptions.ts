@@ -427,37 +427,6 @@ export const COMMUNITY_ACTION_FACTORS: Record<
 
 export type CommunityActionKey = keyof typeof COMMUNITY_ACTION_FACTORS;
 
-/**
- * Legacy-compatible flattened PM2.5 emission map derived directly from COMMUNITY_ACTION_FACTORS.
- */
-export const COMMUNITY_EMISSION_FACTORS_G = {
-  no_waste_burning: {
-    label: COMMUNITY_ACTION_FACTORS.no_waste_burning.label,
-    ...COMMUNITY_ACTION_FACTORS.no_waste_burning.pm25GramsPerDay,
-    citation: COMMUNITY_ACTION_FACTORS.no_waste_burning.pm25GramsPerDay.source,
-  },
-  transit_over_twowheeler: {
-    label: COMMUNITY_ACTION_FACTORS.transit_over_twowheeler.label,
-    ...COMMUNITY_ACTION_FACTORS.transit_over_twowheeler.pm25GramsPerDay,
-    citation: COMMUNITY_ACTION_FACTORS.transit_over_twowheeler.pm25GramsPerDay.source,
-  },
-  clean_cooking_swap: {
-    label: COMMUNITY_ACTION_FACTORS.clean_cooking_swap.label,
-    ...COMMUNITY_ACTION_FACTORS.clean_cooking_swap.pm25GramsPerDay,
-    citation: COMMUNITY_ACTION_FACTORS.clean_cooking_swap.pm25GramsPerDay.source,
-  },
-  carpool_no_idle: {
-    label: COMMUNITY_ACTION_FACTORS.carpool_no_idle.label,
-    ...COMMUNITY_ACTION_FACTORS.carpool_no_idle.pm25GramsPerDay,
-    citation: COMMUNITY_ACTION_FACTORS.carpool_no_idle.pm25GramsPerDay.source,
-  },
-  skip_incense_coils: {
-    label: COMMUNITY_ACTION_FACTORS.skip_incense_coils.label,
-    ...COMMUNITY_ACTION_FACTORS.skip_incense_coils.pm25GramsPerDay,
-    citation: COMMUNITY_ACTION_FACTORS.skip_incense_coils.pm25GramsPerDay.source,
-  },
-} as const;
-
 export const ASSUMPTION_ROWS: AssumptionDisplayRow[] = [
   {
     id: 'who_2021_pm25',
@@ -887,33 +856,4 @@ export const ALL_TRANSPORT_MODES: TransportMode[] = [
   'metro',
   'carpool',
 ];
-
-/**
- * Helper returning all unverified ("Illustrative") constants across assumptions.ts
- * for transparent display in UI and documentation.
- */
-export function getUnverifiedTransportAssumptions(): Array<{
-  mode: TransportMode;
-  metric: string;
-  unit: string;
-  source: string;
-}> {
-  const list: Array<{ mode: TransportMode; metric: string; unit: string; source: string }> = [];
-  for (const mode of ALL_TRANSPORT_MODES) {
-    const set = TRANSPORT_MODE_ASSUMPTIONS[mode];
-    const checks: Array<[string, UnitAssumptionConstant]> = [
-      ['exposureFactor', set.exposureFactor],
-      ['co2GramsPerKm', set.co2GramsPerKm],
-      ['pm25GramsPerKm', set.pm25GramsPerKm],
-      ['speedKmh', set.speedKmh],
-      ['defaultFareInrPerKm', set.defaultFareInrPerKm],
-    ];
-    for (const [metric, constant] of checks) {
-      if (!constant.verified) {
-        list.push({ mode, metric, unit: constant.unit, source: constant.source });
-      }
-    }
-  }
-  return list;
-}
 

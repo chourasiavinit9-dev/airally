@@ -84,7 +84,7 @@ export function useAnimatedNumber(
   return display;
 }
 
-export function useDataRefreshPulse(
+function useDataRefreshPulse(
   signature: string | number | undefined,
   durationMs = 500
 ): { isRefreshing: boolean; refreshTick: number } {

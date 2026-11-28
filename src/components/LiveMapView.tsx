@@ -11,6 +11,7 @@ import {
   Thermometer,
   Wind,
 } from 'lucide-react';
+import { encodeHtml } from '../../lib/inputGuard.ts';
 import type { AirQualitySnapshot, ForecastHour, HouseholdProfile } from '../../lib/types.ts';
 import type { I18nDict } from '../i18n/index.ts';
 import {
@@ -37,15 +38,6 @@ function pm25SeverityCode(pm25: number): string {
   if (pm25 <= 55) return 'MOD';
   if (pm25 <= 150) return 'HIGH';
   return 'SEV';
-}
-
-function escapeHtml(text: string): string {
-  return text
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
 }
 
 export function LiveMapView({
@@ -87,8 +79,8 @@ export function LiveMapView({
       }
     });
 
-    const safeCityTitle = escapeHtml(profile.city.split(',')[0] ?? '');
-    const safeCityFull = escapeHtml(profile.city);
+    const safeCityTitle = encodeHtml(profile.city.split(',')[0] ?? '');
+    const safeCityFull = encodeHtml(profile.city);
 
     const homeIcon = L.divIcon({
       className: 'airally-home-pin',
@@ -116,8 +108,8 @@ export function LiveMapView({
         const hex = pm25ColorHex(st.pm25);
         const code = pm25SeverityCode(st.pm25);
         const stDisplay = resolveAqiDisplay(st.pm25, st.aqi, aqiStandard);
-        const safeStationName = escapeHtml(st.name);
-        const safeScaleLabel = escapeHtml(stDisplay.label);
+        const safeStationName = encodeHtml(st.name);
+        const safeScaleLabel = encodeHtml(stDisplay.label);
         const stIcon = L.divIcon({
           className: 'airally-station-pin',
           html: `<div style="display:flex;flex-direction:column;align-items:center;transform:translate(-50%,-100%);">

@@ -100,7 +100,7 @@ export function formatHour24(hour: number): string {
   return `${String(normalized).padStart(2, '0')}:00`;
 }
 
-export function normalizeWeights(weights: ScenarioWeights = DEFAULT_SCENARIO_WEIGHTS): ScenarioWeights {
+function normalizeWeights(weights: ScenarioWeights = DEFAULT_SCENARIO_WEIGHTS): ScenarioWeights {
   const e = Math.max(0, Number.isFinite(weights.exposure) ? weights.exposure : 0);
   const em = Math.max(0, Number.isFinite(weights.emissions) ? weights.emissions : 0);
   const t = Math.max(0, Number.isFinite(weights.time) ? weights.time : 0);
@@ -121,7 +121,7 @@ export function normalizeWeights(weights: ScenarioWeights = DEFAULT_SCENARIO_WEI
  * Look up hourly PM2.5 safely. If the requested hour is missing from the forecast array,
  * falls back deterministically to the nearest available hour (or 0 if forecast is empty).
  */
-export function resolveHourlyPm25(
+function resolveHourlyPm25(
   hourly: ForecastHour[],
   targetHour: number
 ): { pm25: number; missingHourFallbackUsed: boolean } {

@@ -71,7 +71,7 @@ flowchart TD
 ```bash
 npm install
 npm run dev        # Express + Vite on http://localhost:3000
-npm test           # All 12 test suites (196 tests) in < 1.5s
+npm test           # All 12 test suites (197 tests) in < 1.5s
 npm run build      # Production PWA build
 npm run typecheck  # tsc --noEmit (strict: true, noUnusedLocals: true, 0 errors)
 ```
@@ -112,7 +112,7 @@ npm run typecheck  # tsc --noEmit (strict: true, noUnusedLocals: true, 0 errors)
 | 🔴 HIGH | **Code Quality** | `strict: true`, `noImplicitAny: true`, `noUnusedLocals: true`, `noUnusedParameters: true` (`0` errors on `tsc --noEmit`); 0 explicit `any`; typed `AirAllyError` hierarchy; modular `lib/ → src/lib/ → src/components/`. |
 | 🔴 HIGH | **Security & Safety** | Zero-trust `guardFreeText` on `/api/plan` & `/api/geocode` (XSS, prompt injection, phishing, entropy); HTML escaping on Leaflet map popups; JPEG/PNG magic-byte verification + RAM buffer zeroing; production CSP; server-only API keys. |
 | 🟡 MEDIUM | **Efficiency & Resource Usage** | O(1) doubly-linked `LruCache` backing upstream and plan caches; FNV-1a 32-bit `makeCacheKey`; `withCoalescing` stampede prevention across AQ, stations, geocoding, and plan generation; 5s upstream timeout + 1 retry. |
-| 🟡 MEDIUM | **Testing & Verification** | **12 automated Vitest suites (196 tests)** finishing in `< 1.5s`, covering exposure math, CPCB NAQI / OpenAQ freshness, LLM grounding, route security/XSS/prompt-injection integration, cache LRU/coalescing, and React telemetry widgets. |
+| 🟡 MEDIUM | **Testing & Verification** | **12 automated Vitest suites (197 tests)** finishing in `< 1.5s`, covering exposure math, CPCB NAQI / OpenAQ freshness, reverse-geocode checks, LLM grounding, live XSS/prompt-injection integration, cache LRU/coalescing, and React telemetry widgets. |
 | 🟢 LOW | **Accessibility & Polish** | Mathematical WCAG 2.1 AA contrast suite; dual-cue badges (colour + icon + text + SVG patterns); ARIA landmarks & `aria-live`; `≥ 44px` tap targets; Light / High-Contrast / Dark themes; offline PWA. |
 
 ---

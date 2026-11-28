@@ -72,7 +72,7 @@ export const CATEGORY_META: Record<TelemetryAqiCategory, CategoryMeta> = {
  * Member-profile safe PM2.5 thresholds (ug/m3) reflecting higher sensitivity
  * for children and seniors than healthy adults.
  */
-export const MEMBER_SAFE_PM25_THRESHOLD: Record<MemberProfileKind, number> = {
+const MEMBER_SAFE_PM25_THRESHOLD: Record<MemberProfileKind, number> = {
   child: 35,
   senior: 35,
   adult: 55,
@@ -94,7 +94,7 @@ export function mapLevelToTelemetryCategory(level: AqiLevel): TelemetryAqiCatego
   }
 }
 
-export function classifyPm25ForMember(
+function classifyPm25ForMember(
   pm25: number,
   member: MemberProfileKind = 'adult'
 ): TelemetryAqiCategory {
@@ -142,7 +142,7 @@ export interface SafeWindowCountdown {
   worstWindowText: string;
 }
 
-export function formatHms(totalSeconds: number): string {
+function formatHms(totalSeconds: number): string {
   const safe = Math.max(0, Math.floor(totalSeconds));
   const hrs = Math.floor(safe / 3600);
   const mins = Math.floor((safe % 3600) / 60);
