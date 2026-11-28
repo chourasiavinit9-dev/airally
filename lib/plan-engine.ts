@@ -1,4 +1,3 @@
-import Anthropic from '@anthropic-ai/sdk';
 import { GoogleGenAI, Type, type FunctionDeclaration } from '@google/genai';
 import { z } from 'zod';
 import { getAirQualityAndForecast, getFilteredHacks } from './data-tools.ts';
@@ -461,109 +460,6 @@ const PLAN_JSON_INSTRUCTION = `Return ONLY valid JSON matching this exact shape:
   "disclaimers": ["Not medical advice...", "Seek care for breathlessness, chest pain, or severe wheeze."]
 }`;
 
-async function runAnthropicPlan(
-  profile: HouseholdProfile,
-  userPrompt: string,
-  executeTool: (name: string) => Promise<unknown>,
-  state: { toolsCalled: Set<string> }
-): Promise<z.infer<typeof LlmPlanPayloadSchema> | null> {
-  const apiKey = process.env.ANTHROPIC_API_KEY?.trim();
-  const model = process.env.ANTHROPIC_MODEL?.trim();
-  if (!apiKey || !model) return null;
-
-  const client = new Anthropic({ apiKey });
-  const tools: Anthropic.Tool[] = [
-    {
-      name: 'get_air_quality',
-      description: 'Fetch current PM2.5, US AQI, data source (measured vs modelled), and nearest station.',
-      input_schema: {
-        type: 'object',
-        properties: {
-          lat: { type: 'number' },
-          lng: { type: 'number' },
-        },
-        required: ['lat', 'lng'],
-      },
-    },
-    {
-      name: 'get_forecast',
-      description: 'Fetch 24-hour hourly weather, PM2.5 forecast, best/worst windows, and inversion risk.',
-      input_schema: {
-        type: 'object',
-        properties: {
-          lat: { type: 'number' },
-          lng: { type: 'number' },
-          hours: { type: 'number' },
-        },
-        required: ['lat', 'lng', 'hours'],
-      },
-    },
-    {
-      name: 'calc_exposure',
-      description: 'Run the deterministic baseline vs planned exposure model and return exact ranges and WHO multiples.',
-      input_schema: {
-        type: 'object',
-        properties: {},
-      },
-    },
-    {
-      name: 'get_hacks',
-      description: 'Return eligible indoor air hacks and swaps from the curated library sorted free (Rs 0) first.',
-      input_schema: {
-        type: 'object',
-        properties: {},
-      },
-    },
-  ];
-
-  const messages: Anthropic.MessageParam[] = [{ role: 'user', content: userPrompt }];
-
-  for (let round = 0; round < 5; round++) {
-    const resp = await client.messages.create({
-      model,
-      max_tokens: 1600,
-      system: AIRALLY_SYSTEM_PROMPT,
-      tools,
-      messages,
-    }, { signal: AbortSignal.timeout(13_000) });
-
-    messages.push({ role: 'assistant', content: resp.content });
-
-    const toolUses = resp.content.filter(
-      (b): b is Anthropic.ToolUseBlock => b.type === 'tool_use'
-    );
-
-    if (toolUses.length > 0) {
-      const results: Anthropic.ToolResultBlockParam[] = [];
-      for (const tu of toolUses) {
-        const out = await executeTool(tu.name);
-        results.push({
-          type: 'tool_result',
-          tool_use_id: tu.id,
-          content: JSON.stringify(out),
-        });
-      }
-      messages.push({ role: 'user', content: results });
-      continue;
-    }
-
-    // Enforce mandatory tool calls before accepting any answer
-    if (
-      !state.toolsCalled.has('get_air_quality') ||
-      !state.toolsCalled.has('get_forecast') ||
-      !state.toolsCalled.has('calc_exposure')
-    ) {
-      return null;
-    }
-
-    const textBlock = resp.content.find((b): b is Anthropic.TextBlock => b.type === 'text');
-    if (!textBlock) return null;
-    return LlmPlanPayloadSchema.parse(extractJsonObject(textBlock.text));
-  }
-
-  return null;
-}
-
 async function runGeminiPlan(
   userPrompt: string,
   executeTool: (name: string) => Promise<unknown>,
@@ -711,26 +607,15 @@ Reply language code: "${profile.language}" (en=English, hi=Hindi, bn=Bengali).
 ${PLAN_JSON_INSTRUCTION}`;
 
   let llmPayload: z.infer<typeof LlmPlanPayloadSchema> | null = null;
-  let provider: 'anthropic' | 'gemini' | 'rule-based' = 'rule-based';
+  let provider: 'gemini' | 'rule-based' = 'rule-based';
 
-  // Try Anthropic first if configured, else Gemini if configured
-  if (!forceDemo || process.env.ANTHROPIC_API_KEY || process.env.GEMINI_API_KEY) {
+  // Try Gemini if configured; deterministic rule-based engine runs if absent or if LLM fails
+  if ((!forceDemo || process.env.GEMINI_API_KEY) && process.env.GEMINI_API_KEY?.trim() && process.env.GEMINI_MODEL?.trim()) {
     try {
-      if (process.env.ANTHROPIC_API_KEY?.trim() && process.env.ANTHROPIC_MODEL?.trim()) {
-        llmPayload = await runAnthropicPlan(profile, userPrompt, executeTool, toolState);
-        if (llmPayload) provider = 'anthropic';
-      }
+      llmPayload = await runGeminiPlan(userPrompt, executeTool, toolState);
+      if (llmPayload) provider = 'gemini';
     } catch {
       llmPayload = null;
-    }
-
-    if (!llmPayload && process.env.GEMINI_API_KEY?.trim() && process.env.GEMINI_MODEL?.trim()) {
-      try {
-        llmPayload = await runGeminiPlan(userPrompt, executeTool, toolState);
-        if (llmPayload) provider = 'gemini';
-      } catch {
-        llmPayload = null;
-      }
     }
   }
 

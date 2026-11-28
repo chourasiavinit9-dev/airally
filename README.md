@@ -37,7 +37,7 @@ flowchart TD
     D --> D2["Impact Receipt\nµg/m³-hours low/mid/high"]
     D --> D3["Route/What-If Simulator\n(exposure · CO₂ · cost · time)"]
     D --> D4["Community Dual Ledger\n(PM2.5 g · CO₂ kg, k≥5 privacy)"]
-    D1 & D2 & D3 & D4 --> E["Optional LLM (Claude / Gemini)"]
+    D1 & D2 & D3 & D4 --> E["Optional LLM (Gemini)"]
     E --> E1["Schema-validated JSON output"]
     E1 --> F["React PWA — mobile-first, offline"]
     F --> G1["Daily Plan View"]
@@ -68,7 +68,7 @@ See [How the Solution Works](#️-how-the-solution-works) below.
 | **1** | User selects city or enables geolocation → server proxies Open-Meteo forecast + air quality (Zod-validated, cached 12 min, demo fallback if offline). |
 | **2** | Household profile is validated via Zod schema (`HouseholdProfileSchema`). |
 | **3** | `calculateExposureReceipt()` computes µg/m³-hour exposure avoided ranges using `{low, mid, high, source, verified}` constants. |
-| **4** | `generateSmartDailyPlan()` calls LLM tool-use (Claude or Gemini); a numeric grounding guard rejects any hallucinated values before the response reaches the client. |
+| **4** | `generateSmartDailyPlan()` calls Gemini tool-use; a numeric grounding guard rejects any hallucinated values before the response reaches the client. |
 | **5** | React client renders Telemetry Bento grid, impact receipt, map, route planner, and optional room photo audit — all offline-capable via service worker. |
 | **6** | Community Dual Ledger aggregates neighbour pledges; figures are suppressed below 5 households (k-anonymity). |
 
@@ -90,9 +90,7 @@ npm run typecheck  # tsc --noEmit (strict mode, 0 errors)
 
 | Variable | Required | Purpose |
 | :--- | :---: | :--- |
-| `ANTHROPIC_API_KEY` | Optional | Enables Claude tool-use and vision. |
-| `ANTHROPIC_MODEL` | Optional | Claude model ID (never hardcoded). |
-| `GEMINI_API_KEY` | Optional | Enables Gemini tool-use and vision. |
+| `GEMINI_API_KEY` | Optional | Enables Gemini tool-use and vision (free tier). |
 | `GEMINI_MODEL` | Optional | Gemini model ID (never hardcoded). |
 | `OPENAQ_API_KEY` | Optional | Free OpenAQ v3 key for nearest ground stations within 25 km. |
 | `OPENROUTESERVICE_API_KEY` | Optional | Server-side route-distance lookup. |
@@ -136,7 +134,7 @@ Prompts war final/
 │   └── security.ts            # CSP headers · rate limiter · magic-byte check · input sanitizer
 ├── lib/                       # Server-side business logic
 │   ├── data-tools.ts          # Open-Meteo + OpenAQ proxy, Zod-validated, cached
-│   ├── plan-engine.ts         # LLM tool-use orchestration (Claude / Gemini)
+│   ├── plan-engine.ts         # LLM tool-use orchestration (Gemini)
 │   ├── room-auditor.ts        # Vision room photo analysis
 │   ├── exposure.ts            # Re-export from src/lib/impactEngine.ts
 │   ├── assumptions.ts         # Re-export from src/lib/assumptions.ts

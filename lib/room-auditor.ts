@@ -1,6 +1,5 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import Anthropic from '@anthropic-ai/sdk';
 import { GoogleGenAI, Type } from '@google/genai';
 import { z } from 'zod';
 import { loadHacksLibrary } from './data-tools.ts';
@@ -173,42 +172,6 @@ function parseVisionJson(rawText: string): unknown[] {
   return Array.isArray(parsed.features) ? parsed.features : [];
 }
 
-async function detectWithAnthropicVision(
-  base64Data: string,
-  mimeType: 'image/jpeg' | 'image/png',
-  prompt: string
-): Promise<unknown[] | null> {
-  const apiKey = process.env.ANTHROPIC_API_KEY?.trim();
-  const model = process.env.ANTHROPIC_MODEL?.trim();
-  if (!apiKey || !model) return null;
-
-  const client = new Anthropic({ apiKey });
-  const resp = await client.messages.create({
-    model,
-    max_tokens: 800,
-    messages: [
-      {
-        role: 'user',
-        content: [
-          {
-            type: 'image',
-            source: {
-              type: 'base64',
-              media_type: mimeType,
-              data: base64Data,
-            },
-          },
-          { type: 'text', text: prompt },
-        ],
-      },
-    ],
-  });
-
-  const textBlock = resp.content.find((b): b is Anthropic.TextBlock => b.type === 'text');
-  if (!textBlock) return null;
-  return parseVisionJson(textBlock.text);
-}
-
 async function detectWithGeminiVision(
   base64Data: string,
   mimeType: 'image/jpeg' | 'image/png',
@@ -273,7 +236,7 @@ export async function auditRoomPhoto(params: {
   const prompt = buildPromptWithAllowlist(allowlist);
 
   let detected: DetectedRoomFeature[] = [];
-  let provider: 'anthropic' | 'gemini' | 'demo-vision' = 'demo-vision';
+  let provider: 'gemini' | 'demo-vision' = 'demo-vision';
   let demoMode = false;
   let analysisMode: 'demo_hotspots' | 'ranked_list' = 'ranked_list';
   let resolvedSampleId: string | null = null;
@@ -288,16 +251,7 @@ export async function auditRoomPhoto(params: {
     let base64Data: string | null = params.buffer.toString('base64');
     try {
       let raw: unknown[] | null = null;
-      if (process.env.ANTHROPIC_API_KEY?.trim() && process.env.ANTHROPIC_MODEL?.trim()) {
-        try {
-          raw = await detectWithAnthropicVision(base64Data, params.mimeType, prompt);
-          if (raw && raw.length > 0) provider = 'anthropic';
-        } catch {
-          raw = null;
-        }
-      }
-
-      if (!raw && process.env.GEMINI_API_KEY?.trim() && process.env.GEMINI_MODEL?.trim()) {
+      if (process.env.GEMINI_API_KEY?.trim() && process.env.GEMINI_MODEL?.trim()) {
         try {
           raw = await detectWithGeminiVision(base64Data, params.mimeType, prompt);
           if (raw && raw.length > 0) provider = 'gemini';

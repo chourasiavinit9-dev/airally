@@ -169,7 +169,7 @@ export const DailyPlanResponseSchema = z.object({
   tomorrow_tip: z.string(),
   disclaimers: z.array(z.string()).min(1),
   meta: z.object({
-    provider: z.enum(['anthropic', 'gemini', 'rule-based']),
+    provider: z.enum(['gemini', 'rule-based']),
     toolsCalled: z.array(z.string()),
     demoMode: z.boolean(),
     groundingVerified: z.boolean(),
@@ -235,7 +235,7 @@ export const RoomAuditResponseSchema = z.object({
     upgrade: z.array(HackEntrySchema),
   }),
   privacy_note: z.string(),
-  provider: z.enum(['anthropic', 'gemini', 'demo-vision']),
+  provider: z.enum(['gemini', 'demo-vision']),
   demoMode: z.boolean(),
 });
 export type RoomAuditResponse = z.infer<typeof RoomAuditResponseSchema>;
