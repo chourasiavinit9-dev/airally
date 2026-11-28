@@ -1,4 +1,3 @@
-import React from 'react';
 import { BookOpen, CheckCircle2, Info, X } from 'lucide-react';
 import { ASSUMPTION_ROWS, CIGARETTE_EQUIVALENT_UGM3H } from '../lib/assumptions.ts';
 

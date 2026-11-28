@@ -59,8 +59,8 @@ export class LruCache<V> {
     this.map.set(key, node);
     this.insertFront(node);
     if (this.map.size > this.capacity) {
-      const lru = this.tail.prev!;
-      if (lru !== this.head) this.remove(lru);
+      const lru = this.tail.prev;
+      if (lru && lru !== this.head) this.remove(lru);
     }
   }
 
@@ -84,15 +84,18 @@ export class LruCache<V> {
   }
 
   private insertFront(node: LruNode<V>): void {
+    const first = this.head.next;
     node.prev = this.head;
-    node.next = this.head.next;
-    this.head.next!.prev = node;
+    node.next = first;
+    if (first) first.prev = node;
     this.head.next = node;
   }
 
   private remove(node: LruNode<V>): void {
-    node.prev!.next = node.next;
-    node.next!.prev = node.prev;
+    const prev = node.prev;
+    const next = node.next;
+    if (prev) prev.next = next;
+    if (next) next.prev = prev;
     this.map.delete(node.key);
   }
 
@@ -112,7 +115,8 @@ export function withCoalescing<T>(
   key: string,
   factory: () => Promise<T>,
 ): Promise<T> {
-  if (inflight.has(key)) return inflight.get(key)!;
+  const existing = inflight.get(key);
+  if (existing) return existing;
   const promise = factory().finally(() => inflight.delete(key));
   inflight.set(key, promise);
   return promise;

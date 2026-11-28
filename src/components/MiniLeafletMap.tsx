@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import L from 'leaflet';
 import type { AirQualitySnapshot, HouseholdProfile } from '../../lib/types.ts';
 import { pm25ColorHex } from '../utils/aqiUi.ts';

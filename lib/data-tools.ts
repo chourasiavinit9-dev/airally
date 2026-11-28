@@ -3,6 +3,8 @@ import path from 'node:path';
 import { z } from 'zod';
 import { cacheGet, cacheSet, fetchJsonWithTimeoutRetry } from './cache.ts';
 import { aqiToLevel, pm25ToUsAqi } from './exposure.ts';
+import { makeCacheKey } from './hash.ts';
+import { withCoalescing } from './lruCache.ts';
 import {
   AirQualitySnapshotSchema,
   GeocodeResultSchema,
@@ -84,6 +86,10 @@ const OpenMeteoGeocodeSchema = z.object({
     .optional(),
 });
 
+const inflightStations = new Map<string, Promise<StationReading[]>>();
+const inflightAirForecast = new Map<string, Promise<AirQualitySnapshot>>();
+const inflightGeocode = new Map<string, Promise<{ results: GeocodeResult[]; demoMode: boolean }>>();
+
 export async function searchCities(query: string): Promise<{ results: GeocodeResult[]; demoMode: boolean }> {
   const clean = query.trim();
   if (!clean) {
@@ -91,43 +97,45 @@ export async function searchCities(query: string): Promise<{ results: GeocodeRes
   }
 
   const forceDemo = process.env.DEMO_MODE === 'true';
-  const cacheKey = `geocode:${clean.toLowerCase()}`;
+  const cacheKey = makeCacheKey('geocode', clean.toLowerCase());
   const cached = cacheGet<GeocodeResult[]>(cacheKey);
   if (cached) return { results: cached, demoMode: false };
 
-  if (!forceDemo) {
-    try {
-      const url = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(clean)}&count=6&language=en&format=json`;
-      const raw = await fetchJsonWithTimeoutRetry(url);
-      const parsed = OpenMeteoGeocodeSchema.parse(raw);
-      if (parsed.results && parsed.results.length > 0) {
-        const mapped = parsed.results.map((r) =>
-          GeocodeResultSchema.parse({
-            name: r.name,
-            admin1: r.admin1,
-            country: r.country,
-            lat: r.latitude,
-            lng: r.longitude,
-          })
-        );
-        cacheSet(cacheKey, mapped, 15 * 60 * 1000);
-        return { results: mapped, demoMode: false };
+  return withCoalescing(inflightGeocode, cacheKey, async () => {
+    if (!forceDemo) {
+      try {
+        const url = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(clean)}&count=6&language=en&format=json`;
+        const raw = await fetchJsonWithTimeoutRetry(url);
+        const parsed = OpenMeteoGeocodeSchema.parse(raw);
+        if (parsed.results && parsed.results.length > 0) {
+          const mapped = parsed.results.map((r) =>
+            GeocodeResultSchema.parse({
+              name: r.name,
+              admin1: r.admin1,
+              country: r.country,
+              lat: r.latitude,
+              lng: r.longitude,
+            })
+          );
+          cacheSet(cacheKey, mapped, 15 * 60 * 1000);
+          return { results: mapped, demoMode: false };
+        }
+      } catch {
+        // Fall back to curated city list below
       }
-    } catch {
-      // Fall back to curated city list below
     }
-  }
 
-  const lower = clean.toLowerCase();
-  const localMatches = FALLBACK_CITIES.filter(
-    (c) =>
-      c.name.toLowerCase().includes(lower) ||
-      (c.admin1 && c.admin1.toLowerCase().includes(lower))
-  );
-  return {
-    results: localMatches.length > 0 ? localMatches : FALLBACK_CITIES.slice(0, 5),
-    demoMode: true,
-  };
+    const lower = clean.toLowerCase();
+    const localMatches = FALLBACK_CITIES.filter(
+      (c) =>
+        c.name.toLowerCase().includes(lower) ||
+        (c.admin1 && c.admin1.toLowerCase().includes(lower))
+    );
+    return {
+      results: localMatches.length > 0 ? localMatches : FALLBACK_CITIES.slice(0, 5),
+      demoMode: true,
+    };
+  });
 }
 
 function haversineKm(lat1: number, lng1: number, lat2: number, lng2: number): number {
@@ -365,11 +373,12 @@ export function selectFreshOpenAqLocations<
       const ts = Date.parse(lastUtc);
       return Number.isFinite(ts) && nowMs - ts <= MAX_OPENAQ_STATION_AGE_MS;
     })
-    .sort(
-      (a, b) =>
-        haversineKm(lat, lng, a.coordinates!.latitude, a.coordinates!.longitude) -
-        haversineKm(lat, lng, b.coordinates!.latitude, b.coordinates!.longitude)
-    );
+    .sort((a, b) => {
+      const aCoord = a.coordinates;
+      const bCoord = b.coordinates;
+      if (!aCoord || !bCoord) return 0;
+      return haversineKm(lat, lng, aCoord.latitude, aCoord.longitude) - haversineKm(lat, lng, bCoord.latitude, bCoord.longitude);
+    });
 }
 
 export function selectNewestValidPm25Reading<
@@ -399,59 +408,61 @@ async function fetchNearestOpenAqStations(lat: number, lng: number): Promise<Sta
   const apiKey = process.env.OPENAQ_API_KEY?.trim();
   if (!apiKey) return [];
 
-  const cacheKey = `openaq:${lat.toFixed(3)},${lng.toFixed(3)}`;
+  const cacheKey = makeCacheKey('openaq', { lat: lat.toFixed(3), lng: lng.toFixed(3) });
   const cached = cacheGet<StationReading[]>(cacheKey);
   if (cached) return cached;
 
-  try {
-    // Request up to 25 nearby locations so decommissioned sensors don't crowd out active stations.
-    const locUrl = `https://api.openaq.org/v3/locations?coordinates=${lat.toFixed(4)},${lng.toFixed(4)}&radius=25000&parameters_id=2&limit=25`;
-    const rawLocs = await fetchJsonWithTimeoutRetry(locUrl, {
-      headers: { 'X-API-Key': apiKey },
-    });
-    const parsedLocs = OpenAqLocationsSchema.parse(rawLocs);
-    const activeLocations = selectFreshOpenAqLocations(parsedLocs.results ?? [], lat, lng);
+  return withCoalescing(inflightStations, cacheKey, async () => {
+    try {
+      // Request up to 25 nearby locations so decommissioned sensors don't crowd out active stations.
+      const locUrl = `https://api.openaq.org/v3/locations?coordinates=${lat.toFixed(4)},${lng.toFixed(4)}&radius=25000&parameters_id=2&limit=25`;
+      const rawLocs = await fetchJsonWithTimeoutRetry(locUrl, {
+        headers: { 'X-API-Key': apiKey },
+      });
+      const parsedLocs = OpenAqLocationsSchema.parse(rawLocs);
+      const activeLocations = selectFreshOpenAqLocations(parsedLocs.results ?? [], lat, lng);
 
-    const readings: StationReading[] = [];
-    for (const loc of activeLocations.slice(0, 4)) {
-      if (!loc.coordinates) continue;
-      const pm25SensorIds = new Set(
-        (loc.sensors ?? [])
-          .filter((s) => s.parameter.name.toLowerCase() === 'pm25' || s.parameter.id === 2)
-          .map((s) => s.id)
-      );
-      try {
-        const latestUrl = `https://api.openaq.org/v3/locations/${loc.id}/latest`;
-        const rawLatest = await fetchJsonWithTimeoutRetry(latestUrl, {
-          headers: { 'X-API-Key': apiKey },
-        });
-        const parsedLatest = OpenAqLatestSchema.parse(rawLatest);
-        const match = selectNewestValidPm25Reading(parsedLatest.results ?? [], pm25SensorIds);
-        if (match && typeof match.value === 'number') {
-          const aqi = pm25ToUsAqi(match.value);
-          readings.push({
-            id: loc.id,
-            name: loc.name,
-            lat: loc.coordinates.latitude,
-            lng: loc.coordinates.longitude,
-            distanceKm: haversineKm(lat, lng, loc.coordinates.latitude, loc.coordinates.longitude),
-            pm25: Math.round(match.value * 10) / 10,
-            aqi,
-            level: aqiToLevel(aqi),
-            timestamp: match.datetime?.utc ?? new Date().toISOString(),
+      const readings: StationReading[] = [];
+      for (const loc of activeLocations.slice(0, 4)) {
+        if (!loc.coordinates) continue;
+        const pm25SensorIds = new Set(
+          (loc.sensors ?? [])
+            .filter((s) => s.parameter.name.toLowerCase() === 'pm25' || s.parameter.id === 2)
+            .map((s) => s.id)
+        );
+        try {
+          const latestUrl = `https://api.openaq.org/v3/locations/${loc.id}/latest`;
+          const rawLatest = await fetchJsonWithTimeoutRetry(latestUrl, {
+            headers: { 'X-API-Key': apiKey },
           });
+          const parsedLatest = OpenAqLatestSchema.parse(rawLatest);
+          const match = selectNewestValidPm25Reading(parsedLatest.results ?? [], pm25SensorIds);
+          if (match && typeof match.value === 'number') {
+            const aqi = pm25ToUsAqi(match.value);
+            readings.push({
+              id: loc.id,
+              name: loc.name,
+              lat: loc.coordinates.latitude,
+              lng: loc.coordinates.longitude,
+              distanceKm: haversineKm(lat, lng, loc.coordinates.latitude, loc.coordinates.longitude),
+              pm25: Math.round(match.value * 10) / 10,
+              aqi,
+              level: aqiToLevel(aqi),
+              timestamp: match.datetime?.utc ?? new Date().toISOString(),
+            });
+          }
+        } catch {
+          // Skip single station timeout cleanly
         }
-      } catch {
-        // Skip single station timeout cleanly
       }
-    }
 
-    readings.sort((a, b) => a.distanceKm - b.distanceKm);
-    cacheSet(cacheKey, readings, 15 * 60 * 1000);
-    return readings;
-  } catch {
-    return [];
-  }
+      readings.sort((a, b) => a.distanceKm - b.distanceKm);
+      cacheSet(cacheKey, readings, 15 * 60 * 1000);
+      return readings;
+    } catch {
+      return [];
+    }
+  });
 }
 
 export async function getAirQualityAndForecast(
@@ -465,11 +476,12 @@ export async function getAirQualityAndForecast(
     );
   }
 
-  const cacheKey = `airforecast:${lat.toFixed(3)},${lng.toFixed(3)}`;
+  const cacheKey = makeCacheKey('airforecast', { lat: lat.toFixed(3), lng: lng.toFixed(3) });
   const cached = cacheGet<AirQualitySnapshot>(cacheKey);
   if (cached) return cached;
 
-  try {
+  return withCoalescing(inflightAirForecast, cacheKey, async () => {
+    try {
     // 1. Fetch Open-Meteo Weather Forecast (try boundary_layer_height first; degrade gracefully if rejected)
     const baseWeatherUrl = `https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(4)}&longitude=${lng.toFixed(4)}&forecast_days=1&timezone=auto`;
     const weatherVarsWithBlh =
@@ -558,11 +570,12 @@ export async function getAirQualityAndForecast(
 
     const nearestStation = nearbyStations[0] ?? null;
     // Do not let multi-hour-old OpenAQ CPCB sync lag (e.g. 9h-stale morning peak) override live current readings.
-    const useMeasured = isStationFreshForLiveCurrent(nearestStation);
+    const measuredStation = nearestStation && isStationFreshForLiveCurrent(nearestStation) ? nearestStation : null;
+    const rawCurrentPm25 = aqData.current?.pm2_5;
     const hasCurrentPm25 =
-      typeof aqData.current?.pm2_5 === 'number' && Number.isFinite(aqData.current.pm2_5) && aqData.current.pm2_5 >= 0;
+      typeof rawCurrentPm25 === 'number' && Number.isFinite(rawCurrentPm25) && rawCurrentPm25 >= 0;
     const liveModelledPm25 = hasCurrentPm25
-      ? Math.round(aqData.current!.pm2_5! * 10) / 10
+      ? Math.round(rawCurrentPm25 * 10) / 10
       : current.pm25;
     const liveModelledAqi = hasCurrentPm25
       ? pm25ToUsAqi(liveModelledPm25)
@@ -570,10 +583,10 @@ export async function getAirQualityAndForecast(
         ? Math.round(aqData.current.us_aqi)
         : current.aqi;
 
-    const currentPm25 = useMeasured ? nearestStation!.pm25 : liveModelledPm25;
-    const currentAqi = useMeasured ? nearestStation!.aqi : liveModelledAqi;
-    const timestamp = useMeasured
-      ? nearestStation!.timestamp
+    const currentPm25 = measuredStation ? measuredStation.pm25 : liveModelledPm25;
+    const currentAqi = measuredStation ? measuredStation.aqi : liveModelledAqi;
+    const timestamp = measuredStation
+      ? measuredStation.timestamp
       : aqData.current?.time
         ? new Date(Date.now() - Math.max(0, (new Date().getUTCMinutes() % 60) * 60000)).toISOString()
         : new Date().toISOString();
@@ -582,7 +595,7 @@ export async function getAirQualityAndForecast(
       Math.round(Math.abs(Date.now() - new Date(timestamp).getTime()) / 60000)
     );
     const staleStationHours =
-      !useMeasured && nearestStation
+      !measuredStation && nearestStation
         ? Math.max(1, Math.round((Date.now() - new Date(nearestStation.timestamp).getTime()) / 3600000))
         : null;
 
@@ -592,13 +605,13 @@ export async function getAirQualityAndForecast(
       pm25: currentPm25,
       aqi: currentAqi,
       level: aqiToLevel(currentAqi),
-      source: useMeasured ? 'measured' : 'modelled',
-      sourceLabel: useMeasured
-        ? `Measured by ${nearestStation!.name}, ${nearestStation!.distanceKm} km away`
+      source: measuredStation ? 'measured' : 'modelled',
+      sourceLabel: measuredStation
+        ? `Measured by ${measuredStation.name}, ${measuredStation.distanceKm} km away`
         : nearestStation
           ? `Live model (Open-Meteo CAMS · ${nearestStation.name} last synced ${staleStationHours}h ago)`
           : 'Live model (Open-Meteo CAMS)',
-      station: useMeasured ? nearestStation : null,
+      station: measuredStation,
       nearbyStations,
       timestamp,
       freshnessMinutes: Math.min(freshnessMinutes, 1440),
@@ -620,10 +633,11 @@ export async function getAirQualityAndForecast(
 
     cacheSet(cacheKey, snapshot, 12 * 60 * 1000);
     return snapshot;
-  } catch (err) {
-    const msg = err instanceof Error ? err.message : 'Upstream weather/AQ API unavailable';
-    return buildDemoAirQualitySnapshot(`Fallback activated: ${msg}`);
-  }
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Upstream weather/AQ API unavailable';
+      return buildDemoAirQualitySnapshot(`Fallback activated: ${msg}`);
+    }
+  });
 }
 
 export function getFilteredHacks(profile: HouseholdProfile): HackEntry[] {

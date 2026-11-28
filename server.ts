@@ -17,6 +17,8 @@ import {
   loadHacksLibrary,
   searchCities,
 } from './lib/data-tools.ts';
+import { AirAllyError, SecurityViolationError } from './lib/errors.ts';
+import { guardFreeText } from './lib/inputGuard.ts';
 import { generateSmartDailyPlan } from './lib/plan-engine.ts';
 import { auditRoomPhoto } from './lib/room-auditor.ts';
 import { HouseholdProfileSchema } from './lib/types.ts';
@@ -96,6 +98,12 @@ const handlePhotoUpload: RequestHandler = (req, res, next) => {
 
 const errorHandler: ErrorRequestHandler = (err, _req, res, next) => {
   if (res.headersSent) return next(err);
+  if (err instanceof SecurityViolationError) {
+    return res.status(err.status).json({ error: err.message, rule: err.rule });
+  }
+  if (err instanceof AirAllyError) {
+    return res.status(err.status).json({ error: err.message });
+  }
   const status = typeof err?.status === 'number' && err.status >= 400 && err.status < 500 ? err.status : 500;
   if (status === 500) {
     console.error('[server] Unhandled error:', err);
@@ -140,7 +148,8 @@ export async function createApp({ serveClient = true }: CreateAppOptions = {}) {
     '/api/geocode',
     geocodeLimiter,
     asyncHandler(async (req, res) => {
-      const q = typeof req.query.q === 'string' ? req.query.q.trim().slice(0, 80) : '';
+      const rawQ = typeof req.query.q === 'string' ? req.query.q.trim().slice(0, 80) : '';
+      const q = rawQ ? guardFreeText(rawQ, 80).sanitised : '';
       res.json(await searchCities(q));
     }),
   );

@@ -1,32 +1,15 @@
-interface CacheEntry<T> {
-  value: T;
-  expiresAt: number;
-}
-
-const store = new Map<string, CacheEntry<unknown>>();
+import { LruCache } from './lruCache.ts';
 
 export const DEFAULT_TTL_MS = 12 * 60 * 1000; // 12 minutes
 
+const store = new LruCache<unknown>(500, DEFAULT_TTL_MS);
+
 export function cacheGet<T>(key: string): T | null {
-  const entry = store.get(key);
-  if (!entry) return null;
-  if (Date.now() > entry.expiresAt) {
-    store.delete(key);
-    return null;
-  }
-  return entry.value as T;
+  return store.get(key) as T | null;
 }
 
 export function cacheSet<T>(key: string, value: T, ttlMs = DEFAULT_TTL_MS): void {
-  // Guard against unbounded memory growth
-  if (store.size > 500) {
-    const firstKey = store.keys().next().value;
-    if (firstKey) store.delete(firstKey);
-  }
-  store.set(key, {
-    value,
-    expiresAt: Date.now() + ttlMs,
-  });
+  store.set(key, value, ttlMs);
 }
 
 export function cacheClear(): void {

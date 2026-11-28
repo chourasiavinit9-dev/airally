@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { ChevronDown, Minus, Plus, Search } from 'lucide-react';
 import type { CostTier, HackEntry, HouseholdProfile } from '../../lib/types.ts';
 import type { I18nDict } from '../i18n/index.ts';

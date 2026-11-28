@@ -1,7 +1,11 @@
 import { GoogleGenAI, Type, type FunctionDeclaration } from '@google/genai';
 import { z } from 'zod';
 import { getAirQualityAndForecast, getFilteredHacks } from './data-tools.ts';
+import { LlmGroundingError } from './errors.ts';
 import { calculateExposureReceipt, pm25ToIndiaAqi } from './exposure.ts';
+import { makeCacheKey } from './hash.ts';
+import { guardFreeText } from './inputGuard.ts';
+import { LruCache, withCoalescing } from './lruCache.ts';
 import { AIRALLY_SYSTEM_PROMPT, verifyNumericGrounding } from './prompts/system.ts';
 import {
   DailyPlanResponseSchema,
@@ -727,122 +731,169 @@ async function runOpenRouterPlan(
   return null;
 }
 
+const planCache = new LruCache<{ plan: DailyPlanResponse; airQuality: AirQualitySnapshot }>(100, 10 * 60 * 1000);
+const inflightPlans = new Map<string, Promise<{ plan: DailyPlanResponse; airQuality: AirQualitySnapshot }>>();
+
 export async function generateSmartDailyPlan(
   profile: HouseholdProfile,
   options?: { forceDemo?: boolean; voiceNote?: string }
 ): Promise<{ plan: DailyPlanResponse; airQuality: AirQualitySnapshot }> {
   const forceDemo = Boolean(options?.forceDemo) || process.env.DEMO_MODE === 'true';
 
-  const toolState: {
-    aq: AirQualitySnapshot | null;
-    receipt: ExposureReceipt | null;
-    hacks: HackEntry[] | null;
-    toolsCalled: Set<string>;
-  } = {
-    aq: null,
-    receipt: null,
-    hacks: null,
-    toolsCalled: new Set<string>(),
+  // Zero-trust security guard: block XSS, prompt-injection, or phishing in user-provided free text.
+  const cityGuard = guardFreeText(profile.city, 100);
+  const sanitizedMembers = profile.members.map((m) => ({
+    ...m,
+    label: guardFreeText(m.label, 40).sanitised || m.label,
+  }));
+  const voiceGuard = options?.voiceNote ? guardFreeText(options.voiceNote, 300) : null;
+  const safeVoiceNote = voiceGuard && voiceGuard.safe ? voiceGuard.sanitised : undefined;
+  const safeProfile: HouseholdProfile = {
+    ...profile,
+    city: cityGuard.sanitised || profile.city,
+    members: sanitizedMembers,
   };
 
-  const executeTool = createToolExecutor(profile, forceDemo, toolState);
+  const cacheKey = makeCacheKey('plan', {
+    lat: safeProfile.lat.toFixed(3),
+    lng: safeProfile.lng.toFixed(3),
+    homeType: safeProfile.homeType,
+    windows: safeProfile.windows,
+    cookingFuel: safeProfile.cookingFuel,
+    commuteMode: safeProfile.commuteMode,
+    schoolRunHour: safeProfile.schoolRunHour,
+    outdoorWork: safeProfile.outdoorWork,
+    budgetTier: safeProfile.budgetTier,
+    language: safeProfile.language,
+    hasPurifier: safeProfile.hasPurifier,
+    usesIncenseOrCoil: safeProfile.usesIncenseOrCoil,
+    members: safeProfile.members.map((m) => `${m.ageGroup}:${m.conditions.join(',')}`),
+    forceDemo,
+    voiceNote: safeVoiceNote ?? '',
+  });
 
-  const userPrompt = `Create today's Smart Daily Plan for this household.
+  const cachedPlan = planCache.get(cacheKey);
+  if (cachedPlan) return cachedPlan;
+
+  return withCoalescing(inflightPlans, cacheKey, async () => {
+    const toolState: {
+      aq: AirQualitySnapshot | null;
+      receipt: ExposureReceipt | null;
+      hacks: HackEntry[] | null;
+      toolsCalled: Set<string>;
+    } = {
+      aq: null,
+      receipt: null,
+      hacks: null,
+      toolsCalled: new Set<string>(),
+    };
+
+    const executeTool = createToolExecutor(safeProfile, forceDemo, toolState);
+
+    const userPrompt = `Create today's Smart Daily Plan for this household.
 You MUST call get_air_quality, get_forecast, calc_exposure, and get_hacks BEFORE responding.
-Household profile: ${JSON.stringify(profile)}
-${options?.voiceNote ? `User spoken question/context: "${options.voiceNote.slice(0, 300)}"` : ''}
-Reply language code: "${profile.language}" (en=English, hi=Hindi, bn=Bengali).
+Household profile: ${JSON.stringify(safeProfile)}
+${safeVoiceNote ? `User spoken question/context: "${safeVoiceNote}"` : ''}
+Reply language code: "${safeProfile.language}" (en=English, hi=Hindi, bn=Bengali).
 ${PLAN_JSON_INSTRUCTION}`;
 
-  let llmPayload: z.infer<typeof LlmPlanPayloadSchema> | null = null;
-  let provider: 'gemini' | 'openrouter' | 'rule-based' = 'rule-based';
+    let llmPayload: z.infer<typeof LlmPlanPayloadSchema> | null = null;
+    let provider: 'gemini' | 'openrouter' | 'rule-based' = 'rule-based';
 
-  // Try Gemini first, then OpenRouter fallback; deterministic rule-based engine runs if both absent or fail
-  if (!forceDemo || process.env.GEMINI_API_KEY || process.env.OPENROUTER_API_KEY) {
-    if (process.env.GEMINI_API_KEY?.trim() && process.env.GEMINI_MODEL?.trim()) {
-      try {
-        llmPayload = await runGeminiPlan(userPrompt, executeTool, toolState);
-        if (llmPayload) provider = 'gemini';
-      } catch {
-        llmPayload = null;
+    // Try Gemini first, then OpenRouter fallback; deterministic rule-based engine runs if both absent or fail
+    if (!forceDemo || process.env.GEMINI_API_KEY || process.env.OPENROUTER_API_KEY) {
+      if (process.env.GEMINI_API_KEY?.trim() && process.env.GEMINI_MODEL?.trim()) {
+        try {
+          llmPayload = await runGeminiPlan(userPrompt, executeTool, toolState);
+          if (llmPayload) provider = 'gemini';
+        } catch {
+          llmPayload = null;
+        }
+      }
+
+      if (!llmPayload && process.env.OPENROUTER_API_KEY?.trim() && process.env.OPENROUTER_MODEL?.trim()) {
+        try {
+          llmPayload = await runOpenRouterPlan(userPrompt, executeTool, toolState);
+          if (llmPayload) provider = 'openrouter';
+        } catch {
+          llmPayload = null;
+        }
       }
     }
 
-    if (!llmPayload && process.env.OPENROUTER_API_KEY?.trim() && process.env.OPENROUTER_MODEL?.trim()) {
-      try {
-        llmPayload = await runOpenRouterPlan(userPrompt, executeTool, toolState);
-        if (llmPayload) provider = 'openrouter';
-      } catch {
-        llmPayload = null;
+    // Ensure deterministic tools ran even if LLM failed or was skipped
+    if (!toolState.aq) await executeTool('get_air_quality');
+    if (!toolState.toolsCalled.has('get_forecast')) await executeTool('get_forecast');
+    if (!toolState.receipt) await executeTool('calc_exposure');
+    if (!toolState.hacks) await executeTool('get_hacks');
+
+    const aq = toolState.aq;
+    const receipt = toolState.receipt;
+    const hacks = toolState.hacks;
+    if (!aq || !receipt || !hacks) {
+      throw new LlmGroundingError('Required deterministic exposure tools failed to populate plan state.');
+    }
+    const toolsCalledArr = Array.from(toolState.toolsCalled);
+
+    if (llmPayload) {
+      // Verify zero hallucinated AQI / PM2.5 numbers in LLM output
+      const proseBlob = [
+        llmPayload.status.one_line,
+        llmPayload.status.right_now,
+        llmPayload.why_it_matters,
+        llmPayload.receipt_summary,
+        llmPayload.tomorrow_tip,
+        ...llmPayload.actions.map((a) => `${a.title} ${a.why}`),
+      ].join(' ');
+
+      const allowedNums = collectAllowedNumbers(aq, receipt);
+      const grounding = verifyNumericGrounding(proseBlob, allowedNums);
+
+      if (grounding.verified) {
+        // Ensure hackIds reference real hacks or mark as general guidance, and sort free first
+        const validHackIds = new Set(hacks.map((h) => h.id));
+        const costOrder = { free: 0, low: 1, medium: 2 } as const;
+        const sanitizedActions = llmPayload.actions
+          .slice(0, 5)
+          .map((a, idx) => {
+            const matched = a.hackId && validHackIds.has(a.hackId);
+            return {
+              ...a,
+              id: a.id || `act-${idx + 1}`,
+              hackId: matched ? a.hackId : null,
+              isGeneralGuidance: !matched,
+            };
+          })
+          .sort((a, b) => costOrder[a.cost_tier] - costOrder[b.cost_tier]);
+
+        const plan = DailyPlanResponseSchema.parse({
+          status: llmPayload.status,
+          actions: sanitizedActions,
+          why_it_matters: llmPayload.why_it_matters,
+          receipt: { ...receipt, explanation: llmPayload.receipt_summary },
+          receipt_summary: llmPayload.receipt_summary,
+          tomorrow_tip: llmPayload.tomorrow_tip,
+          disclaimers: llmPayload.disclaimers.length > 0 ? llmPayload.disclaimers : getDisclaimers(safeProfile.language),
+          meta: {
+            provider,
+            toolsCalled: toolsCalledArr,
+            demoMode: aq.demoMode,
+            groundingVerified: true,
+            generatedAt: new Date().toISOString(),
+            language: safeProfile.language,
+          },
+        });
+
+        const result = { plan, airQuality: aq };
+        planCache.set(cacheKey, result);
+        return result;
       }
     }
-  }
 
-  // Ensure deterministic tools ran even if LLM failed or was skipped
-  if (!toolState.aq) await executeTool('get_air_quality');
-  if (!toolState.toolsCalled.has('get_forecast')) await executeTool('get_forecast');
-  if (!toolState.receipt) await executeTool('calc_exposure');
-  if (!toolState.hacks) await executeTool('get_hacks');
-
-  const aq = toolState.aq!;
-  const receipt = toolState.receipt!;
-  const hacks = toolState.hacks!;
-  const toolsCalledArr = Array.from(toolState.toolsCalled);
-
-  if (llmPayload) {
-    // Verify zero hallucinated AQI / PM2.5 numbers in LLM output
-    const proseBlob = [
-      llmPayload.status.one_line,
-      llmPayload.status.right_now,
-      llmPayload.why_it_matters,
-      llmPayload.receipt_summary,
-      llmPayload.tomorrow_tip,
-      ...llmPayload.actions.map((a) => `${a.title} ${a.why}`),
-    ].join(' ');
-
-    const allowedNums = collectAllowedNumbers(aq, receipt);
-    const grounding = verifyNumericGrounding(proseBlob, allowedNums);
-
-    if (grounding.verified) {
-      // Ensure hackIds reference real hacks or mark as general guidance, and sort free first
-      const validHackIds = new Set(hacks.map((h) => h.id));
-      const costOrder = { free: 0, low: 1, medium: 2 } as const;
-      const sanitizedActions = llmPayload.actions
-        .slice(0, 5)
-        .map((a, idx) => {
-          const matched = a.hackId && validHackIds.has(a.hackId);
-          return {
-            ...a,
-            id: a.id || `act-${idx + 1}`,
-            hackId: matched ? a.hackId : null,
-            isGeneralGuidance: !matched,
-          };
-        })
-        .sort((a, b) => costOrder[a.cost_tier] - costOrder[b.cost_tier]);
-
-      const plan = DailyPlanResponseSchema.parse({
-        status: llmPayload.status,
-        actions: sanitizedActions,
-        why_it_matters: llmPayload.why_it_matters,
-        receipt: { ...receipt, explanation: llmPayload.receipt_summary },
-        receipt_summary: llmPayload.receipt_summary,
-        tomorrow_tip: llmPayload.tomorrow_tip,
-        disclaimers: llmPayload.disclaimers.length > 0 ? llmPayload.disclaimers : getDisclaimers(profile.language),
-        meta: {
-          provider,
-          toolsCalled: toolsCalledArr,
-          demoMode: aq.demoMode,
-          groundingVerified: true,
-          generatedAt: new Date().toISOString(),
-          language: profile.language,
-        },
-      });
-
-      return { plan, airQuality: aq };
-    }
-  }
-
-  // Fallback to deterministic rule-based plan generator
-  const fallbackPlan = buildRuleBasedPlan(profile, aq, receipt, hacks, toolsCalledArr);
-  return { plan: fallbackPlan, airQuality: aq };
+    // Fallback to deterministic rule-based plan generator
+    const fallbackPlan = buildRuleBasedPlan(safeProfile, aq, receipt, hacks, toolsCalledArr);
+    const result = { plan: fallbackPlan, airQuality: aq };
+    planCache.set(cacheKey, result);
+    return result;
+  });
 }

@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
 import {
   AlertTriangle,
@@ -37,6 +37,15 @@ function pm25SeverityCode(pm25: number): string {
   if (pm25 <= 55) return 'MOD';
   if (pm25 <= 150) return 'HIGH';
   return 'SEV';
+}
+
+function escapeHtml(text: string): string {
+  return text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
 }
 
 export function LiveMapView({
@@ -78,10 +87,13 @@ export function LiveMapView({
       }
     });
 
+    const safeCityTitle = escapeHtml(profile.city.split(',')[0] ?? '');
+    const safeCityFull = escapeHtml(profile.city);
+
     const homeIcon = L.divIcon({
       className: 'airally-home-pin',
       html: `<div style="display:flex;flex-direction:column;align-items:center;transform:translate(-50%,-100%);">
-        <div style="background:#0369A1;color:#FFFFFF;font-weight:700;font-size:11px;padding:4px 9px;border-radius:8px;white-space:nowrap;box-shadow:0 6px 16px rgba(3,105,161,0.38);border:1.5px solid #FFFFFF;">★ HOME · ${profile.city.split(',')[0]}</div>
+        <div style="background:#0369A1;color:#FFFFFF;font-weight:700;font-size:11px;padding:4px 9px;border-radius:8px;white-space:nowrap;box-shadow:0 6px 16px rgba(3,105,161,0.38);border:1.5px solid #FFFFFF;">★ HOME · ${safeCityTitle}</div>
         <div style="width:2px;height:16px;background:#0369A1;"></div>
         <div style="width:12px;height:12px;border-radius:9999px;background:#0369A1;border:2px solid #FFFFFF;"></div>
       </div>`,
@@ -94,7 +106,7 @@ export function LiveMapView({
       .bindPopup(
         `<div style="font-family:inherit;min-width:170px;">
           <div style="font-weight:700;font-size:13px;">Your Home</div>
-          <div style="font-size:12px;margin-top:2px;">${profile.city}</div>
+          <div style="font-size:12px;margin-top:2px;">${safeCityFull}</div>
           <div style="font-size:11px;margin-top:6px;font-family:monospace;">${profile.lat.toFixed(4)}, ${profile.lng.toFixed(4)}</div>
         </div>`
       );
@@ -104,6 +116,8 @@ export function LiveMapView({
         const hex = pm25ColorHex(st.pm25);
         const code = pm25SeverityCode(st.pm25);
         const stDisplay = resolveAqiDisplay(st.pm25, st.aqi, aqiStandard);
+        const safeStationName = escapeHtml(st.name);
+        const safeScaleLabel = escapeHtml(stDisplay.label);
         const stIcon = L.divIcon({
           className: 'airally-station-pin',
           html: `<div style="display:flex;flex-direction:column;align-items:center;transform:translate(-50%,-100%);">
@@ -121,8 +135,8 @@ export function LiveMapView({
           .addTo(map)
           .bindPopup(
             `<div style="font-family:inherit;min-width:190px;">
-              <div style="font-weight:700;font-size:13px;">${st.name}</div>
-              <div style="font-size:12px;margin-top:4px;">PM2.5: <strong>${st.pm25} µg/m³ (${code})</strong> · ${stDisplay.label} <strong>${stDisplay.value}</strong></div>
+              <div style="font-weight:700;font-size:13px;">${safeStationName}</div>
+              <div style="font-size:12px;margin-top:4px;">PM2.5: <strong>${st.pm25} µg/m³ (${code})</strong> · ${safeScaleLabel} <strong>${stDisplay.value}</strong></div>
               <div style="font-size:11px;margin-top:4px;">${st.distanceKm} km from home · OpenAQ</div>
             </div>`
           );
