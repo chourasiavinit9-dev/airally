@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import L from 'leaflet';
 import {
   AlertTriangle,
@@ -52,17 +52,27 @@ export function LiveMapView({
   const mapInstanceRef = useRef<L.Map | null>(null);
   const [selectedHour, setSelectedHour] = useState<ForecastHour | null>(null);
 
+  // Keep track of whether a map init was attempted so we don't lose the
+  // instance when the parent flips loading off mid-render.
+  const mapInitialisedRef = useRef(false);
+
   useEffect(() => {
-    // Destroy map cleanly when switching into Data-Saver or loading skeleton so it re-mounts cleanly later.
-    if (dataSaver || loading || !airQuality || !mapContainerRef.current) {
+    // Only destroy map when switching into Data-Saver mode (intentional hide).
+    // Do NOT destroy on loading=true — if airQuality is already present, keep it.
+    if (dataSaver) {
       if (mapInstanceRef.current) {
         mapInstanceRef.current.remove();
         mapInstanceRef.current = null;
+        mapInitialisedRef.current = false;
       }
       return;
     }
 
+    // No data or no DOM node yet — wait.
+    if (!airQuality || !mapContainerRef.current) return;
+
     if (!mapInstanceRef.current) {
+      mapInitialisedRef.current = true;
       const map = L.map(mapContainerRef.current, {
         center: [profile.lat, profile.lng],
         zoom: 12,
@@ -191,7 +201,12 @@ export function LiveMapView({
       clearTimeout(t2);
       ro?.disconnect();
     };
-  }, [profile.lat, profile.lng, profile.city, airQuality, aqiStandard, loading, dataSaver]);
+  }, [profile.lat, profile.lng, profile.city, airQuality, aqiStandard, dataSaver]);
+
+  // Fire invalidateSize after every render when a map exists (catches tab-switch and resize).
+  useLayoutEffect(() => {
+    if (mapInstanceRef.current) mapInstanceRef.current.invalidateSize();
+  });
 
   useEffect(() => {
     return () => {
@@ -353,7 +368,7 @@ export function LiveMapView({
           </div>
         </div>
 
-        <div className="md:col-span-8 retro-card overflow-hidden relative min-h-[340px]">
+        <div className="md:col-span-8 retro-card overflow-hidden relative" style={{ minHeight: '360px' }}>
           {dataSaver ? (
             <div className="p-5 space-y-3" data-testid="live-map-data-saver">
               <div className="retro-sticky-note p-4 space-y-1.5">
@@ -392,7 +407,8 @@ export function LiveMapView({
               <div
                 ref={mapContainerRef}
                 data-testid="live-map-canvas"
-                className="airally-map w-full h-[360px] md:h-full md:min-h-[380px] z-0"
+                className="airally-map w-full z-0"
+                style={{ height: '360px', minHeight: '360px' }}
               />
 
               <div className="absolute top-3 right-3 z-[400] bg-[var(--retro-card)] border-[1.5px] border-[var(--retro-border)] shadow-[0_3px_0_var(--retro-shadow)] rounded-2xl px-3 py-2 flex items-center gap-2.5">
