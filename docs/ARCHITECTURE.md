@@ -20,10 +20,10 @@
    - Promise coalescing (`withCoalescing`) preventing thundering-herd upstream/AI calls on concurrent identical requests.
    - **Freshness & Accuracy Policy:** Active OpenAQ v3 sensors (`<= 24h`) are discovered for map stations, while a `<= 3h` recency gate prevents lagging CPCB/OpenAQ sync feeds from overriding real-time Open-Meteo `current.pm2_5` measurements. Local timezone hour selection uses Open-Meteo `utc_offset_seconds` so server UTC clocks never skew IST hour selection.
 
-4. **AI Planning & Grounding Guard (`lib/plan-engine.ts`, `lib/room-auditor.ts`, `lib/prompts/system.ts`)**
+4. **AI Planning, Vision & Assistant Guard (`lib/llm/provider.ts`, `lib/plan-engine.ts`, `lib/room-auditor.ts`, `lib/assistant.ts`, `lib/prompts/system.ts`)**
    - **Math in code, prose in LLM:** All µg/m³-hour doses, WHO 2021 multiples, India CPCB NAQI / US EPA AQI conversions, and risk scores are deterministic TypeScript.
-   - Mandatory tool-use verification (`get_air_quality`, `get_forecast`, `calc_exposure`, `get_hacks`) + regex numeric grounding guard (`verifyNumericGrounding`) before any LLM plan reaches the user.
-   - Automatic cascading fallback: **Gemini (`gemini-3.5-flash`) → OpenRouter (`openrouter/free`) → deterministic `buildRuleBasedPlan`**.
+   - Mandatory tool-use verification (`get_air_quality`, `get_forecast`, `calc_exposure`, `get_hacks`) + localized numeric grounding guard (`verifyNumericGrounding` supporting English, Hindi, and Bengali digits) before any LLM plan or assistant answer reaches the user.
+   - Unified server provider selector (`LLM_PROVIDER = "anthropic" | "gemini" | "none"`, preferring Anthropic when both keys exist, model names strictly from `ANTHROPIC_MODEL` / `GEMINI_MODEL`), `15 s` timeout + `1` retry, falling back cleanly to deterministic engines (`buildRuleBasedPlan`, `demo-vision`, TF-IDF retrieval).
 
 ## AQI Standards Supported
 
