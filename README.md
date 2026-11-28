@@ -8,7 +8,7 @@
 
 | Resource | URL |
 | :--- | :--- |
-| **GitHub Repository** | *https://github.com/your-org/airally* (set to public before submission) |
+| **GitHub Repository** | *https://github.com/chourasiavinit9-dev/airally* (set to public before submission) |
 | **Live Deployment** | *https://airally.web.app* (Firebase App Hosting / Cloud Run) |
 | **Demo Video** | *https://youtu.be/your-demo-link* |
 
