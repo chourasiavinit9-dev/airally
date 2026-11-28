@@ -290,7 +290,7 @@ export function DailyPlanView({
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `airally-daily-plan-${profile.pincode}.csv`;
+    a.download = `airally-daily-plan-${profile.pincode || 'local'}.csv`;
     a.click();
     URL.revokeObjectURL(url);
   };

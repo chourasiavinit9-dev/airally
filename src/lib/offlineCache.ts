@@ -22,10 +22,15 @@ export interface OfflineCacheBundle {
   hacks: HackEntry[];
   guidance: OfflineGuidance | null;
   savedAtIso: string;
+  locationKey?: string;
 }
 
 export const OFFLINE_CACHE_KEY = 'airally_offline_cache_v1';
 export const DATA_SAVER_KEY = 'airally_data_saver_v1';
+
+export function buildCacheLocationKey(lat: number, lng: number, forceDemo: boolean): string {
+  return `${lat.toFixed(2)},${lng.toFixed(2)}:${forceDemo ? 'demo' : 'live'}`;
+}
 
 export function writeOfflineCache(partial: Partial<OfflineCacheBundle>): OfflineCacheBundle | null {
   if (typeof window === 'undefined') return null;
@@ -37,6 +42,7 @@ export function writeOfflineCache(partial: Partial<OfflineCacheBundle>): Offline
       hacks: partial.hacks !== undefined ? partial.hacks : existing?.hacks ?? [],
       guidance: partial.guidance !== undefined ? partial.guidance : existing?.guidance ?? null,
       savedAtIso: partial.savedAtIso ?? new Date().toISOString(),
+      locationKey: partial.locationKey !== undefined ? partial.locationKey : existing?.locationKey,
     };
     localStorage.setItem(OFFLINE_CACHE_KEY, JSON.stringify(next));
     return next;
@@ -58,6 +64,7 @@ export function readOfflineCache(): OfflineCacheBundle | null {
       hacks: Array.isArray(parsed.hacks) ? parsed.hacks : [],
       guidance: parsed.guidance ?? null,
       savedAtIso: parsed.savedAtIso,
+      locationKey: typeof parsed.locationKey === 'string' ? parsed.locationKey : undefined,
     };
   } catch {
     return null;

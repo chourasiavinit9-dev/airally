@@ -54,13 +54,16 @@ export function OnboardingModal({
 }: OnboardingModalProps) {
   const [profile, setProfile] = useState<HouseholdProfile>(initialProfile ?? DEFAULT_PROFILE);
   const [cityQuery, setCityQuery] = useState(initialProfile?.city ?? '');
+  const [locationConfirmed, setLocationConfirmed] = useState<boolean>(Boolean(initialProfile));
   const [searchResults, setSearchResults] = useState<GeocodeResult[]>([]);
   const [searching, setSearching] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
   const [geoStatus, setGeoStatus] = useState<string | null>(null);
   const [loadingDemo, setLoadingDemo] = useState(false);
 
   const handleCitySearch = async (query: string) => {
     setCityQuery(query);
+    setGeoStatus(null);
     if (query.trim().length < 2) {
       setSearchResults([]);
       return;
@@ -89,19 +92,27 @@ export function OnboardingModal({
       (pos) => {
         const lat = Math.round(pos.coords.latitude * 10000) / 10000;
         const lng = Math.round(pos.coords.longitude * 10000) / 10000;
+        const gpsLabel = `My Location (${lat.toFixed(2)}, ${lng.toFixed(2)})`;
         setProfile((p) => ({
           ...p,
-          city: `My Location (${lat.toFixed(2)}, ${lng.toFixed(2)})`,
+          city: gpsLabel,
+          pincode: p.pincode === '713301' ? '' : p.pincode,
           lat,
           lng,
         }));
-        setCityQuery(`My Location (${lat.toFixed(2)}, ${lng.toFixed(2)})`);
+        setCityQuery(gpsLabel);
+        setLocationConfirmed(true);
+        setSearchResults([]);
         setGeoStatus('Location updated from GPS.');
       },
-      () => {
-        setGeoStatus('Location permission denied. Type your city below or load the demo family.');
+      (err) => {
+        if (err.code === err.PERMISSION_DENIED) {
+          setGeoStatus('Location permission denied. Search and pick your city below or load the demo family.');
+        } else {
+          setGeoStatus('Could not detect GPS fix. Search and pick your city below.');
+        }
       },
-      { timeout: 6000 }
+      { enableHighAccuracy: false, timeout: 8000, maximumAge: 300_000 }
     );
   };
 
@@ -213,8 +224,49 @@ export function OnboardingModal({
 
         <form
           className="mt-6 space-y-6"
-          onSubmit={(e) => {
+          onSubmit={async (e) => {
             e.preventDefault();
+            const trimmedQuery = cityQuery.trim();
+            const queryChanged = trimmedQuery.length >= 2 && trimmedQuery !== profile.city;
+
+            if (queryChanged) {
+              setSubmitting(true);
+              try {
+                let candidate = searchResults[0];
+                if (!candidate) {
+                  const resp = await fetch(`/api/geocode?q=${encodeURIComponent(trimmedQuery)}`);
+                  if (resp.ok) {
+                    const data = (await resp.json()) as { results: GeocodeResult[] };
+                    candidate = data.results?.[0];
+                  }
+                }
+                if (candidate) {
+                  const label = [candidate.name, candidate.admin1].filter(Boolean).join(', ');
+                  const nextProfile: HouseholdProfile = {
+                    ...profile,
+                    city: label,
+                    pincode:
+                      profile.pincode === '713301' && !label.toLowerCase().includes('asansol')
+                        ? ''
+                        : profile.pincode,
+                    lat: candidate.lat,
+                    lng: candidate.lng,
+                  };
+                  onSave(nextProfile, false);
+                  return;
+                }
+                setGeoStatus(`Could not find "${trimmedQuery}". Pick a suggested city or click Use GPS.`);
+                return;
+              } finally {
+                setSubmitting(false);
+              }
+            }
+
+            if (!locationConfirmed) {
+              setGeoStatus('Please search & select your city or tap "Use GPS" for local AQI (or load the Demo Family above).');
+              return;
+            }
+
             onSave(profile, false);
           }}
         >
@@ -250,8 +302,19 @@ export function OnboardingModal({
                           type="button"
                           onClick={() => {
                             const label = [c.name, c.admin1].filter(Boolean).join(', ');
-                            setProfile((p) => ({ ...p, city: label, lat: c.lat, lng: c.lng }));
+                            setProfile((p) => ({
+                              ...p,
+                              city: label,
+                              pincode:
+                                p.pincode === '713301' && !label.toLowerCase().includes('asansol')
+                                  ? ''
+                                  : p.pincode,
+                              lat: c.lat,
+                              lng: c.lng,
+                            }));
                             setCityQuery(label);
+                            setLocationConfirmed(true);
+                            setGeoStatus(null);
                             setSearchResults([]);
                           }}
                           className="w-full min-h-[44px] px-3 py-2 text-left text-sm hover:bg-[var(--bg-surface-alt)] flex items-center justify-between gap-2 cursor-pointer"
@@ -570,6 +633,12 @@ export function OnboardingModal({
             </div>
           </section>
 
+          {geoStatus && (geoStatus.startsWith('Please') || geoStatus.startsWith('Could not') || geoStatus.startsWith('Location permission')) && (
+            <p role="alert" className="text-xs font-medium text-amber-600 dark:text-amber-400">
+              {geoStatus}
+            </p>
+          )}
+
           <div className="pt-2 flex flex-col sm:flex-row gap-3 justify-end">
             {isModal && onClose && (
               <button
@@ -582,9 +651,10 @@ export function OnboardingModal({
             )}
             <button
               type="submit"
-              className="min-h-[48px] px-6 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-bold text-sm transition-colors cursor-pointer"
+              disabled={submitting}
+              className="min-h-[48px] px-6 rounded-xl bg-sky-600 hover:bg-sky-500 disabled:opacity-60 text-white font-bold text-sm transition-colors cursor-pointer"
             >
-              {dict.onboarding.savePlan}
+              {submitting ? 'Locating city…' : dict.onboarding.savePlan}
             </button>
           </div>
         </form>

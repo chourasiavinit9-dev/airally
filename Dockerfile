@@ -36,10 +36,11 @@ ENV PORT=3000
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev --legacy-peer-deps && npm cache clean --force
 
-# Server source (Express entry point)
+# Server source (Express entry point + shared math/assumptions modules imported by lib/)
 COPY server.ts ./
 COPY server/ ./server/
 COPY lib/ ./lib/
+COPY src/lib/ ./src/lib/
 COPY data/ ./data/
 
 # Pre-built React frontend

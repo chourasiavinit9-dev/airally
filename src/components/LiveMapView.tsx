@@ -177,7 +177,7 @@ export function LiveMapView({
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `airally-24h-forecast-${profile.pincode}.csv`;
+    a.download = `airally-24h-forecast-${profile.pincode || 'local'}.csv`;
     a.click();
     URL.revokeObjectURL(url);
   };

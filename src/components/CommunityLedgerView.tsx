@@ -253,7 +253,7 @@ export function CommunityLedgerView({
   const handleDownloadCard = () => {
     if (!canvasRef.current) return;
     const link = document.createElement('a');
-    link.download = `airally-clean-air-day-${profile.pincode}.png`;
+    link.download = `airally-clean-air-day-${profile.pincode || 'local'}.png`;
     link.href = canvasRef.current.toDataURL('image/png');
     link.click();
   };

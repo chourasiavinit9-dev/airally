@@ -22,6 +22,7 @@ import {
 } from '../src/lib/noCostMode.ts';
 import { buildSchoolDailyBrief } from '../src/lib/schoolMode.ts';
 import {
+  buildCacheLocationKey,
   formatOfflineBannerText,
   OFFLINE_CACHE_KEY,
   readOfflineCache,
@@ -351,6 +352,12 @@ describe('Feature 11: Offline Mode cache read/write & OfflineBanner', () => {
     const restored = readOfflineCache();
     expect(restored?.airQuality?.pm25).toBe(260);
     expect(restored?.savedAtIso).toBe(savedAtIso);
+    expect(buildCacheLocationKey(23.2361, 87.0703, false)).not.toBe(
+      buildCacheLocationKey(28.6139, 77.209, false)
+    );
+    expect(buildCacheLocationKey(23.2361, 87.0703, true)).not.toBe(
+      buildCacheLocationKey(23.2361, 87.0703, false)
+    );
 
     const expectedText = formatOfflineBannerText(savedAtIso);
     expect(expectedText).toMatch(/^Offline: showing data from /);

@@ -49,6 +49,7 @@ import {
   type HabitLog,
 } from './lib/habits.ts';
 import {
+  buildCacheLocationKey,
   DATA_SAVER_KEY,
   readOfflineCache,
   useOnlineStatus,
@@ -96,15 +97,19 @@ export default function App() {
 
   const isOnline = useOnlineStatus();
   const initialCache = readOfflineCache();
+  const initialCacheMatchesProfile = Boolean(
+    profile &&
+      initialCache?.locationKey === buildCacheLocationKey(profile.lat, profile.lng, false)
+  );
   const [cachedSavedAtIso, setCachedSavedAtIso] = useState<string | null>(
-    () => initialCache?.savedAtIso ?? null
+    () => (initialCacheMatchesProfile ? initialCache?.savedAtIso ?? null : null)
   );
 
   const [airQuality, setAirQuality] = useState<AirQualitySnapshot | null>(
-    () => initialCache?.airQuality ?? null
+    () => (initialCacheMatchesProfile ? initialCache?.airQuality ?? null : null)
   );
   const [plan, setPlan] = useState<DailyPlanResponse | null>(
-    () => initialCache?.plan ?? null
+    () => (initialCacheMatchesProfile ? initialCache?.plan ?? null : null)
   );
   const [hacks, setHacks] = useState<HackEntry[]>(() => initialCache?.hacks ?? []);
   const [community, setCommunity] = useState<CommunityDemoData | null>(null);
@@ -198,6 +203,8 @@ export default function App() {
 
   const fetchPlanAndAir = useCallback(
     async (targetProfile: HouseholdProfile, demoFlag: boolean, voiceNote?: string) => {
+      const targetLocationKey = buildCacheLocationKey(targetProfile.lat, targetProfile.lng, demoFlag);
+
       if (typeof navigator !== 'undefined' && !navigator.onLine) {
         const cached = readOfflineCache();
         if (cached?.airQuality && cached?.plan) {
@@ -229,11 +236,15 @@ export default function App() {
         const nextAir = data.airQuality as AirQualitySnapshot;
         setPlan(nextPlan);
         setAirQuality(nextAir);
-        const saved = writeOfflineCache({ airQuality: nextAir, plan: nextPlan });
+        const saved = writeOfflineCache({
+          airQuality: nextAir,
+          plan: nextPlan,
+          locationKey: targetLocationKey,
+        });
         if (saved) setCachedSavedAtIso(saved.savedAtIso);
       } catch (err) {
         const cached = readOfflineCache();
-        if (cached?.airQuality && cached?.plan) {
+        if (cached?.airQuality && cached?.plan && cached.locationKey === targetLocationKey) {
           setAirQuality(cached.airQuality);
           setPlan(cached.plan);
           setCachedSavedAtIso(cached.savedAtIso);
@@ -257,7 +268,7 @@ export default function App() {
     setProfile(next);
     localStorage.setItem(STORAGE_PROFILE_KEY, JSON.stringify(next));
     setProfileModalOpen(false);
-    if (enableDemo) setForceDemo(true);
+    setForceDemo(enableDemo);
   };
 
   const handleLanguageChange = (lang: Language) => {
@@ -397,7 +408,11 @@ export default function App() {
       <div className="border-b border-[var(--border-hairline)] bg-[var(--bg-panel)] print:hidden">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
           <div className="flex flex-wrap items-center gap-2 text-[var(--text-secondary)]">
-            <span className="font-bold text-[var(--text-primary)]">{profile.city}</span>
+            <span className="font-bold text-[var(--text-primary)]">
+              {isDemoActive && airQuality?.demoMode && !profile.city.toLowerCase().includes('asansol')
+                ? `Asansol Demo (${profile.city} paused)`
+                : profile.city}
+            </span>
             <span
               className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md border font-mono-tabular font-bold text-[11px] ${
                 isDemoActive

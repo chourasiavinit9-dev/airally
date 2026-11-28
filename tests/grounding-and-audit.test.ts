@@ -6,7 +6,13 @@ import {
   filterAllowedRoomFeatures,
   mapFeaturesToFixes,
 } from '../lib/room-auditor.ts';
-import { buildDemoAirQualitySnapshot, getFilteredHacks, loadDemoSmogSeed } from '../lib/data-tools.ts';
+import {
+  buildDemoAirQualitySnapshot,
+  getFilteredHacks,
+  loadDemoSmogSeed,
+  selectFreshOpenAqLocations,
+  selectNewestValidPm25Reading,
+} from '../lib/data-tools.ts';
 import { buildRuleBasedPlan } from '../lib/plan-engine.ts';
 import { calculateExposureReceipt } from '../lib/exposure.ts';
 
@@ -129,5 +135,60 @@ describe('Dual Ledger community emissions and neighbour scaling', () => {
       Math.round(ledger10.communityScaled30DaysGrams.mid * 10)
     );
     expect(ledger10.personal.cleanAirScore).toBeGreaterThan(0);
+  });
+});
+
+describe('OpenAQ station freshness & proximity filtering', () => {
+  it('excludes decommissioned stations (>24h old) and sorts active stations nearest-first', () => {
+    const nowMs = Date.parse('2026-11-28T11:00:00Z');
+    const selected = selectFreshOpenAqLocations(
+      [
+        {
+          id: 13,
+          name: 'Decommissioned 2018 Station',
+          coordinates: { latitude: 28.75, longitude: 77.11 },
+          datetimeLast: { utc: '2018-02-22T04:00:00Z' },
+        },
+        {
+          id: 15,
+          name: 'Dead Station No Timestamp',
+          coordinates: { latitude: 28.56, longitude: 77.10 },
+          datetimeLast: null,
+        },
+        {
+          id: 50,
+          name: 'Farther Active Station',
+          coordinates: { latitude: 28.674, longitude: 77.131 },
+          datetimeLast: { utc: '2026-11-28T04:15:00Z' },
+        },
+        {
+          id: 17,
+          name: 'Closest Active Station',
+          coordinates: { latitude: 28.563, longitude: 77.186 },
+          datetimeLast: { utc: '2026-11-28T04:15:00Z' },
+        },
+      ],
+      28.6139,
+      77.209,
+      nowMs
+    );
+    expect(selected.map((s) => s.id)).toEqual([17, 50]);
+  });
+
+  it('picks the newest recent PM2.5 sensor reading and ignores stale 2018 sensors or spikes >2000', () => {
+    const nowMs = Date.parse('2026-11-28T11:00:00Z');
+    const sensorIds = new Set([35, 12234787]);
+    const reading = selectNewestValidPm25Reading(
+      [
+        { sensorsId: 35, value: 451, datetime: { utc: '2018-02-21T21:15:00Z' } },
+        { sensorsId: 12234787, value: 4300, datetime: { utc: '2026-11-28T05:00:00Z' } },
+        { sensorsId: 12234787, value: 174, datetime: { utc: '2026-11-28T04:15:00Z' } },
+        { sensorsId: 12234787, value: 162, datetime: { utc: '2026-11-28T03:15:00Z' } },
+      ],
+      sensorIds,
+      nowMs
+    );
+    expect(reading?.value).toBe(174);
+    expect(reading?.datetime?.utc).toBe('2026-11-28T04:15:00Z');
   });
 });

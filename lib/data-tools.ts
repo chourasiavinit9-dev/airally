@@ -268,6 +268,14 @@ const OpenMeteoForecastSchema = z.object({
 });
 
 const OpenMeteoAirQualitySchema = z.object({
+  utc_offset_seconds: z.number().optional(),
+  current: z
+    .object({
+      time: z.string().optional(),
+      pm2_5: z.number().nullable().optional(),
+      us_aqi: z.number().nullable().optional(),
+    })
+    .optional(),
   hourly: z.object({
     time: z.array(z.string()),
     pm2_5: z.array(z.number().nullable()),
@@ -289,6 +297,12 @@ const OpenAqLocationsSchema = z.object({
             latitude: z.number(),
             longitude: z.number(),
           })
+          .optional(),
+        datetimeLast: z
+          .object({
+            utc: z.string().nullable().optional(),
+          })
+          .nullable()
           .optional(),
         sensors: z
           .array(
@@ -322,24 +336,74 @@ const OpenAqLatestSchema = z.object({
     .optional(),
 });
 
+const MAX_OPENAQ_STATION_AGE_MS = 24 * 60 * 60 * 1000;
+const MAX_PLAUSIBLE_PM25 = 2000;
+
+export function selectFreshOpenAqLocations<
+  T extends {
+    id: number;
+    name: string;
+    coordinates?: { latitude: number; longitude: number };
+    datetimeLast?: { utc?: string | null } | null;
+  },
+>(locations: T[], lat: number, lng: number, nowMs = Date.now()): T[] {
+  return locations
+    .filter((loc) => {
+      if (!loc.coordinates) return false;
+      const lastUtc = loc.datetimeLast?.utc;
+      if (!lastUtc) return false;
+      const ts = Date.parse(lastUtc);
+      return Number.isFinite(ts) && nowMs - ts <= MAX_OPENAQ_STATION_AGE_MS;
+    })
+    .sort(
+      (a, b) =>
+        haversineKm(lat, lng, a.coordinates!.latitude, a.coordinates!.longitude) -
+        haversineKm(lat, lng, b.coordinates!.latitude, b.coordinates!.longitude)
+    );
+}
+
+export function selectNewestValidPm25Reading<
+  T extends {
+    sensorsId?: number;
+    value?: number | null;
+    datetime?: { utc?: string };
+  },
+>(results: T[], pm25SensorIds: Set<number>, nowMs = Date.now()): T | null {
+  const candidates = results.filter((r) => {
+    if (typeof r.value !== 'number' || !Number.isFinite(r.value) || r.value < 0 || r.value > MAX_PLAUSIBLE_PM25) {
+      return false;
+    }
+    if (pm25SensorIds.size > 0 && (r.sensorsId === undefined || !pm25SensorIds.has(r.sensorsId))) {
+      return false;
+    }
+    const utc = r.datetime?.utc;
+    if (!utc) return false;
+    const ts = Date.parse(utc);
+    return Number.isFinite(ts) && nowMs - ts <= MAX_OPENAQ_STATION_AGE_MS;
+  });
+  candidates.sort((a, b) => Date.parse(b.datetime!.utc!) - Date.parse(a.datetime!.utc!));
+  return candidates[0] ?? null;
+}
+
 async function fetchNearestOpenAqStations(lat: number, lng: number): Promise<StationReading[]> {
   const apiKey = process.env.OPENAQ_API_KEY?.trim();
   if (!apiKey) return [];
 
-  const cacheKey = `openaq:${lat.toFixed(2)},${lng.toFixed(2)}`;
+  const cacheKey = `openaq:${lat.toFixed(3)},${lng.toFixed(3)}`;
   const cached = cacheGet<StationReading[]>(cacheKey);
   if (cached) return cached;
 
   try {
-    const locUrl = `https://api.openaq.org/v3/locations?coordinates=${lat.toFixed(4)},${lng.toFixed(4)}&radius=25000&parameters_id=2&limit=5`;
+    // Request up to 25 nearby locations so decommissioned sensors don't crowd out active stations.
+    const locUrl = `https://api.openaq.org/v3/locations?coordinates=${lat.toFixed(4)},${lng.toFixed(4)}&radius=25000&parameters_id=2&limit=25`;
     const rawLocs = await fetchJsonWithTimeoutRetry(locUrl, {
       headers: { 'X-API-Key': apiKey },
     });
     const parsedLocs = OpenAqLocationsSchema.parse(rawLocs);
-    const locations = parsedLocs.results ?? [];
+    const activeLocations = selectFreshOpenAqLocations(parsedLocs.results ?? [], lat, lng);
 
     const readings: StationReading[] = [];
-    for (const loc of locations.slice(0, 3)) {
+    for (const loc of activeLocations.slice(0, 4)) {
       if (!loc.coordinates) continue;
       const pm25SensorIds = new Set(
         (loc.sensors ?? [])
@@ -352,12 +416,7 @@ async function fetchNearestOpenAqStations(lat: number, lng: number): Promise<Sta
           headers: { 'X-API-Key': apiKey },
         });
         const parsedLatest = OpenAqLatestSchema.parse(rawLatest);
-        const match = (parsedLatest.results ?? []).find(
-          (r) =>
-            typeof r.value === 'number' &&
-            r.value >= 0 &&
-            (pm25SensorIds.size === 0 || (r.sensorsId !== undefined && pm25SensorIds.has(r.sensorsId)))
-        );
+        const match = selectNewestValidPm25Reading(parsedLatest.results ?? [], pm25SensorIds);
         if (match && typeof match.value === 'number') {
           const aqi = pm25ToUsAqi(match.value);
           readings.push({
@@ -396,7 +455,7 @@ export async function getAirQualityAndForecast(
     );
   }
 
-  const cacheKey = `airforecast:${lat.toFixed(2)},${lng.toFixed(2)}`;
+  const cacheKey = `airforecast:${lat.toFixed(3)},${lng.toFixed(3)}`;
   const cached = cacheGet<AirQualitySnapshot>(cacheKey);
   if (cached) return cached;
 
@@ -422,12 +481,12 @@ export async function getAirQualityAndForecast(
       inversionProxyUsed = 'temp_wind_proxy';
     }
 
-    // 2. Fetch Open-Meteo Air Quality (CAMS modelled)
-    const aqUrl = `https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${lat.toFixed(4)}&longitude=${lng.toFixed(4)}&hourly=pm2_5,pm10,us_aqi,nitrogen_dioxide,ozone&forecast_days=1&timezone=auto`;
+    // 2. Fetch Open-Meteo Air Quality (CAMS modelled + live current reading in local timezone)
+    const aqUrl = `https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${lat.toFixed(4)}&longitude=${lng.toFixed(4)}&hourly=pm2_5,pm10,us_aqi,nitrogen_dioxide,ozone&current=pm2_5,us_aqi&forecast_days=1&timezone=auto`;
     const rawAq = await fetchJsonWithTimeoutRetry(aqUrl);
     const aqData = OpenMeteoAirQualitySchema.parse(rawAq);
 
-    // 3. Optional OpenAQ v3 measured stations within ~25 km
+    // 3. Optional OpenAQ v3 measured stations within ~25 km (active stations within 24h only)
     const nearbyStations = await fetchNearestOpenAqStations(lat, lng);
 
     const len = Math.min(24, weatherData.hourly.time.length, aqData.hourly.time.length);
@@ -469,14 +528,30 @@ export async function getAirQualityAndForecast(
       return buildDemoAirQualitySnapshot('Upstream forecast returned empty hourly array');
     }
 
-    const nowHour = new Date().getHours();
-    const currentIdx = Math.min(hourly.length - 1, Math.max(0, nowHour));
+    // Use target location's timezone offset (not host server UTC clock) to pick the current hour.
+    const offsetSec = aqData.utc_offset_seconds ?? 0;
+    const localHour =
+      aqData.current?.time && aqData.current.time.length >= 13
+        ? Number(aqData.current.time.slice(11, 13))
+        : new Date(Date.now() + offsetSec * 1000).getUTCHours();
+    const safeHour = Number.isFinite(localHour) ? localHour : new Date().getHours();
+    const matchedIdx = hourly.findIndex((h) => h.hour === safeHour);
+    const currentIdx = matchedIdx >= 0 ? matchedIdx : Math.min(hourly.length - 1, Math.max(0, safeHour));
     const current = hourly[currentIdx];
 
     const nearestStation = nearbyStations[0] ?? null;
     const useMeasured = nearestStation !== null;
-    const currentPm25 = useMeasured ? nearestStation.pm25 : current.pm25;
-    const currentAqi = useMeasured ? nearestStation.aqi : current.aqi;
+    const liveModelledPm25 =
+      typeof aqData.current?.pm2_5 === 'number' && Number.isFinite(aqData.current.pm2_5) && aqData.current.pm2_5 >= 0
+        ? Math.round(aqData.current.pm2_5 * 10) / 10
+        : current.pm25;
+    const liveModelledAqi =
+      typeof aqData.current?.us_aqi === 'number' && Number.isFinite(aqData.current.us_aqi) && aqData.current.us_aqi >= 0
+        ? Math.round(aqData.current.us_aqi)
+        : current.aqi;
+
+    const currentPm25 = useMeasured ? nearestStation.pm25 : liveModelledPm25;
+    const currentAqi = useMeasured ? nearestStation.aqi : liveModelledAqi;
     const timestamp = useMeasured ? nearestStation.timestamp : new Date().toISOString();
     const freshnessMinutes = Math.max(
       1,
@@ -496,7 +571,7 @@ export async function getAirQualityAndForecast(
       station: nearestStation,
       nearbyStations,
       timestamp,
-      freshnessMinutes: Math.min(freshnessMinutes, 180),
+      freshnessMinutes: Math.min(freshnessMinutes, 1440),
       demoMode: false,
       demoReason: null,
       currentWeather: {
