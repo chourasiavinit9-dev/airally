@@ -10,7 +10,7 @@
     "preview": "vite preview",
     "test": "vitest run",
     "clean": "rm -rf dist server.js",
-    "lint": "tsc --noEmit && echo 'ESLint skipped: typescript-eslint@8 does not support TS 7.x; strict type-checking via tsc --noEmit in typecheck script'",
+    "lint": "tsc --noEmit",
     "typecheck": "tsc --noEmit",
     "test:watch": "vitest"
   },

@@ -254,7 +254,7 @@ describe('GenAI UI indicators & Ask Assistant component tests', () => {
   });
 
   it('LiveMapView initializes Leaflet cleanly after loading transitions true->false and dataSaver toggles', () => {
-    const { rerender, container } = render(
+    const { rerender } = render(
       <LiveMapView
         profile={PROFILE}
         airQuality={DEMO_AQ}
