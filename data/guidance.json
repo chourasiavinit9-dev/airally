@@ -1,5 +1,5 @@
 {
-  "version": "1.0",
+  "version": "1.1",
   "disclaimer": "Not medical advice. For breathlessness, chest pain, or severe wheeze, seek medical care immediately.",
   "quickFiveMinuteActions": [
     {
@@ -40,5 +40,151 @@
     "Chest tightness, chest pain, or persistent dizziness",
     "Severe wheezing or rescue inhaler not providing relief"
   ],
-  "offlineNotice": "Cached guidance available offline. Live station readings resume automatically when connectivity returns."
+  "offlineNotice": "Cached guidance available offline. Live station readings resume automatically when connectivity returns.",
+  "entries": [
+    {
+      "id": "who-pm25-guideline",
+      "title": "WHO 2021 Fine Particle (PM2.5) Air Quality Benchmarks",
+      "summary": "WHO health-based guidelines recommend keeping 24-hour average PM2.5 at or below 15 µg/m³ and annual mean PM2.5 at or below 5 µg/m³ to reduce heart, stroke, and lung illness.",
+      "topic": "guidelines",
+      "source": "WHO Global Air Quality Guidelines (2021)",
+      "url": "https://www.who.int/publications/i/item/9789240034228",
+      "verified": true
+    },
+    {
+      "id": "who-aqg-interim-targets",
+      "title": "WHO Interim Targets for Stepped Pollution Reduction",
+      "summary": "Because many polluted regions start well above safe limits, WHO provides stepwise interim targets along with qualitative best-practice guidance for black carbon and ultrafine dust.",
+      "topic": "guidelines",
+      "source": "WHO Global Air Quality Guidelines Q&A",
+      "url": "https://www.who.int/news-room/questions-and-answers/item/who-global-air-quality-guidelines",
+      "verified": true
+    },
+    {
+      "id": "who-ambient-burden",
+      "title": "Outdoor Air Pollution Health Risks and Vulnerable Populations",
+      "summary": "WHO notes that nearly everyone globally breathes air exceeding guideline levels, raising risks of heart disease, stroke, COPD, pneumonia, and lung cancer, especially across lower-income regions.",
+      "topic": "health_effects",
+      "source": "WHO Ambient (Outdoor) Air Pollution Fact Sheet",
+      "url": "https://www.who.int/news-room/fact-sheets/detail/ambient-(outdoor)-air-quality-and-health",
+      "verified": true
+    },
+    {
+      "id": "who-household-cooking",
+      "title": "Indoor Smoke Hazards from Wood, Dung, Coal, and Kerosene Stoves",
+      "summary": "Cooking indoors with solid biomass, coal, or kerosene on open stoves creates dense indoor smoke that worsens lung and cardiovascular illnesses, with women and young children exposed longest.",
+      "topic": "cooking",
+      "source": "WHO Household Air Pollution Fact Sheet",
+      "url": "https://www.who.int/news-room/fact-sheets/detail/household-air-pollution-and-health",
+      "verified": true
+    },
+    {
+      "id": "who-clean-cooking-fuels",
+      "title": "Clean Cooking Transitions: LPG, Biogas, Electricity, and Exhaust",
+      "summary": "WHO indoor fuel guidelines recommend shifting away from unprocessed coal and kerosene toward clean fuels such as electricity, LPG, or solar cooking while venting cooking fumes outdoors.",
+      "topic": "cooking",
+      "source": "WHO Guidelines for Indoor Air Quality: Household Fuel Combustion",
+      "url": "https://www.who.int/publications/i/item/9789241548885",
+      "verified": true
+    },
+    {
+      "id": "who-child-respiratory",
+      "title": "Why Children Face Higher Risk from Smog and Fine Dust",
+      "summary": "Children inhale more air per kilogram of body weight while their lungs and immunity are still maturing, making smog episodes and indoor smoke especially harmful during school years.",
+      "topic": "children",
+      "source": "WHO Air Pollution and Child Health: Prescribing Clean Air",
+      "url": "https://www.who.int/publications/i/item/WHO-CED-PHE-18-01",
+      "verified": true
+    },
+    {
+      "id": "who-personal-interventions",
+      "title": "Respirators, Portable Filters, and Timing Outdoor Activity",
+      "summary": "WHO expert reviews emphasize reducing emissions at the source first, while personal steps—like tight-fitting respirators, portable indoor filters, and lowering outdoor exertion—can help limit peak exposure.",
+      "topic": "masks",
+      "source": "WHO Personal Interventions and Risk Communication on Air Pollution",
+      "url": "https://www.who.int/publications/i/item/9789240000278",
+      "verified": true
+    },
+    {
+      "id": "who-dampness-mould",
+      "title": "Controlling Indoor Dampness and Mould to Prevent Wheeze",
+      "summary": "WHO indoor quality reviews show persistent wall moisture and fungal growth raise risks of coughing, allergy, and asthma flare-ups, making leak repair and drying damp areas essential.",
+      "topic": "indoor",
+      "source": "WHO Guidelines for Indoor Air Quality: Dampness and Mould",
+      "url": "https://www.who.int/publications/i/item/9789289041683",
+      "verified": true
+    },
+    {
+      "id": "who-asthma-triggers",
+      "title": "Asthma Control, Triggers, and Rescue Inhaler Access",
+      "summary": "Fine air particles and irritants can provoke airway inflammation, cough, tightness, and wheezing in people with asthma; consistent trigger avoidance and accessible prescribed inhalers help maintain control.",
+      "topic": "asthma",
+      "source": "WHO Asthma Fact Sheet",
+      "url": "https://www.who.int/news-room/fact-sheets/detail/asthma",
+      "verified": true
+    },
+    {
+      "id": "epa-clean-room",
+      "title": "Setting Up a Protected Clean Room at Home During Heavy Smoke",
+      "summary": "Pick an inner room with well-fitting windows and doors, keep openings closed during smoky peaks, avoid candles or frying indoors, and run filtered air cleaning if available.",
+      "topic": "indoor",
+      "source": "US EPA Create a Clean Room at Home Guide",
+      "url": "https://www.epa.gov/indoor-air-quality-iaq/create-clean-room-protect-indoor-air-quality-during-wildfire",
+      "verified": true
+    },
+    {
+      "id": "epa-diy-air-cleaners",
+      "title": "DIY Box-Fan MERV-13 Filters Reduce Indoor Fine Particles",
+      "summary": "Laboratory evaluations demonstrate that tightly taping rated furnace filters onto portable fans captures substantial indoor smoke particles when commercial HEPA units are unaffordable.",
+      "topic": "filtration",
+      "source": "US EPA Research on DIY Air Cleaners",
+      "url": "https://www.epa.gov/air-research/research-diy-air-cleaners-reduce-wildfire-smoke-indoors",
+      "verified": true
+    },
+    {
+      "id": "epa-pm-basics",
+      "title": "What PM2.5 and PM10 Mean and How Fine Dust Enters the Bloodstream",
+      "summary": "PM2.5 refers to airborne solid and liquid particles 2.5 micrometres or smaller from traffic, burning, and haze that travel deep into lungs and reach the bloodstream.",
+      "topic": "pm25",
+      "source": "US EPA Particulate Matter Basics",
+      "url": "https://www.epa.gov/pm-pollution/particulate-matter-pm-basics",
+      "verified": true
+    },
+    {
+      "id": "cpcb-naqi-scale",
+      "title": "India National Air Quality Index (NAQI) Categories and Breakpoints",
+      "summary": "India CPCB classifies daily air quality across six bands from Good (0–50) and Satisfactory (51–100) through Moderate, Poor, Very Poor, and Severe (401–500) using tighter PM2.5 bands than US AQI.",
+      "topic": "aqi_india",
+      "source": "CPCB National Air Quality Index Overview",
+      "url": "https://cpcb.nic.in/National-Air-Quality-Index/",
+      "verified": false
+    },
+    {
+      "id": "cpcb-naqi-report",
+      "title": "CPCB Methodology for Computing Sub-Indices Across Eight Pollutants",
+      "summary": "The Indian National AQI combines key pollutants including PM2.5 and PM10 into one overall health band driven by the worst pollutant sub-index recorded at a monitoring station.",
+      "topic": "aqi_india",
+      "source": "CPCB National Air Quality Index Report (CUPS/82/2014-15)",
+      "url": "https://app.cpcbccr.com/ccr_docs/FINAL-REPORT_AQI_.pdf",
+      "verified": false
+    },
+    {
+      "id": "cpcb-ncap-prana",
+      "title": "National Clean Air Programme (PRANA) City Mitigation Tracking",
+      "summary": "CPCB and MoEFCC track municipal dust control, road paving, waste-burning bans, and clean-transport actions across Indian non-attainment cities under the PRANA portal.",
+      "topic": "community",
+      "source": "CPCB PRANA National Clean Air Portal",
+      "url": "https://prana.cpcb.gov.in/",
+      "verified": false
+    },
+    {
+      "id": "cpcb-live-dashboard",
+      "title": "Checking Continuous Urban Monitoring Stations via CPCB",
+      "summary": "Automated ground stations measure hourly PM2.5, PM10, NO2, and ozone across cities, though individual stations can occasionally pause telemetry updates during winter power or network drops.",
+      "topic": "monitoring",
+      "source": "CPCB Air Quality Monitoring Dashboard",
+      "url": "https://app.cpcbccr.com/",
+      "verified": false
+    }
+  ]
 }
