@@ -32,7 +32,7 @@ export function loadRoomFeaturesAllowlist(): RoomFeatureDefinition[] {
  */
 export function filterAllowedRoomFeatures(
   rawFeatures: unknown[],
-  allowlist: RoomFeatureDefinition[] = loadRoomFeaturesAllowlist()
+  allowlist: RoomFeatureDefinition[] = loadRoomFeaturesAllowlist(),
 ): DetectedRoomFeature[] {
   const allowedIds = new Set(allowlist.map((f) => f.feature_id));
   const seen = new Set<string>();
@@ -55,7 +55,7 @@ export function filterAllowedRoomFeatures(
  */
 export function computeRoomRiskScore(
   featureIds: string[],
-  allowlist: RoomFeatureDefinition[] = loadRoomFeaturesAllowlist()
+  allowlist: RoomFeatureDefinition[] = loadRoomFeaturesAllowlist(),
 ): { score: number; label: 'Low' | 'Moderate' | 'High' | 'Severe' } {
   const byId = new Map(allowlist.map((f) => [f.feature_id, f]));
   let rawScore = 3.0; // Baseline indoor urban winter exposure without active filtration
@@ -67,8 +67,7 @@ export function computeRoomRiskScore(
   }
 
   const score = Math.min(10, Math.max(1, Math.round(rawScore)));
-  const label =
-    score <= 3 ? 'Low' : score <= 5 ? 'Moderate' : score <= 7 ? 'High' : 'Severe';
+  const label = score <= 3 ? 'Low' : score <= 5 ? 'Moderate' : score <= 7 ? 'High' : 'Severe';
 
   return { score, label };
 }
@@ -79,7 +78,7 @@ export function computeRoomRiskScore(
 export function mapFeaturesToFixes(
   featureIds: string[],
   allowlist: RoomFeatureDefinition[] = loadRoomFeaturesAllowlist(),
-  hacks: HackEntry[] = loadHacksLibrary()
+  hacks: HackEntry[] = loadHacksLibrary(),
 ): { free: HackEntry[]; diy: HackEntry[]; upgrade: HackEntry[] } {
   const byFeature = new Map(allowlist.map((f) => [f.feature_id, f]));
   const byHack = new Map(hacks.map((h) => [h.id, h]));
@@ -112,12 +111,14 @@ const DEMO_SAMPLE_ROOMS: Record<string, DetectedRoomFeature[]> = {
   kitchen_smog: [
     {
       feature_id: 'gas_stove_no_hood',
-      what_saw: 'Open two-burner LPG gas stove on the counter with no overhead exhaust hood visible.',
+      what_saw:
+        'Open two-burner LPG gas stove on the counter with no overhead exhaust hood visible.',
       confidence: 'high',
     },
     {
       feature_id: 'window_gap',
-      what_saw: 'Older wooden grille window near the stove with visible frame gaps letting outside haze in.',
+      what_saw:
+        'Older wooden grille window near the stove with visible frame gaps letting outside haze in.',
       confidence: 'high',
     },
     {
@@ -127,7 +128,8 @@ const DEMO_SAMPLE_ROOMS: Record<string, DetectedRoomFeature[]> = {
     },
     {
       feature_id: 'existing_fan',
-      what_saw: 'Wall-mounted utility fan visible on the side wall that can support DIY filtration.',
+      what_saw:
+        'Wall-mounted utility fan visible on the side wall that can support DIY filtration.',
       confidence: 'medium',
     },
   ],
@@ -156,9 +158,7 @@ const DEMO_SAMPLE_ROOMS: Record<string, DetectedRoomFeature[]> = {
 };
 
 function buildPromptWithAllowlist(allowlist: RoomFeatureDefinition[]): string {
-  const allowedListText = allowlist
-    .map((f) => `- ${f.feature_id}: ${f.label}`)
-    .join('\n');
+  const allowedListText = allowlist.map((f) => `- ${f.feature_id}: ${f.label}`).join('\n');
   return `${ROOM_AUDITOR_VISION_PROMPT}\n\nALLOWED feature_id LIST:\n${allowedListText}`;
 }
 
@@ -222,7 +222,7 @@ export async function auditRoomPhoto(params: {
         try {
           const raw = parseVisionJson(visionResult.text);
           const filtered = filterAllowedRoomFeatures(raw, allowlist).filter(
-            (item) => verifyNumericGrounding(item.what_saw, []).verified
+            (item) => verifyNumericGrounding(item.what_saw, []).verified,
           );
           if (
             filtered.length > 0 &&

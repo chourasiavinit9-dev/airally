@@ -130,9 +130,7 @@ describe('Feature 8: Clean-Air Route Planner & What-If Simulator (scenarios.ts)'
 
     expect(emissionsFirst.recommendedOption?.mode).toBe('walk');
     expect(exposureFirst.recommendedOption?.mode).toBe('metro');
-    expect(emissionsFirst.recommendedOption?.mode).not.toBe(
-      exposureFirst.recommendedOption?.mode
-    );
+    expect(emissionsFirst.recommendedOption?.mode).not.toBe(exposureFirst.recommendedOption?.mode);
   });
 
   it('guarantees monotonicity: same trip at a cleaner hour never raises estimated exposure', () => {
@@ -288,7 +286,7 @@ describe('Feature 9: No-Cost Action Mode (zero paid items ever shown)', () => {
         profile={SAMPLE_PROFILE}
         noCostOnly={true}
         dict={getDict('en')}
-      />
+      />,
     );
     expect(screen.getByText('Wet-cloth door draft seal')).toBeTruthy();
     expect(screen.queryByText('DIY Corsi-Rosenthal MERV-13 Fan Box')).toBeNull();
@@ -324,7 +322,7 @@ describe('Feature 10: School Mode (health notes excluded by default)', () => {
         profile={SAMPLE_PROFILE}
         airQuality={SAMPLE_AIR}
         dict={getDict('en')}
-      />
+      />,
     );
     expect(screen.queryByTestId('school-health-note-row')).toBeNull();
     expect(screen.queryByText(/ASTHMA/i)).toBeNull();
@@ -352,22 +350,24 @@ describe('Feature 11: Offline Mode cache read/write & OfflineBanner', () => {
     expect(restored?.airQuality?.pm25).toBe(260);
     expect(restored?.savedAtIso).toBe(savedAtIso);
     expect(buildCacheLocationKey(23.2361, 87.0703, false)).not.toBe(
-      buildCacheLocationKey(28.6139, 77.209, false)
+      buildCacheLocationKey(28.6139, 77.209, false),
     );
     expect(buildCacheLocationKey(23.2361, 87.0703, true)).not.toBe(
-      buildCacheLocationKey(23.2361, 87.0703, false)
+      buildCacheLocationKey(23.2361, 87.0703, false),
     );
 
     const expectedText = formatOfflineBannerText(savedAtIso);
     expect(expectedText).toMatch(/^Offline: showing data from /);
 
     render(<OfflineBanner isOnline={false} cachedSavedAtIso={savedAtIso} />);
-    expect(screen.getByTestId('offline-banner').textContent).toContain('Offline: showing data from');
+    expect(screen.getByTestId('offline-banner').textContent).toContain(
+      'Offline: showing data from',
+    );
   });
 
   it('renders nothing in OfflineBanner when online', () => {
     const { container } = render(
-      <OfflineBanner isOnline={true} cachedSavedAtIso="2026-11-27T08:15:00.000Z" />
+      <OfflineBanner isOnline={true} cachedSavedAtIso="2026-11-27T08:15:00.000Z" />,
     );
     expect(container.firstChild).toBeNull();
   });

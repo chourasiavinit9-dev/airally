@@ -27,7 +27,7 @@ const LANG_LABEL: Record<Language, string> = {
 export function detectVoiceAvailability(
   language: Language,
   availableVoices: MinimalSpeechVoice[] | null,
-  speechApiAvailable = true
+  speechApiAvailable = true,
 ): VoiceAvailabilityResult {
   const langCode = getSpeechLangCode(language);
   const langPrefix = langCode.split('-')[0].toLowerCase();

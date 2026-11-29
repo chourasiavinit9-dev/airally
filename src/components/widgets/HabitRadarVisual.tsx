@@ -6,10 +6,7 @@ interface HabitRadarVisualProps {
   onSelectAxis?: (axis: HabitAxis) => void;
 }
 
-const HabitRadarVisualInner: React.FC<HabitRadarVisualProps> = ({
-  scores,
-  onSelectAxis,
-}) => {
+const HabitRadarVisualInner: React.FC<HabitRadarVisualProps> = ({ scores, onSelectAxis }) => {
   const uid = useId().replace(/:/g, '');
   const [activeAxis, setActiveAxis] = useState<HabitAxis | null>(null);
 
@@ -34,9 +31,7 @@ const HabitRadarVisualInner: React.FC<HabitRadarVisualProps> = ({
     })
     .join(' ');
 
-  const activeScore = activeAxis
-    ? scores.find((s) => s.axis === activeAxis) ?? null
-    : null;
+  const activeScore = activeAxis ? (scores.find((s) => s.axis === activeAxis) ?? null) : null;
 
   return (
     <div className="flex flex-col items-center justify-center w-full">
@@ -100,8 +95,7 @@ const HabitRadarVisualInner: React.FC<HabitRadarVisualProps> = ({
         {scores.map((item, idx) => {
           const [ex, ey] = pointFor(idx, 1);
           const [lx, ly] = pointFor(idx, 1.32);
-          const anchor =
-            Math.abs(lx - cx) < 10 ? 'middle' : lx > cx ? 'start' : 'end';
+          const anchor = Math.abs(lx - cx) < 10 ? 'middle' : lx > cx ? 'start' : 'end';
           const isActive = activeAxis === item.axis;
           return (
             <g

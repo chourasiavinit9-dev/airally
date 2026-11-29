@@ -114,12 +114,9 @@ const AirStatusWidgetInner: React.FC<AirStatusWidgetProps> = ({
   const animatedAqi = useAnimatedNumber(aqi, 420);
 
   const hasData = pm25 !== null && aqi !== null && level !== null;
-  const derivedStatus: WidgetState =
-    status !== 'ready' ? status : !hasData ? 'empty' : 'ready';
+  const derivedStatus: WidgetState = status !== 'ready' ? status : !hasData ? 'empty' : 'ready';
 
-  const category: TelemetryAqiCategory = level
-    ? mapLevelToTelemetryCategory(level)
-    : 'moderate';
+  const category: TelemetryAqiCategory = level ? mapLevelToTelemetryCategory(level) : 'moderate';
   const meta = CATEGORY_META[category];
   const showHazardStripe = derivedStatus === 'ready' && meta.isHazardStripe;
   const headline = level ? getStatusHeadline(level, memberProfile) : 'Air status unavailable';
@@ -274,7 +271,9 @@ const AirStatusWidgetInner: React.FC<AirStatusWidgetProps> = ({
                 ? 'border-[var(--tw-card-border)] bg-[var(--tw-surface-well)] text-[var(--tw-muted)] opacity-50 cursor-not-allowed'
                 : 'border-[var(--tw-card-border)] bg-[var(--tw-surface-well)] text-[var(--tw-accent)] hover:border-[var(--tw-accent)] cursor-pointer'
             }`}
-            title={!isOnline ? 'Offline: showing cached reading' : 'Refresh local air quality reading'}
+            title={
+              !isOnline ? 'Offline: showing cached reading' : 'Refresh local air quality reading'
+            }
           >
             <RefreshCw
               className={`w-2.5 h-2.5 ${scanning ? 'animate-spin' : ''}`}
@@ -311,9 +310,7 @@ const AirStatusWidgetInner: React.FC<AirStatusWidgetProps> = ({
             <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
           )}
           <span className="telemetry-mono">
-            {safeActionsCount === 1
-              ? '1 action needed'
-              : `${safeActionsCount} actions needed`}
+            {safeActionsCount === 1 ? '1 action needed' : `${safeActionsCount} actions needed`}
           </span>
         </button>
       </div>

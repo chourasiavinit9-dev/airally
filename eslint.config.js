@@ -14,13 +14,7 @@ const WARN_EXEMPT_GLOBS = ['tests/**', 'data/**', 'src/i18n/**'];
 export default tseslint.config(
   // ── Global ignores ────────────────────────────────────────────────────────
   {
-    ignores: [
-      'dist/**',
-      'coverage/**',
-      'node_modules/**',
-      'public/**',
-      '**/*.json',
-    ],
+    ignores: ['dist/**', 'coverage/**', 'node_modules/**', 'public/**', '**/*.json'],
   },
 
   // ── Base recommended rules ────────────────────────────────────────────────
@@ -66,14 +60,8 @@ export default tseslint.config(
 
       // ── Size and complexity — WARN only (guide Group C, don't block CI) ──
       complexity: ['warn', { max: 12 }],
-      'max-lines-per-function': [
-        'warn',
-        { max: 60, skipBlankLines: true, skipComments: true },
-      ],
-      'max-lines': [
-        'warn',
-        { max: 300, skipBlankLines: true, skipComments: true },
-      ],
+      'max-lines-per-function': ['warn', { max: 60, skipBlankLines: true, skipComments: true }],
+      'max-lines': ['warn', { max: 300, skipBlankLines: true, skipComments: true }],
     },
   },
 

@@ -1,13 +1,5 @@
 import { useEffect, useState } from 'react';
-import {
-  Crosshair,
-  MapPin,
-  Plus,
-  Search,
-  Sparkles,
-  Trash2,
-  X,
-} from 'lucide-react';
+import { Crosshair, MapPin, Plus, Search, Sparkles, Trash2, X } from 'lucide-react';
 import type {
   GeocodeResult,
   HouseholdMember,
@@ -53,7 +45,7 @@ export function OnboardingModal({
   onClose,
 }: OnboardingModalProps) {
   const [profile, setProfile] = useState<HouseholdProfile>(
-    initialProfile ?? { ...DEFAULT_PROFILE, city: '', pincode: '' }
+    initialProfile ?? { ...DEFAULT_PROFILE, city: '', pincode: '' },
   );
   const [cityQuery, setCityQuery] = useState(initialProfile?.city ?? '');
   const [locationConfirmed, setLocationConfirmed] = useState<boolean>(Boolean(initialProfile));
@@ -124,12 +116,14 @@ export function OnboardingModal({
       },
       (err) => {
         if (err.code === err.PERMISSION_DENIED) {
-          setGeoStatus('Location permission denied. Search and pick your city below or load the demo family.');
+          setGeoStatus(
+            'Location permission denied. Search and pick your city below or load the demo family.',
+          );
         } else {
           setGeoStatus('Could not detect GPS fix. Search and pick your city below.');
         }
       },
-      { enableHighAccuracy: false, timeout: 8000, maximumAge: 300_000 }
+      { enableHighAccuracy: false, timeout: 8000, maximumAge: 300_000 },
     );
   };
 
@@ -145,7 +139,7 @@ export function OnboardingModal({
                 void applyGpsCoords(pos.coords.latitude, pos.coords.longitude);
               },
               () => {},
-              { enableHighAccuracy: false, timeout: 6000, maximumAge: 300_000 }
+              { enableHighAccuracy: false, timeout: 6000, maximumAge: 300_000 },
             );
           }
         })
@@ -193,7 +187,10 @@ export function OnboardingModal({
     }));
   };
 
-  const toggleCondition = (member: HouseholdMember, cond: HouseholdMember['conditions'][number]) => {
+  const toggleCondition = (
+    member: HouseholdMember,
+    cond: HouseholdMember['conditions'][number],
+  ) => {
     if (cond === 'none') {
       updateMember(member.id, { conditions: ['none'] });
       return;
@@ -214,7 +211,12 @@ export function OnboardingModal({
     : 'min-h-screen py-6 px-4 flex items-center justify-center';
 
   return (
-    <div className={wrapperClass} role="dialog" aria-modal={isModal} aria-label="Household Profile Setup">
+    <div
+      className={wrapperClass}
+      role="dialog"
+      aria-modal={isModal}
+      aria-label="Household Profile Setup"
+    >
       <div className="w-full max-w-2xl bg-[var(--bg-surface)] border border-[var(--border-hairline)] shadow-xl rounded-t-3xl sm:rounded-2xl p-5 sm:p-7 max-h-[92vh] overflow-y-auto">
         <div className="flex items-start justify-between gap-4">
           <div>
@@ -276,7 +278,9 @@ export function OnboardingModal({
                   onSave(nextProfile, false);
                   return;
                 }
-                setGeoStatus(`Could not find "${trimmedQuery}". Pick a suggested city or click Use GPS.`);
+                setGeoStatus(
+                  `Could not find "${trimmedQuery}". Pick a suggested city or click Use GPS.`,
+                );
                 return;
               } finally {
                 setSubmitting(false);
@@ -284,7 +288,9 @@ export function OnboardingModal({
             }
 
             if (!locationConfirmed) {
-              setGeoStatus('Please search & select your city or tap "Use GPS" for local AQI (or load the Demo Family below).');
+              setGeoStatus(
+                'Please search & select your city or tap "Use GPS" for local AQI (or load the Demo Family below).',
+              );
               return;
             }
 
@@ -296,7 +302,7 @@ export function OnboardingModal({
                   label: m.label.trim().slice(0, 40) || `Member ${idx + 1}`,
                 })),
               },
-              false
+              false,
             );
           }}
         >
@@ -307,7 +313,10 @@ export function OnboardingModal({
             </h2>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div className="sm:col-span-2 relative">
-                <label htmlFor="city-search" className="block text-xs text-[var(--text-muted)] mb-1">
+                <label
+                  htmlFor="city-search"
+                  className="block text-xs text-[var(--text-muted)] mb-1"
+                >
                   City or town
                 </label>
                 <div className="relative">
@@ -379,7 +388,10 @@ export function OnboardingModal({
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
               <div>
-                <label htmlFor="pincode-input" className="block text-xs text-[var(--text-muted)] mb-1">
+                <label
+                  htmlFor="pincode-input"
+                  className="block text-xs text-[var(--text-muted)] mb-1"
+                >
                   PIN code (for local pledges)
                 </label>
                 <input
@@ -393,7 +405,9 @@ export function OnboardingModal({
               </div>
 
               <div>
-                <span className="block text-xs text-[var(--text-muted)] mb-1">Language (UI & Plan)</span>
+                <span className="block text-xs text-[var(--text-muted)] mb-1">
+                  Language (UI & Plan)
+                </span>
                 <div className="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-[var(--bg-surface-alt)] border border-[var(--border-hairline)]">
                   {(
                     [
@@ -517,7 +531,10 @@ export function OnboardingModal({
                   id="home-type"
                   value={profile.homeType}
                   onChange={(e) =>
-                    setProfile((p) => ({ ...p, homeType: e.target.value as HouseholdProfile['homeType'] }))
+                    setProfile((p) => ({
+                      ...p,
+                      homeType: e.target.value as HouseholdProfile['homeType'],
+                    }))
                   }
                   className="w-full min-h-[44px] px-3 rounded-xl bg-[var(--bg-surface-alt)] border border-[var(--border-hairline)] text-sm text-[var(--text-primary)]"
                 >
@@ -527,14 +544,20 @@ export function OnboardingModal({
                 </select>
               </div>
               <div>
-                <label htmlFor="window-seal" className="block text-xs text-[var(--text-muted)] mb-1">
+                <label
+                  htmlFor="window-seal"
+                  className="block text-xs text-[var(--text-muted)] mb-1"
+                >
                   Windows
                 </label>
                 <select
                   id="window-seal"
                   value={profile.windows}
                   onChange={(e) =>
-                    setProfile((p) => ({ ...p, windows: e.target.value as HouseholdProfile['windows'] }))
+                    setProfile((p) => ({
+                      ...p,
+                      windows: e.target.value as HouseholdProfile['windows'],
+                    }))
                   }
                   className="w-full min-h-[44px] px-3 rounded-xl bg-[var(--bg-surface-alt)] border border-[var(--border-hairline)] text-sm text-[var(--text-primary)]"
                 >
@@ -543,14 +566,20 @@ export function OnboardingModal({
                 </select>
               </div>
               <div>
-                <label htmlFor="cooking-fuel" className="block text-xs text-[var(--text-muted)] mb-1">
+                <label
+                  htmlFor="cooking-fuel"
+                  className="block text-xs text-[var(--text-muted)] mb-1"
+                >
                   Cooking fuel
                 </label>
                 <select
                   id="cooking-fuel"
                   value={profile.cookingFuel}
                   onChange={(e) =>
-                    setProfile((p) => ({ ...p, cookingFuel: e.target.value as HouseholdProfile['cookingFuel'] }))
+                    setProfile((p) => ({
+                      ...p,
+                      cookingFuel: e.target.value as HouseholdProfile['cookingFuel'],
+                    }))
                   }
                   className="w-full min-h-[44px] px-3 rounded-xl bg-[var(--bg-surface-alt)] border border-[var(--border-hairline)] text-sm text-[var(--text-primary)]"
                 >
@@ -572,14 +601,20 @@ export function OnboardingModal({
             </h2>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
-                <label htmlFor="commute-mode" className="block text-xs text-[var(--text-muted)] mb-1">
+                <label
+                  htmlFor="commute-mode"
+                  className="block text-xs text-[var(--text-muted)] mb-1"
+                >
                   Daily commute
                 </label>
                 <select
                   id="commute-mode"
                   value={profile.commuteMode}
                   onChange={(e) =>
-                    setProfile((p) => ({ ...p, commuteMode: e.target.value as HouseholdProfile['commuteMode'] }))
+                    setProfile((p) => ({
+                      ...p,
+                      commuteMode: e.target.value as HouseholdProfile['commuteMode'],
+                    }))
                   }
                   className="w-full min-h-[44px] px-3 rounded-xl bg-[var(--bg-surface-alt)] border border-[var(--border-hairline)] text-sm text-[var(--text-primary)]"
                 >
@@ -591,7 +626,10 @@ export function OnboardingModal({
                 </select>
               </div>
               <div>
-                <label htmlFor="school-hour" className="block text-xs text-[var(--text-muted)] mb-1">
+                <label
+                  htmlFor="school-hour"
+                  className="block text-xs text-[var(--text-muted)] mb-1"
+                >
                   School run time
                 </label>
                 <select
@@ -614,14 +652,20 @@ export function OnboardingModal({
                 </select>
               </div>
               <div>
-                <label htmlFor="budget-tier" className="block text-xs text-[var(--text-muted)] mb-1">
+                <label
+                  htmlFor="budget-tier"
+                  className="block text-xs text-[var(--text-muted)] mb-1"
+                >
                   Monthly air-care budget
                 </label>
                 <select
                   id="budget-tier"
                   value={profile.budgetTier}
                   onChange={(e) =>
-                    setProfile((p) => ({ ...p, budgetTier: e.target.value as HouseholdProfile['budgetTier'] }))
+                    setProfile((p) => ({
+                      ...p,
+                      budgetTier: e.target.value as HouseholdProfile['budgetTier'],
+                    }))
                   }
                   className="w-full min-h-[44px] px-3 rounded-xl bg-[var(--bg-surface-alt)] border border-[var(--border-hairline)] text-sm text-[var(--text-primary)]"
                 >
@@ -646,7 +690,9 @@ export function OnboardingModal({
                 <input
                   type="checkbox"
                   checked={Boolean(profile.usesIncenseOrCoil)}
-                  onChange={(e) => setProfile((p) => ({ ...p, usesIncenseOrCoil: e.target.checked }))}
+                  onChange={(e) =>
+                    setProfile((p) => ({ ...p, usesIncenseOrCoil: e.target.checked }))
+                  }
                   className="w-5 h-5 accent-sky-500 rounded"
                 />
                 Use incense / mosquito coils indoors
@@ -663,11 +709,14 @@ export function OnboardingModal({
             </div>
           </section>
 
-          {geoStatus && (geoStatus.startsWith('Please') || geoStatus.startsWith('Could not') || geoStatus.startsWith('Location permission')) && (
-            <p role="alert" className="text-xs font-medium text-amber-600 dark:text-amber-400">
-              {geoStatus}
-            </p>
-          )}
+          {geoStatus &&
+            (geoStatus.startsWith('Please') ||
+              geoStatus.startsWith('Could not') ||
+              geoStatus.startsWith('Location permission')) && (
+              <p role="alert" className="text-xs font-medium text-amber-600 dark:text-amber-400">
+                {geoStatus}
+              </p>
+            )}
 
           <div className="pt-2 flex flex-col sm:flex-row gap-3 justify-end">
             {isModal && onClose && (
@@ -696,7 +745,8 @@ export function OnboardingModal({
               Demo Mode (Scripted Severe Smog Simulation)
             </p>
             <p className="text-[11px] text-[var(--text-muted)] mt-0.5">
-              Simulates an extreme winter inversion day (274.5 µg/m³ · India AQI 420 / US AQI 325 in Asansol) — not live readings for your city.
+              Simulates an extreme winter inversion day (274.5 µg/m³ · India AQI 420 / US AQI 325 in
+              Asansol) — not live readings for your city.
             </p>
           </div>
           <button

@@ -62,7 +62,10 @@ const PlanRequestSchema = z.object({
 });
 
 // Sample ids are validated for shape here; auditRoomPhoto checks them against its own allowlist.
-const SampleIdSchema = z.string().regex(/^[a-z0-9_-]{1,40}$/i).optional();
+const SampleIdSchema = z
+  .string()
+  .regex(/^[a-z0-9_-]{1,40}$/i)
+  .optional();
 
 const ROUTE_PROFILES = {
   car: 'driving-car',
@@ -109,7 +112,8 @@ const errorHandler: ErrorRequestHandler = (err, _req, res, next) => {
   if (err instanceof AirAllyError) {
     return res.status(err.status).json({ error: err.message });
   }
-  const status = typeof err?.status === 'number' && err.status >= 400 && err.status < 500 ? err.status : 500;
+  const status =
+    typeof err?.status === 'number' && err.status >= 400 && err.status < 500 ? err.status : 500;
   if (status === 500) {
     console.error('[server] Unhandled error:', err);
   }
@@ -186,7 +190,9 @@ export async function createApp({ serveClient = true }: CreateAppOptions = {}) {
       if (lat === null || lng === null) {
         return res.status(400).json({ error: 'Valid lat and lng query parameters are required.' });
       }
-      const snapshot = await getAirQualityAndForecast(lat, lng, { forceDemo: req.query.demo === 'true' });
+      const snapshot = await getAirQualityAndForecast(lat, lng, {
+        forceDemo: req.query.demo === 'true',
+      });
       return res.json(snapshot);
     }),
   );
@@ -226,12 +232,15 @@ export async function createApp({ serveClient = true }: CreateAppOptions = {}) {
       const endLat = parseCoordinate(req.query.endLat, -90, 90);
       const endLng = parseCoordinate(req.query.endLng, -180, 180);
       if (startLat === null || startLng === null || endLat === null || endLng === null) {
-        return res.status(400).json({ error: 'Valid startLat, startLng, endLat, endLng required.' });
+        return res
+          .status(400)
+          .json({ error: 'Valid startLat, startLng, endLat, endLng required.' });
       }
 
-      const mode = typeof req.query.mode === 'string' && Object.hasOwn(ROUTE_PROFILES, req.query.mode)
-        ? (req.query.mode as keyof typeof ROUTE_PROFILES)
-        : 'car';
+      const mode =
+        typeof req.query.mode === 'string' && Object.hasOwn(ROUTE_PROFILES, req.query.mode)
+          ? (req.query.mode as keyof typeof ROUTE_PROFILES)
+          : 'car';
 
       try {
         const url = `https://api.heigit.org/openrouteservice/v2/directions/${ROUTE_PROFILES[mode]}?start=${startLng},${startLat}&end=${endLng},${endLat}`;
@@ -288,7 +297,9 @@ export async function createApp({ serveClient = true }: CreateAppOptions = {}) {
           return res.status(400).json({ error: 'Invalid demo room id.' });
         }
         if (!file && !sampleId.data) {
-          return res.status(400).json({ error: 'Upload a JPG/PNG room photo (max 5 MB) or select a demo room.' });
+          return res
+            .status(400)
+            .json({ error: 'Upload a JPG/PNG room photo (max 5 MB) or select a demo room.' });
         }
 
         // Trust the file signature, not the client-declared MIME type.
@@ -361,7 +372,10 @@ export async function createApp({ serveClient = true }: CreateAppOptions = {}) {
           setHeaders(res, filePath) {
             // Vite fingerprints files under /assets, so they can be cached forever; everything else revalidates.
             const immutable = filePath.includes(`${path.sep}assets${path.sep}`);
-            res.setHeader('Cache-Control', immutable ? 'public, max-age=31536000, immutable' : 'no-cache');
+            res.setHeader(
+              'Cache-Control',
+              immutable ? 'public, max-age=31536000, immutable' : 'no-cache',
+            );
           },
         }),
       );
@@ -382,7 +396,8 @@ export async function createApp({ serveClient = true }: CreateAppOptions = {}) {
 }
 
 const isEntryPoint =
-  typeof process.argv[1] === 'string' && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href;
+  typeof process.argv[1] === 'string' &&
+  import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href;
 
 if (isEntryPoint) {
   createApp()

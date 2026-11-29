@@ -123,7 +123,7 @@ function normalizeWeights(weights: ScenarioWeights = DEFAULT_SCENARIO_WEIGHTS): 
  */
 function resolveHourlyPm25(
   hourly: ForecastHour[],
-  targetHour: number
+  targetHour: number,
 ): { pm25: number; missingHourFallbackUsed: boolean } {
   const h = ((Math.floor(targetHour) % 24) + 24) % 24;
   const exact = hourly.find((item) => item.hour === h && Number.isFinite(item.pm25));
@@ -195,9 +195,7 @@ export function evaluateTripOption(params: {
 
   // Cost estimate from user-editable fares (zero if distance === 0)
   const baseFare =
-    safeDist === 0
-      ? 0
-      : Math.max(0, params.customFare?.baseFareInr ?? factors.baseFareInr);
+    safeDist === 0 ? 0 : Math.max(0, params.customFare?.baseFareInr ?? factors.baseFareInr);
   const rawCustomPerKm = params.customFare?.farePerKmInr;
   const customPerKm =
     typeof rawCustomPerKm === 'number' && Number.isFinite(rawCustomPerKm)
@@ -304,7 +302,7 @@ export function evaluateTripScenarios(input: TripScenarioInput): ScenarioEvaluat
           departureHour: hr,
           hourly: input.hourly,
           customFare: input.customFares?.[mode],
-        })
+        }),
       );
     }
   }
@@ -368,20 +366,20 @@ export function evaluateTripScenarios(input: TripScenarioInput): ScenarioEvaluat
   const tradeoffParts: string[] = [];
   if (safetyOverride.active) {
     tradeoffParts.push(
-      `Safety first: ${formatHour24(depHour)} is hazardous (${Math.round(departurePm25)} µg/m³) — postpone or stay indoors before picking a route.`
+      `Safety first: ${formatHour24(depHour)} is hazardous (${Math.round(departurePm25)} µg/m³) — postpone or stay indoors before picking a route.`,
     );
   }
   tradeoffParts.push(
-    `Top-ranked under your weights (${normalizedWeights.exposure}% exposure, ${normalizedWeights.emissions}% emissions, ${normalizedWeights.time}% time, ${normalizedWeights.cost}% cost): ${top.modeLabel} at ${top.departureLabel} (${top.exposureUgm3h.low}–${top.exposureUgm3h.high} µg/m³-h, ${top.co2Grams.low}–${top.co2Grams.high} g CO₂, ${top.doorToDoorMinutes.low}–${top.doorToDoorMinutes.high} min, ₹${top.costInr.low}–${top.costInr.high}).`
+    `Top-ranked under your weights (${normalizedWeights.exposure}% exposure, ${normalizedWeights.emissions}% emissions, ${normalizedWeights.time}% time, ${normalizedWeights.cost}% cost): ${top.modeLabel} at ${top.departureLabel} (${top.exposureUgm3h.low}–${top.exposureUgm3h.high} µg/m³-h, ${top.co2Grams.low}–${top.co2Grams.high} g CO₂, ${top.doorToDoorMinutes.low}–${top.doorToDoorMinutes.high} min, ₹${top.costInr.low}–${top.costInr.high}).`,
   );
   if (lowestExp.id !== top.id) {
     tradeoffParts.push(
-      `Lowest exposure option is ${lowestExp.modeLabel} at ${lowestExp.departureLabel} (${lowestExp.exposureUgm3h.low}–${lowestExp.exposureUgm3h.high} µg/m³-h).`
+      `Lowest exposure option is ${lowestExp.modeLabel} at ${lowestExp.departureLabel} (${lowestExp.exposureUgm3h.low}–${lowestExp.exposureUgm3h.high} µg/m³-h).`,
     );
   }
   if (lowestEm.id !== top.id) {
     tradeoffParts.push(
-      `Lowest emissions option is ${lowestEm.modeLabel} (${lowestEm.co2Grams.low}–${lowestEm.co2Grams.high} g CO₂).`
+      `Lowest emissions option is ${lowestEm.modeLabel} (${lowestEm.co2Grams.low}–${lowestEm.co2Grams.high} g CO₂).`,
     );
   }
 
@@ -400,7 +398,7 @@ export function evaluateTripScenarios(input: TripScenarioInput): ScenarioEvaluat
  */
 export function computeWhatIfDelta(
   baseline: Omit<TripOptionMetrics, 'score' | 'rank'>,
-  whatIf: Omit<TripOptionMetrics, 'score' | 'rank'>
+  whatIf: Omit<TripOptionMetrics, 'score' | 'rank'>,
 ): WhatIfDelta {
   const exposureDeltaMidUgm3h = round1(whatIf.exposureUgm3h.mid - baseline.exposureUgm3h.mid);
   const exposureDeltaPct =

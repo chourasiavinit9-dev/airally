@@ -60,9 +60,7 @@ interface SpeechRecognitionAlternative {
   confidence: number;
 }
 
-function getSpeechRecognitionCtor():
-  | (new () => BrowserSpeechRecognition)
-  | null {
+function getSpeechRecognitionCtor(): (new () => BrowserSpeechRecognition) | null {
   if (typeof window === 'undefined') return null;
   const w = window as unknown as Record<string, unknown>;
   const Ctor =
@@ -177,7 +175,7 @@ export function useVoiceChat(lang: Language): UseVoiceChatResult {
       setVoiceStatus('speaking');
       speechSynthesis.speak(utterance);
     },
-    [isSynthAvailable]
+    [isSynthAvailable],
   );
 
   return {
@@ -190,10 +188,16 @@ export function useVoiceChat(lang: Language): UseVoiceChatResult {
     isSynthAvailable,
     availableVoiceName,
     onSpeechResult: onSpeechResultRef.current,
-    setOnSpeechResult: (cb) => { onSpeechResultRef.current = cb; },
+    setOnSpeechResult: (cb) => {
+      onSpeechResultRef.current = cb;
+    },
     onSpeechError: onSpeechErrorRef.current,
-    setOnSpeechError: (cb) => { onSpeechErrorRef.current = cb; },
+    setOnSpeechError: (cb) => {
+      onSpeechErrorRef.current = cb;
+    },
     onSpeechEnd: onSpeechEndRef.current,
-    setOnSpeechEnd: (cb) => { onSpeechEndRef.current = cb; },
+    setOnSpeechEnd: (cb) => {
+      onSpeechEndRef.current = cb;
+    },
   };
 }

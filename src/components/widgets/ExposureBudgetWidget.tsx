@@ -40,11 +40,9 @@ const ExposureBudgetWidgetInner: React.FC<ExposureBudgetWidgetProps> = ({
   const animatedHigh = useAnimatedNumber(breakdown ? breakdown.consumedRange.high : null, 420);
 
   const isEmpty =
-    !breakdown ||
-    (breakdown.consumedRange.high === 0 && breakdown.filledDotsCount === 0);
+    !breakdown || (breakdown.consumedRange.high === 0 && breakdown.filledDotsCount === 0);
 
-  const derivedStatus: WidgetState =
-    status !== 'ready' ? status : !breakdown ? 'empty' : 'ready';
+  const derivedStatus: WidgetState = status !== 'ready' ? status : !breakdown ? 'empty' : 'ready';
 
   const cols = 12;
   const dotPitch = 14;
@@ -101,7 +99,8 @@ const ExposureBudgetWidgetInner: React.FC<ExposureBudgetWidgetProps> = ({
                         : 'text-[var(--tw-good)]'
                   }`}
                 >
-                  {breakdown.percentUsedRange.low}–{breakdown.percentUsedRange.high}% of WHO 24h budget
+                  {breakdown.percentUsedRange.low}–{breakdown.percentUsedRange.high}% of WHO 24h
+                  budget
                 </span>
                 <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-[var(--tw-surface-well)] border border-[var(--tw-card-border)] text-[10px] font-medium text-[var(--tw-muted)]">
                   <ShieldCheck className="w-3 h-3 text-[var(--tw-good)]" aria-hidden="true" />
@@ -143,10 +142,8 @@ const ExposureBudgetWidgetInner: React.FC<ExposureBudgetWidgetProps> = ({
                     const row = Math.floor(dot.index / cols);
                     const cx = col * dotPitch + dotPitch / 2;
                     const cy = row * dotPitch + dotPitch / 2;
-                    const isHighlighted =
-                      selectedSource === null || dot.source === selectedSource;
-                    const isEmphasized =
-                      selectedSource !== null && dot.source === selectedSource;
+                    const isHighlighted = selectedSource === null || dot.source === selectedSource;
+                    const isEmphasized = selectedSource !== null && dot.source === selectedSource;
 
                     const commonStyle: React.CSSProperties = {
                       animationDelay: `${dot.index * 11}ms`,
@@ -154,7 +151,8 @@ const ExposureBudgetWidgetInner: React.FC<ExposureBudgetWidgetProps> = ({
                       transform: isEmphasized ? 'scale(1.16)' : undefined,
                       transformBox: 'fill-box',
                       transformOrigin: 'center',
-                      transition: 'opacity 180ms ease, transform 180ms cubic-bezier(0.16, 1, 0.3, 1)',
+                      transition:
+                        'opacity 180ms ease, transform 180ms cubic-bezier(0.16, 1, 0.3, 1)',
                     };
 
                     if (dot.source === 'outdoor') {

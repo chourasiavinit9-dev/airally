@@ -164,7 +164,7 @@ export function buildPlannedSchedule(
   baseline: HourlyScheduleSlot[],
   hourlySeries: ForecastHour[],
   profile: HouseholdProfile,
-  flags: PlanInterventionFlags
+  flags: PlanInterventionFlags,
 ): HourlyScheduleSlot[] {
   if (!flags.shiftOutdoorToCleanerWindow || hourlySeries.length === 0) {
     return baseline.map((slot) => ({ ...slot }));
@@ -212,7 +212,7 @@ function getInfiltrationTriple(profile: HouseholdProfile): RangeNumber {
  * (~22 ug/m3 for 24h = 528 ug/m3-hours per cigarette).
  */
 export function computeCigaretteEquivalentAid(
-  avoidedDoseUgm3h: RangeNumber
+  avoidedDoseUgm3h: RangeNumber,
 ): CigaretteEquivalentAid {
   const lowCigs = round1(Math.max(0, avoidedDoseUgm3h.low) / CIGARETTE_EQUIVALENT_UGM3H.high);
   const midCigs = round1(Math.max(0, avoidedDoseUgm3h.mid) / CIGARETTE_EQUIVALENT_UGM3H.mid);
@@ -238,10 +238,10 @@ export function calculateExposureReceipt(
   profile: HouseholdProfile,
   hourlySeries: ForecastHour[],
   customSchedule?: HourlyScheduleSlot[],
-  customFlags?: PlanInterventionFlags
+  customFlags?: PlanInterventionFlags,
 ): ExposureReceipt {
   const validHours = hourlySeries.filter(
-    (h) => Number.isFinite(h.pm25) && h.pm25 >= 0 && h.hour >= 0 && h.hour <= 23
+    (h) => Number.isFinite(h.pm25) && h.pm25 >= 0 && h.hour >= 0 && h.hour <= 23,
   );
 
   if (validHours.length === 0) {
@@ -317,9 +317,15 @@ export function calculateExposureReceipt(
     const purMid = flags.useDiyOrHepaPurifier ? purifierMode.mid : 1.0;
     const purHigh = flags.useDiyOrHepaPurifier ? purifierMode.high : 1.0;
 
-    const cookRetentionLow = flags.ventilateCookingAndSkipIncense ? COOKING_VENTILATION_RETENTION.low : 1.0;
-    const cookRetentionMid = flags.ventilateCookingAndSkipIncense ? COOKING_VENTILATION_RETENTION.mid : 1.0;
-    const cookRetentionHigh = flags.ventilateCookingAndSkipIncense ? COOKING_VENTILATION_RETENTION.high : 1.0;
+    const cookRetentionLow = flags.ventilateCookingAndSkipIncense
+      ? COOKING_VENTILATION_RETENTION.low
+      : 1.0;
+    const cookRetentionMid = flags.ventilateCookingAndSkipIncense
+      ? COOKING_VENTILATION_RETENTION.mid
+      : 1.0;
+    const cookRetentionHigh = flags.ventilateCookingAndSkipIncense
+      ? COOKING_VENTILATION_RETENTION.high
+      : 1.0;
 
     const planIndoorSourceLow =
       (planSlot.isCookingHour ? cookingSourceBase * cookRetentionLow : 0) +
@@ -333,15 +339,15 @@ export function calculateExposureReceipt(
 
     const indoorPmConservative = (outdoorPm * infBase.mid * sealLow + planIndoorSourceLow) * purLow;
     const indoorPmMid = (outdoorPm * infBase.mid * sealMid + planIndoorSourceMid) * purMid;
-    const indoorPmOptimistic = (outdoorPm * infBase.mid * sealHigh + planIndoorSourceHigh) * purHigh;
+    const indoorPmOptimistic =
+      (outdoorPm * infBase.mid * sealHigh + planIndoorSourceHigh) * purHigh;
 
     plannedDoseLowReduction +=
       outdoorPm * (planOutMins / 60) * planActivity * maskPen.low +
       indoorPmConservative * (planInMins / 60);
 
     plannedDoseMid +=
-      outdoorPm * (planOutMins / 60) * planActivity * maskPen.mid +
-      indoorPmMid * (planInMins / 60);
+      outdoorPm * (planOutMins / 60) * planActivity * maskPen.mid + indoorPmMid * (planInMins / 60);
 
     plannedDoseHighReduction +=
       outdoorPm * (planOutMins / 60) * planActivity * maskPen.high +
@@ -369,7 +375,8 @@ export function calculateExposureReceipt(
   const appliedInterventionIds: string[] = [];
   if (flags.sealAndCloseAtPeak) appliedInterventionIds.push('close_windows_peak', 'seal_door_gaps');
   if (flags.shiftOutdoorToCleanerWindow) appliedInterventionIds.push('shift_outdoor_window');
-  if (flags.ventilateCookingAndSkipIncense) appliedInterventionIds.push('cook_ventilated', 'skip_incense_coils');
+  if (flags.ventilateCookingAndSkipIncense)
+    appliedInterventionIds.push('cook_ventilated', 'skip_incense_coils');
   if (flags.wearN95Outdoors) appliedInterventionIds.push('n95_fit_check');
   if (flags.useDiyOrHepaPurifier) {
     appliedInterventionIds.push(profile.hasPurifier ? 'hepa_sizing' : 'diy_corsi_rosenthal');
@@ -457,11 +464,11 @@ export function computeDualLedger(params: {
 
   const signedPledgeActions = params.communityActions.reduce(
     (acc, item) => acc + (item.count > 0 ? 1 : 0),
-    0
+    0,
   );
   const cleanAirScore = Math.min(
     100,
-    Math.round(completedRatio * 70 + Math.min(3, signedPledgeActions) * 10)
+    Math.round(completedRatio * 70 + Math.min(3, signedPledgeActions) * 10),
   );
 
   let perHouseholdDayPmLow = 0;
@@ -615,7 +622,7 @@ export function pm25ToIndiaAqi(pm25: number): number {
 }
 
 export function indiaAqiToLevel(
-  indiaAqi: number
+  indiaAqi: number,
 ): 'good' | 'moderate' | 'sensitive' | 'unhealthy' | 'very_unhealthy' | 'hazardous' {
   if (indiaAqi <= 50) return 'good';
   if (indiaAqi <= 100) return 'moderate';
@@ -635,7 +642,7 @@ export function indiaAqiCategoryLabel(indiaAqi: number): string {
 }
 
 export function aqiToLevel(
-  aqi: number
+  aqi: number,
 ): 'good' | 'moderate' | 'sensitive' | 'unhealthy' | 'very_unhealthy' | 'hazardous' {
   if (aqi <= 50) return 'good';
   if (aqi <= 100) return 'moderate';
@@ -685,12 +692,12 @@ export function calculateExposureBudgetBreakdown(
   profile: HouseholdProfile,
   hourlySeries: ForecastHour[],
   customFlags?: PlanInterventionFlags,
-  totalDots = 48
+  totalDots = 48,
 ): ExposureBudgetBreakdown {
   const dailyBudgetUgm3h = round1(WHO_24H_PM25_GUIDELINE.mid * 24);
   const safeDots = Math.max(12, Math.min(96, Math.round(totalDots)));
   const validHours = hourlySeries.filter(
-    (h) => Number.isFinite(h.pm25) && h.pm25 >= 0 && h.hour >= 0 && h.hour <= 23
+    (h) => Number.isFinite(h.pm25) && h.pm25 >= 0 && h.hour >= 0 && h.hour <= 23,
   );
 
   const emptyRange: RangeNumber = { low: 0, mid: 0, high: 0 };
@@ -728,9 +735,15 @@ export function calculateExposureBudgetBreakdown(
   const cookingSourceBase = INDOOR_SOURCE_UGM3[profile.cookingFuel] ?? INDOOR_SOURCE_UGM3.lpg;
   const schoolHour = profile.schoolRunHour ?? 8;
 
-  let outLow = 0, outMid = 0, outHigh = 0;
-  let comLow = 0, comMid = 0, comHigh = 0;
-  let inLow = 0, inMid = 0, inHigh = 0;
+  let outLow = 0,
+    outMid = 0,
+    outHigh = 0;
+  let comLow = 0,
+    comMid = 0,
+    comHigh = 0;
+  let inLow = 0,
+    inMid = 0,
+    inHigh = 0;
 
   for (const slot of plannedSchedule) {
     const forecast = byHour.get(slot.hour);
@@ -755,7 +768,9 @@ export function calculateExposureBudgetBreakdown(
 
     const cookLow = flags.ventilateCookingAndSkipIncense ? COOKING_VENTILATION_RETENTION.low : 1.0;
     const cookMid = flags.ventilateCookingAndSkipIncense ? COOKING_VENTILATION_RETENTION.mid : 1.0;
-    const cookHigh = flags.ventilateCookingAndSkipIncense ? COOKING_VENTILATION_RETENTION.high : 1.0;
+    const cookHigh = flags.ventilateCookingAndSkipIncense
+      ? COOKING_VENTILATION_RETENTION.high
+      : 1.0;
 
     const srcLow =
       (slot.isCookingHour ? cookingSourceBase * cookLow : 0) +
@@ -803,7 +818,9 @@ export function calculateExposureBudgetBreakdown(
   // Fill dots proportionally to mid consumed exposure vs daily budget (capped at totalDots)
   const budgetFillFraction = Math.min(1, Math.max(0, consumedRange.mid / dailyBudgetUgm3h));
   const filledDotsCount =
-    consumedRange.mid > 0 ? Math.max(1, Math.min(safeDots, Math.round(budgetFillFraction * safeDots))) : 0;
+    consumedRange.mid > 0
+      ? Math.max(1, Math.min(safeDots, Math.round(budgetFillFraction * safeDots)))
+      : 0;
 
   const totalMid = Math.max(0.0001, consumedRange.mid);
   let outdoorDots = filledDotsCount > 0 ? Math.round((outMid / totalMid) * filledDotsCount) : 0;
@@ -857,4 +874,3 @@ export function calculateExposureBudgetBreakdown(
     dots,
   };
 }
-

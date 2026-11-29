@@ -18,9 +18,18 @@ function makeReq(ip: string): Request {
 function makeRes() {
   const ctx = { status: 200, body: undefined as unknown, headers: {} as Record<string, string> };
   const res = {
-    setHeader(k: string, v: string) { ctx.headers[k] = v; return this; },
-    status(code: number) { ctx.status = code; return this; },
-    json(b: unknown) { ctx.body = b; return this; },
+    setHeader(k: string, v: string) {
+      ctx.headers[k] = v;
+      return this;
+    },
+    status(code: number) {
+      ctx.status = code;
+      return this;
+    },
+    json(b: unknown) {
+      ctx.body = b;
+      return this;
+    },
   } as unknown as Response;
   return { res, ctx };
 }
@@ -28,7 +37,9 @@ function makeRes() {
 function call(limiter: ReturnType<typeof createRateLimiter>, ip: string) {
   const { res, ctx } = makeRes();
   let passed = false;
-  limiter(makeReq(ip), res, () => { passed = true; });
+  limiter(makeReq(ip), res, () => {
+    passed = true;
+  });
   return { passed, status: ctx.status, body: ctx.body, headers: ctx.headers };
 }
 
@@ -72,7 +83,7 @@ describe('createRateLimiter (fixed window)', () => {
     call(limiter, '192.0.2.1');
     expect(call(limiter, '192.0.2.1').passed).toBe(false); // blocked
     vi.advanceTimersByTime(1_001);
-    expect(call(limiter, '192.0.2.1').passed).toBe(true);  // window reset
+    expect(call(limiter, '192.0.2.1').passed).toBe(true); // window reset
     vi.useRealTimers();
   });
 });

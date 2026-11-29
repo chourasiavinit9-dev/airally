@@ -126,7 +126,7 @@ describe('LruCache', () => {
     cache.set('a', 1);
     cache.set('b', 2);
     cache.set('a', 10); // update — 'a' becomes MRU; 'b' is LRU
-    cache.set('c', 3);  // should evict 'b'
+    cache.set('c', 3); // should evict 'b'
     expect(cache.get('b')).toBeNull();
     expect(cache.get('a')).toBe(10);
   });
@@ -134,8 +134,12 @@ describe('LruCache', () => {
 
 // ── Request Coalescing ────────────────────────────────────────────────────────
 describe('withCoalescing', () => {
-  beforeEach(() => { vi.useFakeTimers(); });
-  afterEach(() => { vi.useRealTimers(); });
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
 
   it('concurrent calls share a single in-flight Promise', async () => {
     const inflight = new Map<string, Promise<number>>();

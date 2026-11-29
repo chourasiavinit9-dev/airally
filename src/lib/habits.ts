@@ -1,12 +1,6 @@
 import { z } from 'zod';
 
-export const HabitAxisSchema = z.enum([
-  'commute',
-  'cooking',
-  'ventilation',
-  'mask',
-  'community',
-]);
+export const HabitAxisSchema = z.enum(['commute', 'cooking', 'ventilation', 'mask', 'community']);
 export type HabitAxis = z.infer<typeof HabitAxisSchema>;
 
 export const HabitDayEntrySchema = z.object({
@@ -87,7 +81,7 @@ export function writeHabitLogToStorage(log: HabitLog): void {
 export function computeHabitSummary(
   rawLog: HabitLog,
   referenceDate: Date = new Date(),
-  heatmapDays = 35
+  heatmapDays = 35,
 ): HabitSummary {
   const parsed = HabitLogSchema.safeParse(rawLog);
   const log = parsed.success ? parsed.data : [];
@@ -170,7 +164,13 @@ export function computeHabitSummary(
     const count = byDate.get(key)?.completedCount ?? 0;
     const level: 0 | 1 | 2 | 3 = count === 0 ? 0 : count === 1 ? 1 : count <= 3 ? 2 : 3;
     const patternLabel =
-      level === 0 ? 'None' : level === 1 ? '1 action' : level === 2 ? `${count} actions` : `${count}+ actions`;
+      level === 0
+        ? 'None'
+        : level === 1
+          ? '1 action'
+          : level === 2
+            ? `${count} actions`
+            : `${count}+ actions`;
     heatmap.push({ date: key, completedCount: count, level, patternLabel });
   }
 
@@ -216,7 +216,7 @@ export function upsertTodayHabitEntry(
     joinedPledgesCount: number;
     extraAxes?: Partial<Record<HabitAxis, number>>;
     today?: Date;
-  }
+  },
 ): HabitLog {
   const todayStr = formatIsoDate(params.today ?? new Date());
   const axes = {
@@ -224,7 +224,10 @@ export function upsertTodayHabitEntry(
     cooking: Math.min(5, Math.max(0, params.extraAxes?.cooking ?? 0)),
     ventilation: Math.min(5, Math.max(0, params.extraAxes?.ventilation ?? 0)),
     mask: Math.min(5, Math.max(0, params.extraAxes?.mask ?? 0)),
-    community: Math.min(5, Math.max(0, params.joinedPledgesCount + (params.extraAxes?.community ?? 0))),
+    community: Math.min(
+      5,
+      Math.max(0, params.joinedPledgesCount + (params.extraAxes?.community ?? 0)),
+    ),
   };
 
   for (const cat of params.completedCategories) {
@@ -237,11 +240,11 @@ export function upsertTodayHabitEntry(
   const extraCount = Object.values(params.extraAxes ?? {}).reduce((sum, n) => sum + (n ?? 0), 0);
   const completedCount = Math.min(
     20,
-    params.completedCategories.length + (params.joinedPledgesCount > 0 ? 1 : 0) + extraCount
+    params.completedCategories.length + (params.joinedPledgesCount > 0 ? 1 : 0) + extraCount,
   );
 
   const filtered = existing.filter((e) => e.date !== todayStr);
   return [...filtered, { date: todayStr, completedCount, axes }].sort((a, b) =>
-    a.date.localeCompare(b.date)
+    a.date.localeCompare(b.date),
   );
 }

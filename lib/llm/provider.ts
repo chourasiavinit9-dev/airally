@@ -104,7 +104,7 @@ export function getAiStatus(env: NodeJS.ProcessEnv = process.env): AiStatusPaylo
 
 function getCredentialsFor(
   provider: LlmProvider,
-  env: NodeJS.ProcessEnv = process.env
+  env: NodeJS.ProcessEnv = process.env,
 ): { apiKey: string; model: string } | null {
   if (provider === 'anthropic') {
     const apiKey = env.ANTHROPIC_API_KEY?.trim();
@@ -129,7 +129,7 @@ async function withTimeoutAndRetry<T>(
   operation: (signal: AbortSignal) => Promise<T>,
   timeoutMs: number,
   retries: number,
-  retryDelayMs: number
+  retryDelayMs: number,
 ): Promise<T> {
   let lastErr: unknown;
   for (let attempt = 0; attempt <= retries; attempt++) {
@@ -155,12 +155,7 @@ function toGeminiFunctionDecls(tools: ToolSpec[]): FunctionDeclaration[] {
     const props: Record<string, { type: Type; description?: string }> = {};
     for (const [k, v] of Object.entries(t.parameters.properties)) {
       props[k] = {
-        type:
-          v.type === 'number'
-            ? Type.NUMBER
-            : v.type === 'boolean'
-              ? Type.BOOLEAN
-              : Type.STRING,
+        type: v.type === 'number' ? Type.NUMBER : v.type === 'boolean' ? Type.BOOLEAN : Type.STRING,
         description: v.description,
       };
     }
@@ -180,7 +175,7 @@ async function callAnthropicMessages(
   apiKey: string,
   body: Record<string, unknown>,
   signal: AbortSignal,
-  fetchFn: typeof fetch
+  fetchFn: typeof fetch,
 ): Promise<{
   stop_reason?: string;
   content?: Array<
@@ -220,7 +215,7 @@ export async function generateLlmText(
     messages: ChatTurn[];
     maxTokens?: number;
     jsonMode?: boolean;
-  } & ProviderOptions
+  } & ProviderOptions,
 ): Promise<LlmResult> {
   const provider = selectLlmProvider();
   const creds = getCredentialsFor(provider);
@@ -247,9 +242,11 @@ export async function generateLlmText(
               messages: params.messages.map((m) => ({ role: m.role, content: m.content })),
             },
             signal,
-            fetchFn
+            fetchFn,
           );
-          const textPart = data.content?.find((c): c is { type: 'text'; text?: string } => c.type === 'text');
+          const textPart = data.content?.find(
+            (c): c is { type: 'text'; text?: string } => c.type === 'text',
+          );
           if (!textPart?.text?.trim()) throw new Error('Empty Anthropic response');
           return textPart.text.trim();
         }
@@ -274,7 +271,7 @@ export async function generateLlmText(
       },
       timeoutMs,
       retries,
-      retryDelayMs
+      retryDelayMs,
     );
     return { ok: true, text, provider };
   } catch {
@@ -294,7 +291,7 @@ export async function generateLlmWithTools(
     executeTool: (name: string) => Promise<unknown>;
     maxRounds?: number;
     maxTokens?: number;
-  } & ProviderOptions
+  } & ProviderOptions,
 ): Promise<LlmResult> {
   const provider = selectLlmProvider();
   const creds = getCredentialsFor(provider);
@@ -333,17 +330,19 @@ export async function generateLlmWithTools(
                 messages,
               },
               signal,
-              fetchFn
+              fetchFn,
             ),
           timeoutMs,
           retries,
-          retryDelayMs
+          retryDelayMs,
         );
 
         const blocks = data.content ?? [];
         const toolUses = blocks.filter(
-          (b): b is { type: 'tool_use'; id: string; name: string; input?: Record<string, unknown> } =>
-            b.type === 'tool_use'
+          (
+            b,
+          ): b is { type: 'tool_use'; id: string; name: string; input?: Record<string, unknown> } =>
+            b.type === 'tool_use',
         );
 
         if (toolUses.length > 0) {
@@ -361,7 +360,9 @@ export async function generateLlmWithTools(
           continue;
         }
 
-        const textBlock = blocks.find((b): b is { type: 'text'; text?: string } => b.type === 'text');
+        const textBlock = blocks.find(
+          (b): b is { type: 'text'; text?: string } => b.type === 'text',
+        );
         if (textBlock?.text?.trim()) {
           return { ok: true, text: textBlock.text.trim(), provider };
         }
@@ -391,7 +392,7 @@ export async function generateLlmWithTools(
           }),
         timeoutMs,
         retries,
-        retryDelayMs
+        retryDelayMs,
       );
 
       const candidateContent = response.candidates?.[0]?.content;
@@ -436,7 +437,7 @@ export async function generateLlmVision(
     mimeType: 'image/jpeg' | 'image/png';
     prompt: string;
     maxTokens?: number;
-  } & ProviderOptions
+  } & ProviderOptions,
 ): Promise<LlmResult> {
   const provider = selectLlmProvider();
   const creds = getCredentialsFor(provider);
@@ -477,9 +478,11 @@ export async function generateLlmVision(
               ],
             },
             signal,
-            fetchFn
+            fetchFn,
           );
-          const textPart = data.content?.find((c): c is { type: 'text'; text?: string } => c.type === 'text');
+          const textPart = data.content?.find(
+            (c): c is { type: 'text'; text?: string } => c.type === 'text',
+          );
           if (!textPart?.text?.trim()) throw new Error('Empty Anthropic vision response');
           return textPart.text.trim();
         }
@@ -521,7 +524,7 @@ export async function generateLlmVision(
       },
       timeoutMs,
       retries,
-      retryDelayMs
+      retryDelayMs,
     );
     return { ok: true, text, provider };
   } catch {

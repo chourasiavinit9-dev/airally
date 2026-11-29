@@ -1,11 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import {
-  AlertOctagon,
-  ArrowRight,
-  Info,
-  Sliders,
-  Sparkles,
-} from 'lucide-react';
+import { AlertOctagon, ArrowRight, Info, Sliders, Sparkles } from 'lucide-react';
 import type { AirQualitySnapshot, HouseholdProfile } from '../../lib/types.ts';
 import {
   ALL_TRANSPORT_MODES,
@@ -56,14 +50,14 @@ export const RoutePlannerView: React.FC<RoutePlannerViewProps> = ({
     'carpool',
   ]);
   const [weights, setWeights] = useState<ScenarioWeights>(DEFAULT_SCENARIO_WEIGHTS);
-  const [customFares, setCustomFares] = useState<Partial<Record<TransportMode, CustomFareOverride>>>({});
+  const [customFares, setCustomFares] = useState<
+    Partial<Record<TransportMode, CustomFareOverride>>
+  >({});
   const [showFares, setShowFares] = useState(false);
 
   // What-If simulator controls (live before/after comparison via the exact same engine)
   const [whatIfMode, setWhatIfMode] = useState<TransportMode>(noCostOnly ? 'walk' : 'metro');
-  const [whatIfHour, setWhatIfHour] = useState<number>(
-    airQuality?.bestWindow.startHour ?? 13
-  );
+  const [whatIfHour, setWhatIfHour] = useState<number>(airQuality?.bestWindow.startHour ?? 13);
   const [whatIfDistanceKm, setWhatIfDistanceKm] = useState<number>(6);
 
   const hasSensitiveMember = useMemo(
@@ -73,9 +67,9 @@ export const RoutePlannerView: React.FC<RoutePlannerViewProps> = ({
           m.ageGroup === 'infant' ||
           m.ageGroup === 'child' ||
           m.ageGroup === 'senior' ||
-          m.conditions.some((c) => c !== 'none')
+          m.conditions.some((c) => c !== 'none'),
       ),
-    [profile.members]
+    [profile.members],
   );
 
   const hourly = airQuality?.hourly ?? [];
@@ -85,7 +79,7 @@ export const RoutePlannerView: React.FC<RoutePlannerViewProps> = ({
       noCostOnly
         ? selectedModes.filter((m) => TRANSPORT_MODE_ASSUMPTIONS[m].isZeroCostDefault)
         : selectedModes,
-    [selectedModes, noCostOnly]
+    [selectedModes, noCostOnly],
   );
 
   const evaluation = useMemo(
@@ -100,24 +94,34 @@ export const RoutePlannerView: React.FC<RoutePlannerViewProps> = ({
         customFares,
         noCostOnly,
       }),
-    [distanceKm, departureHour, activeModes, hourly, hasSensitiveMember, weights, customFares, noCostOnly]
+    [
+      distanceKm,
+      departureHour,
+      activeModes,
+      hourly,
+      hasSensitiveMember,
+      weights,
+      customFares,
+      noCostOnly,
+    ],
   );
 
   const effectiveWhatIfMode: TransportMode =
-    noCostOnly && !TRANSPORT_MODE_ASSUMPTIONS[whatIfMode].isZeroCostDefault
-      ? 'walk'
-      : whatIfMode;
+    noCostOnly && !TRANSPORT_MODE_ASSUMPTIONS[whatIfMode].isZeroCostDefault ? 'walk' : whatIfMode;
 
   const baselineTrip = useMemo(
     () =>
       evaluateTripOption({
-        mode: noCostOnly && !TRANSPORT_MODE_ASSUMPTIONS[usualMode].isZeroCostDefault ? 'walk' : usualMode,
+        mode:
+          noCostOnly && !TRANSPORT_MODE_ASSUMPTIONS[usualMode].isZeroCostDefault
+            ? 'walk'
+            : usualMode,
         distanceKm,
         departureHour,
         hourly,
         customFare: customFares[usualMode],
       }),
-    [usualMode, distanceKm, departureHour, hourly, customFares, noCostOnly]
+    [usualMode, distanceKm, departureHour, hourly, customFares, noCostOnly],
   );
 
   const whatIfTrip = useMemo(
@@ -129,12 +133,12 @@ export const RoutePlannerView: React.FC<RoutePlannerViewProps> = ({
         hourly,
         customFare: customFares[effectiveWhatIfMode],
       }),
-    [effectiveWhatIfMode, whatIfDistanceKm, whatIfHour, hourly, customFares]
+    [effectiveWhatIfMode, whatIfDistanceKm, whatIfHour, hourly, customFares],
   );
 
   const whatIfDelta = useMemo(
     () => computeWhatIfDelta(baselineTrip, whatIfTrip),
-    [baselineTrip, whatIfTrip]
+    [baselineTrip, whatIfTrip],
   );
 
   const toggleMode = (mode: TransportMode) => {
@@ -143,7 +147,7 @@ export const RoutePlannerView: React.FC<RoutePlannerViewProps> = ({
         ? prev.length > 1
           ? prev.filter((m) => m !== mode)
           : prev
-        : [...prev, mode]
+        : [...prev, mode],
     );
   };
 
@@ -154,14 +158,11 @@ export const RoutePlannerView: React.FC<RoutePlannerViewProps> = ({
           <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[var(--retro-ink)]">
             Clean-Air Route Planner &amp; What-If Simulator
           </h1>
-          {noCostOnly && (
-            <span className="retro-highlight-bar text-xs">
-              ₹0 No-Cost Mode ON
-            </span>
-          )}
+          {noCostOnly && <span className="retro-highlight-bar text-xs">₹0 No-Cost Mode ON</span>}
         </div>
         <p className="text-xs sm:text-sm text-[var(--retro-ink-soft)] leading-relaxed">
-          Compare modes and departure times across PM2.5 exposure, CO₂ &amp; PM2.5 emissions, door-to-door time, and cost as honest low–high ranges.
+          Compare modes and departure times across PM2.5 exposure, CO₂ &amp; PM2.5 emissions,
+          door-to-door time, and cost as honest low–high ranges.
         </p>
       </div>
 
@@ -248,11 +249,7 @@ export const RoutePlannerView: React.FC<RoutePlannerViewProps> = ({
                 <Sliders className="w-3.5 h-3.5" aria-hidden="true" />
               </span>
             </button>
-            <button
-              type="button"
-              onClick={onOpenAssumptions}
-              className="retro-btn text-xs"
-            >
+            <button type="button" onClick={onOpenAssumptions} className="retro-btn text-xs">
               Assumptions
             </button>
           </div>
@@ -265,7 +262,7 @@ export const RoutePlannerView: React.FC<RoutePlannerViewProps> = ({
           </span>
           <div className="flex flex-wrap gap-2.5">
             {ALL_TRANSPORT_MODES.filter((m) =>
-              noCostOnly ? TRANSPORT_MODE_ASSUMPTIONS[m].isZeroCostDefault : true
+              noCostOnly ? TRANSPORT_MODE_ASSUMPTIONS[m].isZeroCostDefault : true,
             ).map((mode) => {
               const meta = TRANSPORT_MODE_ASSUMPTIONS[mode];
               const active = activeModes.includes(mode);
@@ -288,36 +285,36 @@ export const RoutePlannerView: React.FC<RoutePlannerViewProps> = ({
         {/* Optional Editable Fare Rates */}
         {showFares && !noCostOnly && (
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-4 retro-dashed-rule">
-            {ALL_TRANSPORT_MODES.filter((m) => !TRANSPORT_MODE_ASSUMPTIONS[m].isZeroCostDefault).map(
-              (mode) => {
-                const def = TRANSPORT_MODE_ASSUMPTIONS[mode];
-                const cur = customFares[mode]?.farePerKmInr ?? def.defaultFareInrPerKm.mid;
-                return (
-                  <label key={mode} className="text-xs space-y-1">
-                    <span className="font-bold text-[var(--retro-ink-soft)] block">
-                      {def.label} (₹/km)
-                    </span>
-                    <input
-                      type="number"
-                      min={0}
-                      max={100}
-                      step={0.5}
-                      value={cur}
-                      onChange={(e) =>
-                        setCustomFares((prev) => ({
-                          ...prev,
-                          [mode]: {
-                            ...prev[mode],
-                            farePerKmInr: Math.max(0, Number(e.target.value) || 0),
-                          },
-                        }))
-                      }
-                      className="w-full min-h-[44px] px-2.5 font-mono-tabular text-xs font-bold"
-                    />
-                  </label>
-                );
-              }
-            )}
+            {ALL_TRANSPORT_MODES.filter(
+              (m) => !TRANSPORT_MODE_ASSUMPTIONS[m].isZeroCostDefault,
+            ).map((mode) => {
+              const def = TRANSPORT_MODE_ASSUMPTIONS[mode];
+              const cur = customFares[mode]?.farePerKmInr ?? def.defaultFareInrPerKm.mid;
+              return (
+                <label key={mode} className="text-xs space-y-1">
+                  <span className="font-bold text-[var(--retro-ink-soft)] block">
+                    {def.label} (₹/km)
+                  </span>
+                  <input
+                    type="number"
+                    min={0}
+                    max={100}
+                    step={0.5}
+                    value={cur}
+                    onChange={(e) =>
+                      setCustomFares((prev) => ({
+                        ...prev,
+                        [mode]: {
+                          ...prev[mode],
+                          farePerKmInr: Math.max(0, Number(e.target.value) || 0),
+                        },
+                      }))
+                    }
+                    className="w-full min-h-[44px] px-2.5 font-mono-tabular text-xs font-bold"
+                  />
+                </label>
+              );
+            })}
           </div>
         )}
 
@@ -329,8 +326,8 @@ export const RoutePlannerView: React.FC<RoutePlannerViewProps> = ({
             </span>
             <span className="retro-highlight-bar text-[11px]">
               Exposure {evaluation.normalizedWeights.exposure}% · Emissions{' '}
-              {evaluation.normalizedWeights.emissions}% · Time {evaluation.normalizedWeights.time}% ·
-              Cost {evaluation.normalizedWeights.cost}%
+              {evaluation.normalizedWeights.emissions}% · Time {evaluation.normalizedWeights.time}%
+              · Cost {evaluation.normalizedWeights.cost}%
             </span>
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
@@ -369,9 +366,7 @@ export const RoutePlannerView: React.FC<RoutePlannerViewProps> = ({
           <Sparkles className="w-4 h-4" aria-hidden="true" />
           <span>Deterministic Trade-Off Summary</span>
         </div>
-        <p className="text-sm font-medium leading-relaxed">
-          {evaluation.tradeoffExplanation}
-        </p>
+        <p className="text-sm font-medium leading-relaxed">{evaluation.tradeoffExplanation}</p>
         <p className="text-xs flex items-start gap-1.5 pt-2 border-t border-dashed border-[#111111]/40">
           <Info className="w-3.5 h-3.5 shrink-0 mt-0.5" aria-hidden="true" />
           <span>{evaluation.limitationNote}</span>
@@ -391,26 +386,40 @@ export const RoutePlannerView: React.FC<RoutePlannerViewProps> = ({
         <table className="w-full text-left border-collapse text-xs sm:text-sm min-w-[680px]">
           <thead>
             <tr className="border-b-[1.5px] border-[var(--retro-border)] text-[var(--retro-ink)] text-[11px] uppercase">
-              <th scope="col" className="py-2.5 pr-3">Rank</th>
-              <th scope="col" className="py-2.5 pr-3">Mode &amp; Departure</th>
-              <th scope="col" className="py-2.5 pr-3">Exposure (µg/m³-h)</th>
-              <th scope="col" className="py-2.5 pr-3">Emissions (CO₂ / PM2.5)</th>
-              <th scope="col" className="py-2.5 pr-3">Door-to-Door</th>
-              <th scope="col" className="py-2.5 pr-3">Est. Cost</th>
-              <th scope="col" className="py-2.5">Score</th>
+              <th scope="col" className="py-2.5 pr-3">
+                Rank
+              </th>
+              <th scope="col" className="py-2.5 pr-3">
+                Mode &amp; Departure
+              </th>
+              <th scope="col" className="py-2.5 pr-3">
+                Exposure (µg/m³-h)
+              </th>
+              <th scope="col" className="py-2.5 pr-3">
+                Emissions (CO₂ / PM2.5)
+              </th>
+              <th scope="col" className="py-2.5 pr-3">
+                Door-to-Door
+              </th>
+              <th scope="col" className="py-2.5 pr-3">
+                Est. Cost
+              </th>
+              <th scope="col" className="py-2.5">
+                Score
+              </th>
             </tr>
           </thead>
           <tbody className="divide-y divide-dashed divide-[var(--retro-rule)]">
             {evaluation.options.slice(0, 12).map((opt) => (
               <tr
                 key={opt.id}
-                className={opt.rank === 1 ? 'bg-[#f3fa8e]/45 dark:bg-[#b287f5]/15 font-semibold' : ''}
+                className={
+                  opt.rank === 1 ? 'bg-[#f3fa8e]/45 dark:bg-[#b287f5]/15 font-semibold' : ''
+                }
               >
                 <td className="py-3 pr-3 font-mono-tabular">
                   {opt.rank === 1 ? (
-                    <span className="retro-highlight-bar text-xs">
-                      #01 ★
-                    </span>
+                    <span className="retro-highlight-bar text-xs">#01 ★</span>
                   ) : (
                     <span className="retro-step-num text-sm">
                       #{String(opt.rank).padStart(2, '0')}
@@ -420,7 +429,9 @@ export const RoutePlannerView: React.FC<RoutePlannerViewProps> = ({
                 <td className="py-3 pr-3">
                   <div className="flex flex-wrap items-center gap-1.5">
                     <span aria-hidden="true">{opt.modeSymbol}</span>
-                    <span className="retro-display font-extrabold text-[var(--retro-ink)]">{opt.modeLabel}</span>
+                    <span className="retro-display font-extrabold text-[var(--retro-ink)]">
+                      {opt.modeLabel}
+                    </span>
                     <span className="font-mono-tabular text-xs font-bold text-[var(--retro-muted)]">
                       @ {opt.departureLabel}
                     </span>
@@ -464,20 +475,23 @@ export const RoutePlannerView: React.FC<RoutePlannerViewProps> = ({
             &ldquo;What if?&rdquo; Trip Simulator
           </h2>
           <p className="text-xs text-[var(--retro-muted)] mt-0.5">
-            Change mode, departure time, or trip distance to see instant before/after exposure and emission deltas via the same engine.
+            Change mode, departure time, or trip distance to see instant before/after exposure and
+            emission deltas via the same engine.
           </p>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <label className="text-xs space-y-1.5">
-            <span className="retro-display font-extrabold uppercase text-[var(--retro-ink)] block">What-If Mode</span>
+            <span className="retro-display font-extrabold uppercase text-[var(--retro-ink)] block">
+              What-If Mode
+            </span>
             <select
               value={effectiveWhatIfMode}
               onChange={(e) => setWhatIfMode(e.target.value as TransportMode)}
               className="w-full min-h-[44px] px-3 text-sm font-bold"
             >
               {ALL_TRANSPORT_MODES.filter((m) =>
-                noCostOnly ? TRANSPORT_MODE_ASSUMPTIONS[m].isZeroCostDefault : true
+                noCostOnly ? TRANSPORT_MODE_ASSUMPTIONS[m].isZeroCostDefault : true,
               ).map((mode) => (
                 <option key={mode} value={mode}>
                   {TRANSPORT_MODE_ASSUMPTIONS[mode].label}
@@ -487,7 +501,9 @@ export const RoutePlannerView: React.FC<RoutePlannerViewProps> = ({
           </label>
 
           <label className="text-xs space-y-1.5">
-            <span className="retro-display font-extrabold uppercase text-[var(--retro-ink)] block">What-If Departure</span>
+            <span className="retro-display font-extrabold uppercase text-[var(--retro-ink)] block">
+              What-If Departure
+            </span>
             <select
               value={whatIfHour}
               onChange={(e) => setWhatIfHour(Number(e.target.value))}
@@ -502,7 +518,9 @@ export const RoutePlannerView: React.FC<RoutePlannerViewProps> = ({
           </label>
 
           <label className="text-xs space-y-1.5">
-            <span className="retro-display font-extrabold uppercase text-[var(--retro-ink)] block">What-If Distance (km)</span>
+            <span className="retro-display font-extrabold uppercase text-[var(--retro-ink)] block">
+              What-If Distance (km)
+            </span>
             <input
               type="number"
               min={0}
@@ -518,7 +536,9 @@ export const RoutePlannerView: React.FC<RoutePlannerViewProps> = ({
         {/* Before / After Delta Cards: Paper -> Obsidian Delta -> Electric Lilac */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-stretch">
           <div className="kpi-tile p-4 text-xs space-y-1.5">
-            <div className="retro-display font-extrabold text-[var(--retro-muted)] uppercase">01 · Usual Baseline</div>
+            <div className="retro-display font-extrabold text-[var(--retro-muted)] uppercase">
+              01 · Usual Baseline
+            </div>
             <div className="retro-display font-extrabold text-base text-[var(--retro-ink)]">
               {baselineTrip.modeLabel} @ {baselineTrip.departureLabel}
             </div>
@@ -550,7 +570,9 @@ export const RoutePlannerView: React.FC<RoutePlannerViewProps> = ({
           </div>
 
           <div className="retro-card-lilac p-4 text-xs space-y-1.5">
-            <div className="retro-display font-extrabold text-[#111111] uppercase">02 · What-If Choice</div>
+            <div className="retro-display font-extrabold text-[#111111] uppercase">
+              02 · What-If Choice
+            </div>
             <div className="retro-display font-extrabold text-base text-[#111111]">
               {whatIfTrip.modeLabel} @ {whatIfTrip.departureLabel}
             </div>
@@ -563,7 +585,9 @@ export const RoutePlannerView: React.FC<RoutePlannerViewProps> = ({
           </div>
         </div>
 
-        <p className="text-xs text-[var(--retro-ink-soft)] pt-2 retro-dashed-rule">{whatIfDelta.summary}</p>
+        <p className="text-xs text-[var(--retro-ink-soft)] pt-2 retro-dashed-rule">
+          {whatIfDelta.summary}
+        </p>
       </section>
     </div>
   );

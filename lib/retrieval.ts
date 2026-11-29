@@ -22,9 +22,45 @@ export const GuidanceEntrySchema = z.object({
 export type GuidanceEntry = z.infer<typeof GuidanceEntrySchema>;
 
 const STOPWORDS = new Set([
-  'the', 'is', 'in', 'at', 'of', 'a', 'an', 'and', 'or', 'for', 'to', 'on', 'with', 'how', 'what',
-  'when', 'why', 'can', 'should', 'my', 'our', 'we', 'i', 'you', 'your', 'this', 'that', 'today',
-  'are', 'do', 'does', 'if', 'be', 'it', 'by', 'from', 'as', 'into', 'than',
+  'the',
+  'is',
+  'in',
+  'at',
+  'of',
+  'a',
+  'an',
+  'and',
+  'or',
+  'for',
+  'to',
+  'on',
+  'with',
+  'how',
+  'what',
+  'when',
+  'why',
+  'can',
+  'should',
+  'my',
+  'our',
+  'we',
+  'i',
+  'you',
+  'your',
+  'this',
+  'that',
+  'today',
+  'are',
+  'do',
+  'does',
+  'if',
+  'be',
+  'it',
+  'by',
+  'from',
+  'as',
+  'into',
+  'than',
 ]);
 
 // Cross-lingual bridges so Hindi / Bengali user questions match English guidance & hacks reliably
@@ -79,7 +115,7 @@ export interface ScoredItem<T> {
 export function scoreTfIdf<T>(
   query: string,
   docs: Array<{ item: T; text: string }>,
-  limit: number
+  limit: number,
 ): Array<ScoredItem<T>> {
   const qTokens = tokenizeForRetrieval(query);
   if (qTokens.length === 0 || docs.length === 0) return [];
@@ -114,7 +150,11 @@ export function scoreTfIdf<T>(
       } else {
         // Light prefix match for stems like cook/cooking, filter/filtration
         for (const [docTok, dCount] of tf.entries()) {
-          if (docTok.length >= 4 && qt.length >= 4 && (docTok.startsWith(qt) || qt.startsWith(docTok))) {
+          if (
+            docTok.length >= 4 &&
+            qt.length >= 4 &&
+            (docTok.startsWith(qt) || qt.startsWith(docTok))
+          ) {
             const idf = Math.log(1 + N / (1 + (df.get(docTok) ?? 0)));
             score += 0.5 * (1 + Math.log(dCount)) * idf;
           }
@@ -157,7 +197,7 @@ export function clearGuidanceCache(): void {
  */
 export function retrieveContextMatches(
   query: string,
-  options?: { guidanceTopK?: number; hacksTopK?: number }
+  options?: { guidanceTopK?: number; hacksTopK?: number },
 ): {
   guidance: Array<ScoredItem<GuidanceEntry>>;
   hacks: Array<ScoredItem<HackEntry>>;
@@ -174,7 +214,7 @@ export function retrieveContextMatches(
       item: g,
       text: `${g.title} ${g.topic} ${g.summary} ${g.source}`,
     })),
-    guidanceTopK
+    guidanceTopK,
   );
 
   const hackMatches = scoreTfIdf(
@@ -183,7 +223,7 @@ export function retrieveContextMatches(
       item: h,
       text: `${h.title} ${h.steps.join(' ')} ${h.tags.join(' ')} ${h.evidence_note}`,
     })),
-    hacksTopK
+    hacksTopK,
   );
 
   return { guidance, hacks: hackMatches };

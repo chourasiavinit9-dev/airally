@@ -12,11 +12,7 @@
  */
 import { z } from 'zod';
 import { getAirQualityAndForecast, getFilteredHacks } from './data-tools.ts';
-import {
-  calculateExposureReceipt,
-  indiaAqiCategoryLabel,
-  pm25ToIndiaAqi,
-} from './exposure.ts';
+import { calculateExposureReceipt, indiaAqiCategoryLabel, pm25ToIndiaAqi } from './exposure.ts';
 import { generateLlmText, selectLlmProvider, type ProviderOptions } from './llm/provider.ts';
 import { makeCacheKey } from './hash.ts';
 import { LruCache, withCoalescing } from './lruCache.ts';
@@ -43,9 +39,7 @@ import { stripControlChars } from '../server/security.ts';
 export const AssistantTurnSchema = z.object({
   role: z.enum(['user', 'assistant']),
   // Assistant replies can be up to 1600 chars; accept and normalize cleanly on follow-up turns.
-  content: z
-    .string()
-    .transform((s) => stripControlChars(s).slice(0, 2000)),
+  content: z.string().transform((s) => stripControlChars(s).slice(0, 2000)),
 });
 
 const AssistantMemberSchema = z.object({
@@ -66,20 +60,40 @@ const AssistantProfileSchema: z.ZodType<HouseholdProfile> = z.object({
   pincode: z
     .string()
     .nullish()
-    .transform((v) => String(v ?? '').trim().slice(0, 12)),
+    .transform((v) =>
+      String(v ?? '')
+        .trim()
+        .slice(0, 12),
+    ),
   lat: z.coerce.number().min(-90).max(90),
   lng: z.coerce.number().min(-180).max(180),
   members: z
     .array(AssistantMemberSchema)
     .max(12)
     .transform((arr) =>
-      arr.length > 0 ? arr : [{ id: 'm1', label: 'Family member', ageGroup: 'adult' as const, conditions: ['none' as const] }]
+      arr.length > 0
+        ? arr
+        : [
+            {
+              id: 'm1',
+              label: 'Family member',
+              ageGroup: 'adult' as const,
+              conditions: ['none' as const],
+            },
+          ],
     ),
   homeType: HomeTypeSchema.catch('apartment'),
   windows: WindowSealSchema.catch('leaky'),
   cookingFuel: CookingFuelSchema.catch('lpg'),
   commuteMode: CommuteModeSchema.catch('two_wheeler'),
-  schoolRunHour: z.number().int().min(5).max(11).nullish().catch(null).transform((v) => v ?? null),
+  schoolRunHour: z
+    .number()
+    .int()
+    .min(5)
+    .max(11)
+    .nullish()
+    .catch(null)
+    .transform((v) => v ?? null),
   outdoorWork: z.boolean().nullish().transform(Boolean),
   budgetTier: BudgetTierSchema.catch('500'),
   language: LanguageSchema.catch('en'),
@@ -89,11 +103,11 @@ const AssistantProfileSchema: z.ZodType<HouseholdProfile> = z.object({
 
 const OptionalLatSchema = z.preprocess(
   (v) => (v === null || v === undefined || v === '' ? undefined : v),
-  z.coerce.number().min(-90).max(90).optional()
+  z.coerce.number().min(-90).max(90).optional(),
 );
 const OptionalLngSchema = z.preprocess(
   (v) => (v === null || v === undefined || v === '' ? undefined : v),
-  z.coerce.number().min(-180).max(180).optional()
+  z.coerce.number().min(-180).max(180).optional(),
 );
 
 export const AssistantRequestSchema = z.object({
@@ -140,7 +154,7 @@ const LlmAssistantJsonSchema = z.object({
       z.object({
         kind: z.enum(['data', 'rule', 'guidance', 'hack']),
         ref: z.string().min(2).max(240),
-      })
+      }),
     )
     .max(6)
     .default([]),
@@ -300,7 +314,10 @@ function composeRetrievalResponse(params: {
 
   const why: AssistantWhyItem[] = [
     { kind: 'data', ref: `PM2.5 ${aq.pm25} µg/m³ · India AQI ${indiaAqi} (${categoryLabel})` },
-    { kind: 'rule', ref: `Best window ${bestStart}–${bestEnd} (avg ${aq.bestWindow.avgPm25} µg/m³)` },
+    {
+      kind: 'rule',
+      ref: `Best window ${bestStart}–${bestEnd} (avg ${aq.bestWindow.avgPm25} µg/m³)`,
+    },
   ];
   if (topHack) {
     why.push({ kind: 'hack', ref: `${topHack.title} [${topHack.cost_tier}]` });
@@ -328,7 +345,11 @@ function extractJsonObject(raw: string): unknown {
 
 export interface AssistantDependencies {
   providerOptions?: ProviderOptions;
-  fetchAirQuality?: (lat: number, lng: number, opts?: { forceDemo?: boolean }) => Promise<AirQualitySnapshot>;
+  fetchAirQuality?: (
+    lat: number,
+    lng: number,
+    opts?: { forceDemo?: boolean },
+  ) => Promise<AirQualitySnapshot>;
 }
 
 const ASSISTANT_CACHE_TTL_MS = 2 * 60 * 1000;
@@ -348,7 +369,7 @@ export function clearAssistantCache(): void {
  */
 export async function answerWithAssistant(
   rawInput: unknown,
-  deps?: AssistantDependencies
+  deps?: AssistantDependencies,
 ): Promise<AssistantResponsePayload> {
   const parsed = AssistantRequestSchema.parse(rawInput);
   const lang: Language = parsed.lang ?? parsed.profile.language;
@@ -364,7 +385,7 @@ export async function answerWithAssistant(
   // 1. Deterministic red-flag clinical gate — NEVER invokes LLM
   if (detectMedicalRedFlag(parsed.message)) {
     const emergencyGuidance = loadGuidanceEntries().filter((g) =>
-      ['who-asthma-triggers', 'who-ambient-burden'].includes(g.id)
+      ['who-asthma-triggers', 'who-ambient-burden'].includes(g.id),
     );
     const answer = redFlagAnswer(lang);
     return {
@@ -424,7 +445,7 @@ export async function answerWithAssistant(
       receipt,
       hacks,
       ['get_air_quality', 'get_forecast', 'calc_exposure', 'get_hacks'],
-      'india'
+      'india',
     );
 
     const retrieved = retrieveContextMatches(parsed.message, { guidanceTopK: 3, hacksTopK: 2 });
@@ -560,7 +581,9 @@ STRICT RULES:
     if (llmRes.ok && llmRes.text) {
       try {
         const llmJson = LlmAssistantJsonSchema.parse(extractJsonObject(llmRes.text));
-        const grounding = verifyNumericGrounding(llmJson.answer, allowedNums, { weatherNumbers: weatherNums });
+        const grounding = verifyNumericGrounding(llmJson.answer, allowedNums, {
+          weatherNumbers: weatherNums,
+        });
         if (grounding.verified) {
           const suppliedById = new Map(fallbackGuidance.map((g) => [g.id, g]));
           const cited = llmJson.guidanceIds

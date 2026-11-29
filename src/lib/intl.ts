@@ -52,7 +52,7 @@ export function formatTime(d: Date, lang: Language): string {
 export function pluralForm(
   n: number,
   lang: Language,
-  forms: Partial<Record<Intl.LDMLPluralRule, string>> & { other: string }
+  forms: Partial<Record<Intl.LDMLPluralRule, string>> & { other: string },
 ): string {
   const rule = new Intl.PluralRules(LOCALE_MAP[lang]).select(n);
   return forms[rule] ?? forms.other;

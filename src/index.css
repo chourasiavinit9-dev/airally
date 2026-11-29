@@ -1,13 +1,13 @@
-@import "tailwindcss";
-@import "./styles/tokens.css";
-@import "leaflet/dist/leaflet.css";
+@import 'tailwindcss';
+@import './styles/tokens.css';
+@import 'leaflet/dist/leaflet.css';
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
   --bg-canvas: #eef4fb;
-  --bg-canvas-accent: radial-gradient(circle at 12% 10%, rgba(219, 234, 254, 0.72), transparent 44%),
-    radial-gradient(circle at 88% 82%, rgba(237, 233, 254, 0.58), transparent 48%),
-    #eef4fb;
+  --bg-canvas-accent:
+    radial-gradient(circle at 12% 10%, rgba(219, 234, 254, 0.72), transparent 44%),
+    radial-gradient(circle at 88% 82%, rgba(237, 233, 254, 0.58), transparent 48%), #eef4fb;
   --bg-panel: rgba(248, 251, 255, 0.88);
   --bg-surface: #ffffff;
   --bg-surface-alt: #f3f7fc;
@@ -23,8 +23,18 @@
   --accent-crimson: #b91c1c;
   --card-shadow: 0 4px 20px rgba(148, 175, 204, 0.14);
   --hazard-stripe: rgba(185, 28, 28, 0.08);
-  --shift-amber-bg: linear-gradient(135deg, rgba(254, 243, 199, 0.85) 0%, rgba(255, 251, 235, 0.92) 55%, rgba(255, 255, 255, 0.96) 100%);
-  --shift-emerald-bg: linear-gradient(135deg, rgba(209, 250, 229, 0.85) 0%, rgba(236, 253, 245, 0.92) 55%, rgba(255, 255, 255, 0.96) 100%);
+  --shift-amber-bg: linear-gradient(
+    135deg,
+    rgba(254, 243, 199, 0.85) 0%,
+    rgba(255, 251, 235, 0.92) 55%,
+    rgba(255, 255, 255, 0.96) 100%
+  );
+  --shift-emerald-bg: linear-gradient(
+    135deg,
+    rgba(209, 250, 229, 0.85) 0%,
+    rgba(236, 253, 245, 0.92) 55%,
+    rgba(255, 255, 255, 0.96) 100%
+  );
 }
 
 /* Light High-Contrast Theme (WCAG AAA ink & borders, crisp non-blurred panels) */
@@ -52,8 +62,8 @@
 
 .dark {
   --bg-canvas: #090b10;
-  --bg-canvas-accent: radial-gradient(circle at 14% 10%, rgba(56, 189, 248, 0.08), transparent 42%),
-    #090b10;
+  --bg-canvas-accent:
+    radial-gradient(circle at 14% 10%, rgba(56, 189, 248, 0.08), transparent 42%), #090b10;
   --bg-panel: #12151c;
   --bg-surface: #171b24;
   --bg-surface-alt: #1e2330;
@@ -70,12 +80,22 @@
   --card-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
   --hazard-stripe: rgba(239, 68, 68, 0.16);
   --shift-amber-bg: linear-gradient(135deg, rgba(180, 83, 9, 0.22) 0%, rgba(23, 27, 36, 0.96) 100%);
-  --shift-emerald-bg: linear-gradient(135deg, rgba(4, 120, 87, 0.24) 0%, rgba(23, 27, 36, 0.96) 100%);
+  --shift-emerald-bg: linear-gradient(
+    135deg,
+    rgba(4, 120, 87, 0.24) 0%,
+    rgba(23, 27, 36, 0.96) 100%
+  );
 }
 
 @layer base {
   html {
-    font-family: 'Plus Jakarta Sans', 'Noto Sans Devanagari', 'Noto Sans Bengali', system-ui, -apple-system, sans-serif;
+    font-family:
+      'Plus Jakarta Sans',
+      'Noto Sans Devanagari',
+      'Noto Sans Bengali',
+      system-ui,
+      -apple-system,
+      sans-serif;
     scroll-behavior: smooth;
   }
 
@@ -89,7 +109,9 @@
     letter-spacing: 0.008em;
   }
 
-  h1, h2, h3 {
+  h1,
+  h2,
+  h3 {
     text-wrap: balance;
   }
 }
@@ -225,7 +247,9 @@ input[type='range'].airally-slider::-moz-range-thumb {
   html {
     scroll-behavior: auto !important;
   }
-  *, *::before, *::after {
+  *,
+  *::before,
+  *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
@@ -259,7 +283,9 @@ input[type='range'].airally-slider::-moz-range-thumb {
   --retro-obsidian-border: #111111;
   --retro-rule: rgba(17, 17, 17, 0.25);
 
-  font-family: 'IBM Plex Mono', 'Noto Sans Devanagari', 'Noto Sans Bengali', ui-monospace, SFMono-Regular, monospace;
+  font-family:
+    'IBM Plex Mono', 'Noto Sans Devanagari', 'Noto Sans Bengali', ui-monospace, SFMono-Regular,
+    monospace;
   color: var(--retro-ink);
   font-feature-settings: 'tnum' 1;
 }
@@ -310,7 +336,8 @@ input[type='range'].airally-slider::-moz-range-thumb {
 .retro-editorial-scope h2,
 .retro-editorial-scope h3,
 .retro-editorial-scope .retro-display {
-  font-family: 'Bricolage Grotesque', 'Noto Sans Devanagari', 'Noto Sans Bengali', system-ui, sans-serif;
+  font-family:
+    'Bricolage Grotesque', 'Noto Sans Devanagari', 'Noto Sans Bengali', system-ui, sans-serif;
   letter-spacing: -0.02em;
 }
 
@@ -330,7 +357,9 @@ input[type='range'].airally-slider::-moz-range-thumb {
 }
 
 .dark .retro-card {
-  box-shadow: 0 4px 0 var(--retro-shadow), 0 0 0 0.5px rgba(255, 255, 255, 0.08);
+  box-shadow:
+    0 4px 0 var(--retro-shadow),
+    0 0 0 0.5px rgba(255, 255, 255, 0.08);
 }
 
 /* Electric Lilac Accent Card (Screenshot 1 top-left) */
@@ -438,10 +467,14 @@ input[type='range'].airally-slider::-moz-range-thumb {
   border: 1.5px solid var(--retro-border);
   background: var(--retro-card);
   color: var(--retro-ink);
-  font-family: 'Bricolage Grotesque', 'Noto Sans Devanagari', 'Noto Sans Bengali', system-ui, sans-serif;
+  font-family:
+    'Bricolage Grotesque', 'Noto Sans Devanagari', 'Noto Sans Bengali', system-ui, sans-serif;
   font-weight: 700;
   box-shadow: 0 3px 0 var(--retro-shadow);
-  transition: transform 120ms ease, box-shadow 120ms ease, background-color 120ms ease;
+  transition:
+    transform 120ms ease,
+    box-shadow 120ms ease,
+    background-color 120ms ease;
   cursor: pointer;
 }
 
@@ -566,4 +599,3 @@ input[type='range'].airally-slider::-moz-range-thumb {
     transition: none !important;
   }
 }
-

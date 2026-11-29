@@ -63,9 +63,7 @@ const StreakHeatmapVisualInner: React.FC<StreakHeatmapVisualProps> = ({
               title={`${cell.date}: ${cell.patternLabel}`}
               aria-label={`${cell.date}: ${cell.patternLabel}`}
               aria-selected={isSelected}
-              onClick={() =>
-                setSelectedCell((prev) => (prev?.date === cell.date ? null : cell))
-              }
+              onClick={() => setSelectedCell((prev) => (prev?.date === cell.date ? null : cell))}
               style={{
                 backgroundColor: style.bg,
                 borderColor: isSelected ? 'var(--tw-accent)' : style.border,
@@ -92,9 +90,7 @@ const StreakHeatmapVisualInner: React.FC<StreakHeatmapVisualProps> = ({
           <span className="telemetry-mono font-semibold text-[var(--tw-text)]">
             {selectedCell.date}
           </span>
-          <span className="text-[var(--tw-good)] font-semibold">
-            {selectedCell.patternLabel}
-          </span>
+          <span className="text-[var(--tw-good)] font-semibold">{selectedCell.patternLabel}</span>
         </div>
       )}
 

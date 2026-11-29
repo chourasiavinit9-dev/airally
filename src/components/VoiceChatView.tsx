@@ -21,7 +21,12 @@ import {
   VolumeX,
 } from 'lucide-react';
 import type { I18nDict } from '../i18n/index.ts';
-import type { AirQualitySnapshot, DailyPlanResponse, HouseholdProfile, Language } from '../../lib/types.ts';
+import type {
+  AirQualitySnapshot,
+  DailyPlanResponse,
+  HouseholdProfile,
+  Language,
+} from '../../lib/types.ts';
 import {
   conversationReducer,
   initialConversationState,
@@ -46,7 +51,7 @@ function formatTime(d: Date): string {
 function buildProfileSuggestions(profile: HouseholdProfile, lang: Language): string[] {
   const hasChild = profile.members.some((m) => m.ageGroup === 'child' || m.ageGroup === 'infant');
   const hasAsthmaOrSenior = profile.members.some(
-    (m) => m.ageGroup === 'senior' || m.conditions.some((c) => c !== 'none')
+    (m) => m.ageGroup === 'senior' || m.conditions.some((c) => c !== 'none'),
   );
   const solidFuel = profile.cookingFuel === 'biomass' || profile.cookingFuel === 'kerosene';
 
@@ -54,8 +59,12 @@ function buildProfileSuggestions(profile: HouseholdProfile, lang: Language): str
     return [
       `${profile.city} में आज बाहर जाने का सबसे सुरक्षित समय क्या है?`,
       hasChild ? 'स्कूल और बच्चों के खेलने के लिए आज क्या सावधानी रखें?' : 'क्या आज N95 मास्क पहनना ज़रूरी है?',
-      solidFuel ? 'रसोई का धुआँ कम करने का आसान तरीका क्या है?' : 'कमरे के अंदर हवा साफ़ रखने के ₹0 उपाय क्या हैं?',
-      hasAsthmaOrSenior ? 'अस्थमा या बुज़ुर्गों के लिए कमरा कैसे सुरक्षित करें?' : 'WHO के अनुसार PM2.5 की सुरक्षित सीमा क्या है?',
+      solidFuel
+        ? 'रसोई का धुआँ कम करने का आसान तरीका क्या है?'
+        : 'कमरे के अंदर हवा साफ़ रखने के ₹0 उपाय क्या हैं?',
+      hasAsthmaOrSenior
+        ? 'अस्थमा या बुज़ुर्गों के लिए कमरा कैसे सुरक्षित करें?'
+        : 'WHO के अनुसार PM2.5 की सुरक्षित सीमा क्या है?',
     ];
   }
 
@@ -63,23 +72,36 @@ function buildProfileSuggestions(profile: HouseholdProfile, lang: Language): str
     return [
       `${profile.city}-এ আজ বাইরে যাওয়ার সবচেয়ে নিরাপদ সময় কখন?`,
       hasChild ? 'স্কুল ও শিশুদের বাইরে খেলার জন্য আজ কী নিয়ম মানবো?' : 'আজ কি N95 মাস্ক পরা জরুরি?',
-      solidFuel ? 'রান্নার ধোঁয়া ঘরের বাইরে রাখার সহজ উপায় কী?' : 'খরচ ছাড়াই ঘরের বাতাস পরিষ্কার রাখার উপায় কী?',
-      hasAsthmaOrSenior ? 'অ্যাজমা বা বয়স্কদের জন্য ঘর কীভাবে সুরক্ষিত রাখবো?' : 'WHO অনুযায়ী PM2.5-এর নিরাপদ সীমা কত?',
+      solidFuel
+        ? 'রান্নার ধোঁয়া ঘরের বাইরে রাখার সহজ উপায় কী?'
+        : 'খরচ ছাড়াই ঘরের বাতাস পরিষ্কার রাখার উপায় কী?',
+      hasAsthmaOrSenior
+        ? 'অ্যাজমা বা বয়স্কদের জন্য ঘর কীভাবে সুরক্ষিত রাখবো?'
+        : 'WHO অনুযায়ী PM2.5-এর নিরাপদ সীমা কত?',
     ];
   }
 
   return [
     `When is the cleanest outdoor window in ${profile.city} today?`,
-    hasChild ? 'Is outdoor school play safe for children today?' : 'Should we wear N95 masks outdoors today?',
-    solidFuel ? 'How can we reduce indoor cooking smoke today?' : 'What free steps cut indoor PM2.5 right now?',
-    hasAsthmaOrSenior ? 'How do we protect asthma/senior members tonight?' : 'What is the WHO 24-hour PM2.5 guideline?',
+    hasChild
+      ? 'Is outdoor school play safe for children today?'
+      : 'Should we wear N95 masks outdoors today?',
+    solidFuel
+      ? 'How can we reduce indoor cooking smoke today?'
+      : 'What free steps cut indoor PM2.5 right now?',
+    hasAsthmaOrSenior
+      ? 'How do we protect asthma/senior members tonight?'
+      : 'What is the WHO 24-hour PM2.5 guideline?',
   ];
 }
 
 function buildOfflineGuidanceAnswer(question: string, dict: I18nDict) {
   const cached = readOfflineCache();
   const entries = cached?.guidance?.entries ?? [];
-  const qWords = question.toLowerCase().split(/\s+/).filter((w) => w.length >= 3);
+  const qWords = question
+    .toLowerCase()
+    .split(/\s+/)
+    .filter((w) => w.length >= 3);
   const scored = entries
     .map((e) => {
       const hay = `${e.title} ${e.summary} ${e.topic}`.toLowerCase();
@@ -88,7 +110,8 @@ function buildOfflineGuidanceAnswer(question: string, dict: I18nDict) {
     })
     .sort((a, b) => b.hits - a.hits);
 
-  const best = (scored[0]?.hits ?? 0) > 0 ? scored.slice(0, 2).map((s) => s.e) : entries.slice(0, 2);
+  const best =
+    (scored[0]?.hits ?? 0) > 0 ? scored.slice(0, 2).map((s) => s.e) : entries.slice(0, 2);
   const answerText =
     best.length > 0
       ? `${dict.voice.offlineCached} ${best.map((g) => `${g.title}: ${g.summary}`).join(' ')}`
@@ -126,12 +149,7 @@ function TypingDots() {
   );
 }
 
-export function VoiceChatView({
-  profile,
-  airQuality,
-  dict,
-  isOnline = true,
-}: VoiceChatViewProps) {
+export function VoiceChatView({ profile, airQuality, dict, isOnline = true }: VoiceChatViewProps) {
   const lang = profile.language as Language;
   const [state, dispatch] = useReducer(conversationReducer, initialConversationState);
   const [inputText, setInputText] = useState('');
@@ -170,12 +188,13 @@ export function VoiceChatView({
       if (!text) return;
 
       const historySnapshot = state.messages
-        .filter((m): m is ChatMessage & { role: 'user' | 'assistant' } =>
-          (m.role === 'user' || m.role === 'assistant') &&
-          !m.isInterim &&
-          !m.isTyping &&
-          !m.meta?.isError &&
-          Boolean(m.content.trim())
+        .filter(
+          (m): m is ChatMessage & { role: 'user' | 'assistant' } =>
+            (m.role === 'user' || m.role === 'assistant') &&
+            !m.isInterim &&
+            !m.isTyping &&
+            !m.meta?.isError &&
+            Boolean(m.content.trim()),
         )
         .slice(-6)
         .map((m) => ({ role: m.role, content: m.content.trim().slice(0, 1800) }));
@@ -186,7 +205,10 @@ export function VoiceChatView({
 
       if (!isOnline) {
         const offline = buildOfflineGuidanceAnswer(text, dict);
-        dispatch({ type: 'RESOLVE_ASSISTANT', payload: { content: offline.answer, meta: offline } });
+        dispatch({
+          type: 'RESOLVE_ASSISTANT',
+          payload: { content: offline.answer, meta: offline },
+        });
         dispatch({ type: 'SET_STATUS', payload: 'idle' });
         return;
       }
@@ -211,7 +233,11 @@ export function VoiceChatView({
             type: 'RESOLVE_ASSISTANT',
             payload: {
               content: dict.voice.serverBusy,
-              meta: { isError: true, isLive: !airQuality?.demoMode, disclaimer: dict.footer.notMedical },
+              meta: {
+                isError: true,
+                isLive: !airQuality?.demoMode,
+                disclaimer: dict.footer.notMedical,
+              },
             },
           });
           dispatch({ type: 'SET_STATUS', payload: 'idle' });
@@ -235,7 +261,11 @@ export function VoiceChatView({
             type: 'RESOLVE_ASSISTANT',
             payload: {
               content: data.error || dict.voice.error,
-              meta: { isError: true, isLive: !airQuality?.demoMode, disclaimer: dict.footer.notMedical },
+              meta: {
+                isError: true,
+                isLive: !airQuality?.demoMode,
+                disclaimer: dict.footer.notMedical,
+              },
             },
           });
           dispatch({ type: 'SET_STATUS', payload: 'idle' });
@@ -263,13 +293,17 @@ export function VoiceChatView({
           type: 'RESOLVE_ASSISTANT',
           payload: {
             content: dict.voice.error,
-            meta: { isError: true, isLive: !airQuality?.demoMode, disclaimer: dict.footer.notMedical },
+            meta: {
+              isError: true,
+              isLive: !airQuality?.demoMode,
+              disclaimer: dict.footer.notMedical,
+            },
           },
         });
         dispatch({ type: 'SET_STATUS', payload: 'idle' });
       }
     },
-    [state.messages, isOnline, profile, lang, airQuality, dict]
+    [state.messages, isOnline, profile, lang, airQuality, dict],
   );
 
   // Register speech callbacks (permission prompt happens only on mic button click)
@@ -337,14 +371,13 @@ export function VoiceChatView({
   };
 
   return (
-    <section
-      className="retro-card flex flex-col overflow-hidden"
-      aria-label={dict.chat.assistant}
-    >
+    <section className="retro-card flex flex-col overflow-hidden" aria-label={dict.chat.assistant}>
       {/* Header strip + Medical notice */}
       <div className="px-4 py-3 border-b-[1.5px] border-[var(--retro-border)] flex flex-wrap items-center justify-between gap-2 bg-[var(--bg-surface)]">
         <div className="space-y-0.5">
-          <h1 className="text-base font-extrabold text-[var(--text-primary)]">{dict.nav.ask} · {dict.appName}</h1>
+          <h1 className="text-base font-extrabold text-[var(--text-primary)]">
+            {dict.nav.ask} · {dict.appName}
+          </h1>
           <p className="text-[11px] text-[var(--text-muted)] flex items-center gap-1">
             <Info className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
             <span>{dict.footer.notMedical}</span>
@@ -409,11 +442,16 @@ export function VoiceChatView({
           const meta = msg.meta;
           const whyOpen = Boolean(openWhyIds[msg.id]);
           const hasWhyOrSources = Boolean(
-            !isUser && !msg.isTyping && ((meta?.why && meta.why.length > 0) || (meta?.sources && meta.sources.length > 0))
+            !isUser &&
+            !msg.isTyping &&
+            ((meta?.why && meta.why.length > 0) || (meta?.sources && meta.sources.length > 0)),
           );
 
           return (
-            <div key={msg.id} className={`flex flex-col gap-1.5 ${isUser ? 'items-end' : 'items-start'}`}>
+            <div
+              key={msg.id}
+              className={`flex flex-col gap-1.5 ${isUser ? 'items-end' : 'items-start'}`}
+            >
               {/* Per-answer LIVE / DEMO + mode badge */}
               {!isUser && !msg.isTyping && (
                 <div className="flex flex-wrap items-center gap-1.5 px-1">
@@ -472,7 +510,11 @@ export function VoiceChatView({
                     className="min-h-[36px] px-2.5 py-1 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] inline-flex items-center gap-1.5 cursor-pointer"
                   >
                     <span>{dict.chat.whyRecommend}</span>
-                    {whyOpen ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+                    {whyOpen ? (
+                      <ChevronUp className="w-3.5 h-3.5" />
+                    ) : (
+                      <ChevronDown className="w-3.5 h-3.5" />
+                    )}
                   </button>
 
                   {whyOpen && (
@@ -484,7 +526,9 @@ export function VoiceChatView({
                         <ul className="space-y-1 list-disc pl-4 text-[var(--text-secondary)]">
                           {meta.why.map((w, i) => (
                             <li key={`${w.kind}-${i}`}>
-                              <strong className="uppercase text-[10px] text-[var(--text-primary)]">{w.kind}:</strong>{' '}
+                              <strong className="uppercase text-[10px] text-[var(--text-primary)]">
+                                {w.kind}:
+                              </strong>{' '}
                               {w.ref}
                             </li>
                           ))}
@@ -493,7 +537,9 @@ export function VoiceChatView({
 
                       {meta?.sources && meta.sources.length > 0 && (
                         <div className="pt-2 border-t border-[var(--border-hairline)] space-y-1">
-                          <div className="font-bold text-[11px] text-[var(--text-primary)]">{dict.chat.sources}</div>
+                          <div className="font-bold text-[11px] text-[var(--text-primary)]">
+                            {dict.chat.sources}
+                          </div>
                           {meta.sources.map((src) => (
                             <div key={src.id} className="flex flex-wrap items-center gap-2">
                               <a
@@ -526,29 +572,39 @@ export function VoiceChatView({
               {/* Actions row */}
               <div className={`flex items-center gap-2 px-1 ${isUser ? 'flex-row-reverse' : ''}`}>
                 <span className="text-[10px] text-[var(--text-muted)]">{formatTime(msg.time)}</span>
-                {msg.source === 'voice' && <Mic className="w-3 h-3 text-[var(--text-muted)]" aria-label="voice" />}
+                {msg.source === 'voice' && (
+                  <Mic className="w-3 h-3 text-[var(--text-muted)]" aria-label="voice" />
+                )}
                 {!isUser && !msg.isTyping && msg.content && (
                   <>
                     <button
                       type="button"
                       onClick={() =>
-                        state.status === 'speaking' ? voice.stopSpeaking() : voice.speak(msg.content, lang)
+                        state.status === 'speaking'
+                          ? voice.stopSpeaking()
+                          : voice.speak(msg.content, lang)
                       }
                       disabled={!voice.isSynthAvailable || !voice.availableVoiceName}
                       title={
                         !voice.isSynthAvailable || !voice.availableVoiceName
                           ? dict.chat.noVoiceForLang.replace(
                               '{lang}',
-                              lang === 'hi' ? 'Hindi' : lang === 'bn' ? 'Bengali' : 'English'
+                              lang === 'hi' ? 'Hindi' : lang === 'bn' ? 'Bengali' : 'English',
                             )
                           : state.status === 'speaking'
                             ? dict.chat.stopReading
                             : dict.chat.readAloud
                       }
-                      aria-label={state.status === 'speaking' ? dict.chat.stopReading : dict.chat.readAloud}
+                      aria-label={
+                        state.status === 'speaking' ? dict.chat.stopReading : dict.chat.readAloud
+                      }
                       className="min-w-[36px] min-h-[36px] flex items-center justify-center rounded-md hover:bg-[var(--bg-surface)] text-[var(--text-muted)] hover:text-[var(--text-primary)] disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
                     >
-                      {state.status === 'speaking' ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5" />}
+                      {state.status === 'speaking' ? (
+                        <VolumeX className="w-3.5 h-3.5" />
+                      ) : (
+                        <Volume2 className="w-3.5 h-3.5" />
+                      )}
                     </button>
 
                     <button
@@ -559,7 +615,9 @@ export function VoiceChatView({
                     >
                       <Copy className="w-3.5 h-3.5" />
                     </button>
-                    {copiedId === msg.id && <span className="text-[10px] text-emerald-600">{dict.chat.copied}</span>}
+                    {copiedId === msg.id && (
+                      <span className="text-[10px] text-emerald-600">{dict.chat.copied}</span>
+                    )}
 
                     <button
                       type="button"
@@ -590,7 +648,10 @@ export function VoiceChatView({
       )}
 
       {!voice.isMicAvailable && (
-        <p data-testid="mic-unsupported-note" className="px-4 pb-2 text-xs text-[var(--text-muted)] italic">
+        <p
+          data-testid="mic-unsupported-note"
+          className="px-4 pb-2 text-xs text-[var(--text-muted)] italic"
+        >
           {dict.chat.noVoiceInput}
         </p>
       )}
@@ -610,7 +671,11 @@ export function VoiceChatView({
                 : 'bg-[var(--bg-panel)] border-[var(--border-hairline)] text-[var(--text-primary)] hover:border-[var(--accent-sky)]'
             }`}
           >
-            {state.status === 'listening' ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
+            {state.status === 'listening' ? (
+              <MicOff className="w-4 h-4" />
+            ) : (
+              <Mic className="w-4 h-4" />
+            )}
           </button>
         )}
 

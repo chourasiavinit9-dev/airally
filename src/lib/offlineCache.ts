@@ -46,10 +46,11 @@ export function writeOfflineCache(partial: Partial<OfflineCacheBundle>): Offline
   try {
     const existing = readOfflineCache();
     const next: OfflineCacheBundle = {
-      airQuality: partial.airQuality !== undefined ? partial.airQuality : existing?.airQuality ?? null,
-      plan: partial.plan !== undefined ? partial.plan : existing?.plan ?? null,
-      hacks: partial.hacks !== undefined ? partial.hacks : existing?.hacks ?? [],
-      guidance: partial.guidance !== undefined ? partial.guidance : existing?.guidance ?? null,
+      airQuality:
+        partial.airQuality !== undefined ? partial.airQuality : (existing?.airQuality ?? null),
+      plan: partial.plan !== undefined ? partial.plan : (existing?.plan ?? null),
+      hacks: partial.hacks !== undefined ? partial.hacks : (existing?.hacks ?? []),
+      guidance: partial.guidance !== undefined ? partial.guidance : (existing?.guidance ?? null),
       savedAtIso: partial.savedAtIso ?? new Date().toISOString(),
       locationKey: partial.locationKey !== undefined ? partial.locationKey : existing?.locationKey,
     };
@@ -97,7 +98,7 @@ export function formatOfflineBannerText(savedAtIso: string | null): string {
 
 export function useOnlineStatus(): boolean {
   const [isOnline, setIsOnline] = useState<boolean>(() =>
-    typeof navigator !== 'undefined' ? navigator.onLine : true
+    typeof navigator !== 'undefined' ? navigator.onLine : true,
   );
 
   useEffect(() => {

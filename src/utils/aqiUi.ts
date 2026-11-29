@@ -25,7 +25,7 @@ export interface AqiDisplayInfo {
 export function resolveAqiDisplay(
   pm25: number,
   usAqi: number,
-  standard: AqiStandard = 'india'
+  standard: AqiStandard = 'india',
 ): AqiDisplayInfo {
   const indiaVal = pm25ToIndiaAqi(pm25);
   const roundedUs = Math.round(usAqi);

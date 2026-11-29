@@ -151,7 +151,15 @@ export const PlanActionSchema = z.object({
   cost_tier: CostTierSchema,
   impact_range: z.string(),
   confidence: z.enum(['low', 'medium', 'high']),
-  category: z.enum(['ventilation', 'commute', 'mask', 'cooking', 'outdoor', 'vulnerable', 'general']),
+  category: z.enum([
+    'ventilation',
+    'commute',
+    'mask',
+    'cooking',
+    'outdoor',
+    'vulnerable',
+    'general',
+  ]),
   isGeneralGuidance: z.boolean().optional().default(false),
 });
 export type PlanAction = z.infer<typeof PlanActionSchema>;
@@ -227,7 +235,7 @@ export const RoomAuditResponseSchema = z.object({
       label: z.string(),
       direction: z.enum(['risk', 'protective']),
       risk_weight: z.number(),
-    })
+    }),
   ),
   fixes: z.object({
     free: z.array(HackEntrySchema),

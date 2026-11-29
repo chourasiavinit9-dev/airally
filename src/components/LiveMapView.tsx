@@ -63,7 +63,10 @@ export function LiveMapView({
     }
 
     // Defensive guard: if React mounted a fresh container div, discard any stale detached Leaflet instance.
-    if (mapInstanceRef.current && mapInstanceRef.current.getContainer() !== mapContainerRef.current) {
+    if (
+      mapInstanceRef.current &&
+      mapInstanceRef.current.getContainer() !== mapContainerRef.current
+    ) {
       mapInstanceRef.current.remove();
       mapInstanceRef.current = null;
     }
@@ -129,7 +132,7 @@ export function LiveMapView({
           <div style="font-weight:700;font-size:13px;">Your Home</div>
           <div style="font-size:12px;margin-top:2px;">${safeCityFull}</div>
           <div style="font-size:11px;margin-top:6px;font-family:monospace;">${profile.lat.toFixed(4)}, ${profile.lng.toFixed(4)}</div>
-        </div>`
+        </div>`,
       );
 
     if (airQuality.nearbyStations.length > 0) {
@@ -159,7 +162,7 @@ export function LiveMapView({
               <div style="font-weight:700;font-size:13px;">${safeStationName}</div>
               <div style="font-size:12px;margin-top:4px;">PM2.5: <strong>${st.pm25} µg/m³ (${code})</strong> · ${safeScaleLabel} <strong>${stDisplay.value}</strong></div>
               <div style="font-size:11px;margin-top:4px;">${st.distanceKm} km from home · OpenAQ</div>
-            </div>`
+            </div>`,
           );
 
         L.polyline(
@@ -167,7 +170,7 @@ export function LiveMapView({
             [profile.lat, profile.lng],
             [st.lat, st.lng],
           ],
-          { color: '#0369A1', weight: 1.5, opacity: 0.45, dashArray: '4 6' }
+          { color: '#0369A1', weight: 1.5, opacity: 0.45, dashArray: '4 6' },
         ).addTo(map);
       }
     }
@@ -181,7 +184,7 @@ export function LiveMapView({
         [profile.lat, profile.lng],
         [endLat, endLng],
       ],
-      { color: '#0369A1', weight: 3, opacity: 0.85 }
+      { color: '#0369A1', weight: 3, opacity: 0.85 },
     ).addTo(map);
 
     const t1 = setTimeout(() => map.invalidateSize(), 80);
@@ -216,7 +219,15 @@ export function LiveMapView({
   const handleExportHourlyCsv = () => {
     if (!airQuality) return;
     const rows = [
-      ['Hour', 'PM2.5 (ug/m3)', aqiStandard === 'india' ? 'India AQI (CPCB)' : 'US AQI', 'Temp (C)', 'Wind (km/h)', 'Humidity (%)', 'Inversion Risk'],
+      [
+        'Hour',
+        'PM2.5 (ug/m3)',
+        aqiStandard === 'india' ? 'India AQI (CPCB)' : 'US AQI',
+        'Temp (C)',
+        'Wind (km/h)',
+        'Humidity (%)',
+        'Inversion Risk',
+      ],
       ...airQuality.hourly.map((h) => [
         formatHourFull(h.hour),
         h.pm25,
@@ -249,7 +260,8 @@ export function LiveMapView({
   const aqiDisplay = resolveAqiDisplay(airQuality.pm25, airQuality.aqi, aqiStandard);
   const levelVis = AQI_LEVEL_VISUALS[aqiDisplay.level];
   const maxPm = Math.max(100, ...airQuality.hourly.map((h) => h.pm25));
-  const inspected = selectedHour ?? airQuality.hourly[airQuality.bestWindow.startHour] ?? airQuality.hourly[0];
+  const inspected =
+    selectedHour ?? airQuality.hourly[airQuality.bestWindow.startHour] ?? airQuality.hourly[0];
   const locationTime = new Date(airQuality.timestamp).toLocaleTimeString([], {
     hour: '2-digit',
     minute: '2-digit',
@@ -273,7 +285,8 @@ export function LiveMapView({
             </span>
           </div>
           <p className="text-xs sm:text-sm text-[var(--retro-ink-soft)]">
-            Inspect nearby monitoring stations, wind drift, and the safest ventilation slots for the next 24 hours.
+            Inspect nearby monitoring stations, wind drift, and the safest ventilation slots for the
+            next 24 hours.
           </p>
         </div>
         <button
@@ -293,7 +306,9 @@ export function LiveMapView({
         <div className="md:col-span-4 retro-card p-5 flex flex-col justify-between space-y-4">
           <div className="space-y-4">
             <div className="flex items-center justify-between gap-2 pb-3 border-b-[1.5px] border-[var(--retro-border)]">
-              <span className={`retro-display text-sm font-extrabold inline-flex items-center gap-1.5 ${levelVis.textClass}`}>
+              <span
+                className={`retro-display text-sm font-extrabold inline-flex items-center gap-1.5 ${levelVis.textClass}`}
+              >
                 <AlertTriangle className="w-4 h-4 shrink-0" />
                 {aqiDisplay.categoryLabel}
               </span>
@@ -304,7 +319,9 @@ export function LiveMapView({
 
             <div className="grid grid-cols-2 gap-3">
               <div className="retro-card-obsidian p-4">
-                <div className="text-[11px] font-bold uppercase text-slate-300">{aqiDisplay.label}</div>
+                <div className="text-[11px] font-bold uppercase text-slate-300">
+                  {aqiDisplay.label}
+                </div>
                 <div className="text-3xl font-extrabold font-mono-tabular text-white mt-1">
                   {aqiDisplay.value}
                 </div>
@@ -364,7 +381,10 @@ export function LiveMapView({
           </div>
         </div>
 
-        <div className="md:col-span-8 retro-card overflow-hidden relative flex flex-col" style={{ minHeight: '360px' }}>
+        <div
+          className="md:col-span-8 retro-card overflow-hidden relative flex flex-col"
+          style={{ minHeight: '360px' }}
+        >
           {dataSaver ? (
             <div className="p-5 space-y-3" data-testid="live-map-data-saver">
               <div className="retro-sticky-note p-4 space-y-1.5">
@@ -372,12 +392,14 @@ export function LiveMapView({
                   Data-Saver Mode Active — Map Tiles Skipped
                 </div>
                 <p className="text-xs">
-                  Showing lightweight station readings for {profile.city} ({airQuality.nearbyStations.length} station(s) within 25 km):
+                  Showing lightweight station readings for {profile.city} (
+                  {airQuality.nearbyStations.length} station(s) within 25 km):
                 </p>
               </div>
               {airQuality.nearbyStations.length === 0 ? (
                 <p className="text-xs text-[var(--retro-muted)]">
-                  No nearby OpenAQ ground stations found; using modelled PM2.5 ({airQuality.pm25} µg/m³).
+                  No nearby OpenAQ ground stations found; using modelled PM2.5 ({airQuality.pm25}{' '}
+                  µg/m³).
                 </p>
               ) : (
                 <ul className="space-y-2 text-xs">
@@ -387,7 +409,9 @@ export function LiveMapView({
                       className="kpi-tile p-3 flex items-center justify-between gap-2"
                     >
                       <span className="font-bold text-[var(--retro-ink)] flex items-center gap-2">
-                        <span className="retro-step-num text-sm">{String(idx + 1).padStart(2, '0')}</span>
+                        <span className="retro-step-num text-sm">
+                          {String(idx + 1).padStart(2, '0')}
+                        </span>
                         {st.name}
                       </span>
                       <span className="retro-highlight-bar text-xs">
@@ -414,12 +438,15 @@ export function LiveMapView({
                 >
                   <Navigation
                     className="w-4 h-4 text-[#111111]"
-                    style={{ transform: `rotate(${airQuality.currentWeather.windDirDeg + 180}deg)` }}
+                    style={{
+                      transform: `rotate(${airQuality.currentWeather.windDirDeg + 180}deg)`,
+                    }}
                   />
                 </div>
                 <div>
                   <div className="text-xs font-extrabold font-mono-tabular text-[var(--retro-ink)]">
-                    {airQuality.currentWeather.windKmh} km/h {degToCardinal(airQuality.currentWeather.windDirDeg)}
+                    {airQuality.currentWeather.windKmh} km/h{' '}
+                    {degToCardinal(airQuality.currentWeather.windDirDeg)}
                   </div>
                   <div className="text-[11px] text-[var(--retro-muted)] flex items-center gap-1">
                     <Compass className="w-3 h-3" /> Wind drift
@@ -441,11 +468,15 @@ export function LiveMapView({
             <p className="text-xs text-[var(--retro-ink-soft)] mt-0.5">
               ★ Best window:{' '}
               <span className="text-[var(--accent-emerald)] font-bold font-mono-tabular">
-                {formatHourFull(airQuality.bestWindow.startHour)} – {formatHourFull(airQuality.bestWindow.endHour)} ({airQuality.bestWindow.avgPm25} µg/m³)
+                {formatHourFull(airQuality.bestWindow.startHour)} –{' '}
+                {formatHourFull(airQuality.bestWindow.endHour)} ({airQuality.bestWindow.avgPm25}{' '}
+                µg/m³)
               </span>
               {' · '}! Peak smog:{' '}
               <span className="text-[var(--accent-crimson)] font-bold font-mono-tabular">
-                {formatHourFull(airQuality.worstWindow.startHour)} – {formatHourFull(airQuality.worstWindow.endHour)} ({airQuality.worstWindow.avgPm25} µg/m³)
+                {formatHourFull(airQuality.worstWindow.startHour)} –{' '}
+                {formatHourFull(airQuality.worstWindow.endHour)} ({airQuality.worstWindow.avgPm25}{' '}
+                µg/m³)
               </span>
             </p>
           </div>
@@ -453,7 +484,8 @@ export function LiveMapView({
           {inspected && (
             <div className="retro-highlight-bar text-xs px-3 py-1.5 shrink-0">
               <strong>{formatHourFull(inspected.hour)}</strong>
-              {' · '}PM2.5 {inspected.pm25} µg/m³ ({pm25SeverityCode(inspected.pm25)}) · Wind {inspected.windKmh} km/h
+              {' · '}PM2.5 {inspected.pm25} µg/m³ ({pm25SeverityCode(inspected.pm25)}) · Wind{' '}
+              {inspected.windKmh} km/h
             </div>
           )}
         </div>
@@ -478,10 +510,15 @@ export function LiveMapView({
                   onMouseEnter={() => setSelectedHour(h)}
                   aria-label={`${formatHourFull(h.hour)}: PM2.5 ${h.pm25} micrograms, ${pm25SeverityCode(h.pm25)}, wind ${h.windKmh} km/h`}
                   className={`flex flex-col items-center justify-end h-full rounded-md pt-1 cursor-pointer ${
-                    isSelected ? 'ring-2 ring-[var(--retro-ink)] bg-[#f3fa8e]/45 dark:bg-[#b287f5]/25' : ''
+                    isSelected
+                      ? 'ring-2 ring-[var(--retro-ink)] bg-[#f3fa8e]/45 dark:bg-[#b287f5]/25'
+                      : ''
                   }`}
                 >
-                  <span className="text-[10px] font-bold leading-none mb-1 h-3 text-[var(--retro-ink)]" aria-hidden="true">
+                  <span
+                    className="text-[10px] font-bold leading-none mb-1 h-3 text-[var(--retro-ink)]"
+                    aria-hidden="true"
+                  >
                     {isBest ? '★' : isWorst ? '!' : ''}
                   </span>
                   <div className="w-full px-0.5 flex-1 flex items-end">
@@ -546,14 +583,16 @@ export function LiveMapView({
                   return (
                     <tr
                       key={h.hour}
-                      className={isBest ? 'bg-[#f3fa8e]/45 dark:bg-[#b287f5]/15' : 'hover:bg-[var(--retro-card-alt)]'}
+                      className={
+                        isBest
+                          ? 'bg-[#f3fa8e]/45 dark:bg-[#b287f5]/15'
+                          : 'hover:bg-[var(--retro-card-alt)]'
+                      }
                     >
                       <td className="py-2.5 px-3.5 font-bold text-[var(--retro-ink)]">
                         {formatHourFull(h.hour)}
                         {isBest && (
-                          <span className="ml-2 retro-highlight-bar text-[10px]">
-                            ★ Best slot
-                          </span>
+                          <span className="ml-2 retro-highlight-bar text-[10px]">★ Best slot</span>
                         )}
                       </td>
                       <td className="py-2.5 px-3.5 text-right font-bold text-[var(--retro-ink)]">

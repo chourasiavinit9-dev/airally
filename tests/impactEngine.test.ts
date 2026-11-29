@@ -128,7 +128,9 @@ describe('src/lib/impactEngine.ts exposure & community ledger', () => {
     expect(ledger.communityDailyCo2Kg.mid).toBeLessThan(ledger.communityDailyCo2Kg.high);
 
     expect(ledger.communityScaled30DaysKg.low).toBeLessThan(ledger.communityScaled30DaysKg.high);
-    expect(ledger.communityScaled30DaysCo2Kg.low).toBeLessThan(ledger.communityScaled30DaysCo2Kg.high);
+    expect(ledger.communityScaled30DaysCo2Kg.low).toBeLessThan(
+      ledger.communityScaled30DaysCo2Kg.high,
+    );
   });
 
   it('returns zero realized personal savings when 0 actions are completed', () => {

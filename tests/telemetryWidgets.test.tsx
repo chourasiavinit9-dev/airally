@@ -81,15 +81,17 @@ describe('Telemetry Widgets — AirTimelineWidget', () => {
         bestWindow={{ startHour: 13, endHour: 15 }}
         worstWindow={{ startHour: 7, endHour: 9 }}
         now={fixedNow}
-      />
+      />,
     );
 
-    expect(screen.getByRole('region', { name: /24-hour air quality timeline/i })).toBeInTheDocument();
+    expect(
+      screen.getByRole('region', { name: /24-hour air quality timeline/i }),
+    ).toBeInTheDocument();
     expect(screen.getByTestId('timeline-countdown')).toHaveTextContent('02:30:00');
     expect(screen.getByTestId('timeline-mode-label')).toHaveTextContent(/Next safe window in/i);
     expect(screen.getByTestId('timeline-now-marker')).toHaveAttribute('data-now-percent', '43.8');
     expect(screen.getByTestId('timeline-text-summary')).toHaveTextContent(
-      /Best window 13:00 to 15:00; worst 07:00 to 09:00/i
+      /Best window 13:00 to 15:00; worst 07:00 to 09:00/i,
     );
   });
 
@@ -112,7 +114,7 @@ describe('Telemetry Widgets — AirTimelineWidget', () => {
         onMemberProfileChange={vi.fn()}
         activeAlertsCount={24}
         now={nowAt11}
-      />
+      />,
     );
     expect(screen.getByTestId('timeline-mode-label')).toHaveTextContent(/No safe window today/i);
     expect(screen.getByTestId('timeline-countdown')).toHaveTextContent('--:--:--');
@@ -137,7 +139,7 @@ describe('Telemetry Widgets — AirTimelineWidget', () => {
         memberProfile="adult"
         onMemberProfileChange={vi.fn()}
         activeAlertsCount={12}
-      />
+      />,
     );
     expect(setIntervalSpy).not.toHaveBeenCalled();
   });
@@ -160,7 +162,7 @@ describe('Telemetry Widgets — AirStatusWidget', () => {
         actionsNeededCount={4}
         onOpenActions={onOpen}
         now={now}
-      />
+      />,
     );
 
     expect(screen.getByRole('region', { name: /Current air quality status/i })).toBeInTheDocument();
@@ -186,7 +188,7 @@ describe('Telemetry Widgets — AirStatusWidget', () => {
         actionsNeededCount={0}
         onOpenActions={onOpen}
         now={now}
-      />
+      />,
     );
     expect(screen.queryByTestId('hazard-stripe-header')).not.toBeInTheDocument();
     expect(screen.getByTestId('air-status-mode-badge')).toHaveTextContent('LIVE');
@@ -205,16 +207,18 @@ describe('Telemetry Widgets — ExposureBudgetWidget', () => {
       breakdown.dotsBySource.outdoor +
         breakdown.dotsBySource.commute +
         breakdown.dotsBySource.indoor +
-        breakdown.dotsBySource.unused
+        breakdown.dotsBySource.unused,
     ).toBe(48);
     expect(breakdown.dots).toHaveLength(48);
 
     const onAssumptions = vi.fn();
     const { rerender } = render(
-      <ExposureBudgetWidget breakdown={breakdown} onOpenAssumptions={onAssumptions} />
+      <ExposureBudgetWidget breakdown={breakdown} onOpenAssumptions={onAssumptions} />,
     );
 
-    expect(screen.getByRole('region', { name: /Daily PM2\.5 exposure budget/i })).toBeInTheDocument();
+    expect(
+      screen.getByRole('region', { name: /Daily PM2\.5 exposure budget/i }),
+    ).toBeInTheDocument();
     expect(screen.getByTestId('exposure-budget-headline')).toHaveTextContent(/–.*of 360 µg\/m³-h/i);
     expect(screen.getAllByTestId('budget-dot')).toHaveLength(48);
 
@@ -243,7 +247,7 @@ describe('Telemetry Widgets — DayPlannerWidget', () => {
     expect(screen.getByRole('region', { name: /Day planner/i })).toBeInTheDocument();
     expect(screen.getByTestId('planner-now-playhead')).toHaveAttribute(
       'data-playhead-percent',
-      '62.5'
+      '62.5',
     );
 
     // Toggle to accessible list view fallback
@@ -295,7 +299,7 @@ describe('Telemetry Widgets — StreakBalanceWidget', () => {
         onMemberProfileChange={vi.fn()}
         activeAlertsCount={14}
         now={fixedNow}
-      />
+      />,
     );
     fireEvent.click(screen.getByTestId('timeline-seg-14'));
     expect(screen.getByTestId('timeline-hour-inspector')).toHaveTextContent('14:00');
@@ -317,7 +321,7 @@ describe('Telemetry Widgets — StreakBalanceWidget', () => {
         onOpenActions={vi.fn()}
         onRetry={onRetry}
         now={fixedNow}
-      />
+      />,
     );
     fireEvent.click(screen.getByTestId('air-status-quick-scan'));
     expect(onRetry).toHaveBeenCalledTimes(1);
@@ -395,7 +399,7 @@ describe('Telemetry Widgets — StreakBalanceWidget', () => {
         onRefresh={vi.fn()}
         onOpenAssumptions={vi.fn()}
         now={fixedNow}
-      />
+      />,
     );
 
     const root = screen.getByTestId('telemetry-bento-root');
@@ -442,7 +446,7 @@ describe('Telemetry Widgets — StreakBalanceWidget', () => {
         actionsNeededCount={3}
         onOpenActions={onOpen}
         now={fixedNow}
-      />
+      />,
     );
 
     const contentEl = screen.getByTestId('widget-refresh-content');
@@ -477,9 +481,12 @@ describe('Telemetry Widgets — StreakBalanceWidget', () => {
         actionsNeededCount={3}
         onOpenActions={onOpen}
         now={new Date('2026-11-27T12:00:15Z')}
-      />
+      />,
     );
-    expect(screen.getByTestId('widget-refresh-content')).toHaveAttribute('data-refreshing', 'false');
+    expect(screen.getByTestId('widget-refresh-content')).toHaveAttribute(
+      'data-refreshing',
+      'false',
+    );
     expect(screen.getByTestId('widget-refresh-content')).toHaveAttribute('data-refresh-tick', '0');
 
     // Changing incoming PM2.5/AQI data triggers the opacity flash & subtle scale pulse without remounting
@@ -494,7 +501,7 @@ describe('Telemetry Widgets — StreakBalanceWidget', () => {
         actionsNeededCount={2}
         onOpenActions={onOpen}
         now={fixedNow}
-      />
+      />,
     );
 
     const updatedEl = screen.getByTestId('widget-refresh-content');
@@ -519,7 +526,7 @@ describe('Telemetry Widgets — StreakBalanceWidget', () => {
         actionsNeededCount={1}
         onOpenActions={onOpen}
         now={fixedNow}
-      />
+      />,
     );
     expect(screen.getByTestId('widget-refresh-content')).toHaveAttribute('data-refresh-tick', '2');
     expect(screen.getByTestId('widget-refresh-content')).toHaveAttribute('data-refreshing', 'true');
@@ -528,7 +535,10 @@ describe('Telemetry Widgets — StreakBalanceWidget', () => {
     act(() => {
       vi.advanceTimersByTime(520);
     });
-    expect(screen.getByTestId('widget-refresh-content')).toHaveAttribute('data-refreshing', 'false');
+    expect(screen.getByTestId('widget-refresh-content')).toHaveAttribute(
+      'data-refreshing',
+      'false',
+    );
     expect(screen.getByTestId('widget-refresh-content').className).toContain('opacity-100');
     expect(screen.getByTestId('widget-refresh-content').className).toContain('scale-100');
     expect(screen.getByTestId('widget-refresh-sheen')).toHaveAttribute('data-active', 'false');
@@ -558,7 +568,7 @@ describe('Telemetry Widgets — StreakBalanceWidget', () => {
         actionsNeededCount={3}
         onOpenActions={onOpen}
         now={fixedNow}
-      />
+      />,
     );
 
     rerenderReduced(
@@ -572,10 +582,13 @@ describe('Telemetry Widgets — StreakBalanceWidget', () => {
         actionsNeededCount={2}
         onOpenActions={onOpen}
         now={fixedNow}
-      />
+      />,
     );
 
-    expect(screen.getByTestId('widget-refresh-content')).toHaveAttribute('data-refreshing', 'false');
+    expect(screen.getByTestId('widget-refresh-content')).toHaveAttribute(
+      'data-refreshing',
+      'false',
+    );
     expect(screen.getByTestId('widget-refresh-content').className).toContain('opacity-100');
     expect(screen.getByTestId('widget-refresh-content').className).not.toContain('opacity-80');
     expect(screen.getByTestId('widget-refresh-sheen')).toHaveAttribute('data-active', 'false');
@@ -628,7 +641,7 @@ describe('Telemetry Widgets — StreakBalanceWidget', () => {
         onRefresh={vi.fn()}
         onOpenAssumptions={vi.fn()}
         now={fixedNow}
-      />
+      />,
     );
 
     expect(screen.getByTestId('air-status-category-badge')).toHaveTextContent(/Satisfactory/i);
@@ -649,7 +662,7 @@ describe('Telemetry Widgets — StreakBalanceWidget', () => {
         onRefresh={vi.fn()}
         onOpenAssumptions={vi.fn()}
         now={fixedNow}
-      />
+      />,
     );
 
     expect(screen.getByTestId('air-status-category-badge')).toHaveTextContent(/Sensitive Groups/i);

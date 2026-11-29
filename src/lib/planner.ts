@@ -1,11 +1,12 @@
-import type { AirQualitySnapshot, DailyPlanResponse, HouseholdProfile, PlanAction } from '../../lib/types.ts';
+import type {
+  AirQualitySnapshot,
+  DailyPlanResponse,
+  HouseholdProfile,
+  PlanAction,
+} from '../../lib/types.ts';
 
 export type PlannerBlockKind =
-  | 'school_run'
-  | 'outdoor_play'
-  | 'errands'
-  | 'ventilation'
-  | 'cooking';
+  'school_run' | 'outdoor_play' | 'errands' | 'ventilation' | 'cooking';
 
 export interface PlannerBlock {
   id: string;
@@ -59,7 +60,7 @@ export function resolveNonOverlappingBlocks(blocks: PlannerBlock[]): PlannerBloc
  */
 export function buildDailyPlannerBlocks(
   profile: HouseholdProfile,
-  airQuality: AirQualitySnapshot | null
+  airQuality: AirQualitySnapshot | null,
 ): PlannerBlock[] {
   const bestStart = airQuality?.bestWindow.startHour ?? 13;
   const bestAvg = airQuality?.bestWindow.avgPm25 ?? 110;

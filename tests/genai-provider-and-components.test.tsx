@@ -130,7 +130,7 @@ describe('GenAI UI indicators & Ask Assistant component tests', () => {
           features: { planExplainer: false, roomVision: false, assistant: false },
         }}
         dict={dict}
-      />
+      />,
     );
     const chipOff = screen.getByTestId('ai-status-chip');
     expect(chipOff).toHaveTextContent('AI off (rule-based mode)');
@@ -144,7 +144,7 @@ describe('GenAI UI indicators & Ask Assistant component tests', () => {
           features: { planExplainer: true, roomVision: true, assistant: true },
         }}
         dict={dict}
-      />
+      />,
     );
     const chipOn = screen.getByTestId('ai-status-chip');
     expect(chipOn).toHaveTextContent('AI on');
@@ -164,7 +164,7 @@ describe('GenAI UI indicators & Ask Assistant component tests', () => {
         onRefresh={vi.fn()}
         onOpenAssumptions={vi.fn()}
         dict={dict}
-      />
+      />,
     );
     expect(screen.getByTestId('plan-explainer-badge')).toHaveTextContent('Rule-based');
 
@@ -180,7 +180,7 @@ describe('GenAI UI indicators & Ask Assistant component tests', () => {
         onRefresh={vi.fn()}
         onOpenAssumptions={vi.fn()}
         dict={dict}
-      />
+      />,
     );
     expect(screen.getByTestId('plan-explainer-badge')).toHaveTextContent('Explained by AI');
   });
@@ -211,8 +211,8 @@ describe('GenAI UI indicators & Ask Assistant component tests', () => {
           updatedAt: '2026-11-28T07:00:00.000Z',
           disclaimer: 'Not medical advice.',
         }),
-        { status: 200 }
-      )
+        { status: 200 },
+      ),
     );
 
     render(
@@ -222,7 +222,7 @@ describe('GenAI UI indicators & Ask Assistant component tests', () => {
         plan={RULE_PLAN}
         dict={dict}
         isOnline={true}
-      />
+      />,
     );
 
     expect(screen.queryByTestId('assistant-mic-btn')).not.toBeInTheDocument();
@@ -247,7 +247,9 @@ describe('GenAI UI indicators & Ask Assistant component tests', () => {
     fireEvent.click(whyToggle);
     expect(whyToggle).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getByTestId('why-panel')).toHaveTextContent('PM2.5 274.5 µg/m³');
-    expect(screen.getByTestId('why-panel')).toHaveTextContent('WHO Global Air Quality Guidelines (2021)');
+    expect(screen.getByTestId('why-panel')).toHaveTextContent(
+      'WHO Global Air Quality Guidelines (2021)',
+    );
 
     fireEvent.click(whyToggle);
     expect(whyToggle).toHaveAttribute('aria-expanded', 'false');
@@ -261,7 +263,7 @@ describe('GenAI UI indicators & Ask Assistant component tests', () => {
         loading={true}
         dataSaver={false}
         dict={dict}
-      />
+      />,
     );
     expect(screen.queryByTestId('live-map-canvas')).not.toBeInTheDocument();
 
@@ -272,7 +274,7 @@ describe('GenAI UI indicators & Ask Assistant component tests', () => {
         loading={false}
         dataSaver={false}
         dict={dict}
-      />
+      />,
     );
     expect(screen.getByTestId('live-map-canvas')).toBeInTheDocument();
     expect(container.querySelector('.leaflet-container')).toBeTruthy();
@@ -285,7 +287,7 @@ describe('GenAI UI indicators & Ask Assistant component tests', () => {
         loading={true}
         dataSaver={false}
         dict={dict}
-      />
+      />,
     );
     expect(screen.queryByTestId('live-map-canvas')).not.toBeInTheDocument();
 
@@ -296,7 +298,7 @@ describe('GenAI UI indicators & Ask Assistant component tests', () => {
         loading={false}
         dataSaver={false}
         dict={dict}
-      />
+      />,
     );
     expect(screen.getByTestId('live-map-canvas')).toBeInTheDocument();
     expect(container.querySelector('.leaflet-container')).toBeTruthy();
@@ -308,7 +310,7 @@ describe('GenAI UI indicators & Ask Assistant component tests', () => {
         loading={false}
         dataSaver={true}
         dict={dict}
-      />
+      />,
     );
     expect(screen.getByTestId('live-map-data-saver')).toBeInTheDocument();
 
@@ -319,7 +321,7 @@ describe('GenAI UI indicators & Ask Assistant component tests', () => {
         loading={false}
         dataSaver={false}
         dict={dict}
-      />
+      />,
     );
     expect(screen.getByTestId('live-map-canvas')).toBeInTheDocument();
     expect(container.querySelector('.leaflet-container')).toBeTruthy();

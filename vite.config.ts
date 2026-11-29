@@ -2,8 +2,8 @@ import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import fs from 'fs';
 import path from 'path';
-import {defineConfig} from 'vite';
-import {VitePWA} from 'vite-plugin-pwa';
+import { defineConfig } from 'vite';
+import { VitePWA } from 'vite-plugin-pwa';
 
 export default defineConfig(() => {
   return {
@@ -12,12 +12,19 @@ export default defineConfig(() => {
       tailwindcss(),
       VitePWA({
         registerType: 'autoUpdate',
-        includeAssets: ['icon.svg', 'apple-touch-icon.png', 'pwa-192x192.png', 'pwa-512x512.png', 'pwa-maskable-512x512.png'],
+        includeAssets: [
+          'icon.svg',
+          'apple-touch-icon.png',
+          'pwa-192x192.png',
+          'pwa-512x512.png',
+          'pwa-maskable-512x512.png',
+        ],
         manifest: {
           id: '/',
           name: 'AirAlly — Winter Smog Decision Engine',
           short_name: 'AirAlly',
-          description: 'Timed, zero-cost-first smog protection plans, route trade-offs, and offline air guidance for families.',
+          description:
+            'Timed, zero-cost-first smog protection plans, route trade-offs, and offline air guidance for families.',
           theme_color: '#070B11',
           background_color: '#070B11',
           display: 'standalone',
@@ -114,7 +121,7 @@ export default defineConfig(() => {
           const srcAssets = path.resolve(import.meta.dirname, 'src/assets');
           const distAssets = path.resolve(distDir, 'src/assets');
           if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
-            fs.cpSync(srcAssets, distAssets, {recursive: true, force: true});
+            fs.cpSync(srcAssets, distAssets, { recursive: true, force: true });
           }
         },
       },
@@ -125,7 +132,8 @@ export default defineConfig(() => {
         output: {
           // Vite 8 (rolldown) requires manualChunks as a function, not a plain object
           manualChunks(id: string): string | undefined {
-            if (id.includes('node_modules/react') || id.includes('node_modules/react-dom')) return 'vendor-react';
+            if (id.includes('node_modules/react') || id.includes('node_modules/react-dom'))
+              return 'vendor-react';
             if (id.includes('node_modules/motion')) return 'vendor-motion';
             if (id.includes('node_modules/leaflet')) return 'vendor-leaflet';
             if (id.includes('node_modules/lucide-react')) return 'vendor-lucide';

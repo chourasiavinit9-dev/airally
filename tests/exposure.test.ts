@@ -58,8 +58,12 @@ describe('exposure.ts deterministic exposure engine', () => {
     expect(receipt.percentReduction.low).toBeGreaterThan(0);
     expect(receipt.percentReduction.low).toBeLessThanOrEqual(receipt.percentReduction.mid);
     expect(receipt.percentReduction.mid).toBeLessThanOrEqual(receipt.percentReduction.high);
-    expect(receipt.plannedDailyDoseUgm3h.low).toBeLessThanOrEqual(receipt.plannedDailyDoseUgm3h.mid);
-    expect(receipt.plannedDailyDoseUgm3h.mid).toBeLessThanOrEqual(receipt.plannedDailyDoseUgm3h.high);
+    expect(receipt.plannedDailyDoseUgm3h.low).toBeLessThanOrEqual(
+      receipt.plannedDailyDoseUgm3h.mid,
+    );
+    expect(receipt.plannedDailyDoseUgm3h.mid).toBeLessThanOrEqual(
+      receipt.plannedDailyDoseUgm3h.high,
+    );
     expect(receipt.plannedDailyDoseUgm3h.high).toBeLessThanOrEqual(receipt.baselineDailyDoseUgm3h);
     expect(receipt.whoMultipleBaseline).toBeGreaterThan(10);
   });

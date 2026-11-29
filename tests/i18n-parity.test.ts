@@ -11,7 +11,9 @@ import { t, getDict } from '../src/i18n/index.ts';
 function flatKeys(obj: Record<string, unknown>, prefix = ''): string[] {
   return Object.entries(obj).flatMap(([k, v]) => {
     const full = prefix ? `${prefix}.${k}` : k;
-    return typeof v === 'object' && v !== null ? flatKeys(v as Record<string, unknown>, full) : [full];
+    return typeof v === 'object' && v !== null
+      ? flatKeys(v as Record<string, unknown>, full)
+      : [full];
   });
 }
 

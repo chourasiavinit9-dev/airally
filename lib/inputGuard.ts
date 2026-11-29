@@ -42,9 +42,9 @@ const PHISHING_PATTERNS: RegExp[] = [
 
 /** Repetition / keyboard-mash patterns that signal non-domain garbage input. */
 const GARBAGE_PATTERNS: RegExp[] = [
-  /([a-zA-Z0-9])\1{5,}/,                      // 6+ repeated chars: "aaaaaaa"
-  /[^aeiou\s]{7,}/i,                           // 7+ consonants in a row: "xvzqwrts"
-  /(.{1,3})\1{4,}/,                            // repeated short sequences: "abcabcabcabc"
+  /([a-zA-Z0-9])\1{5,}/, // 6+ repeated chars: "aaaaaaa"
+  /[^aeiou\s]{7,}/i, // 7+ consonants in a row: "xvzqwrts"
+  /(.{1,3})\1{4,}/, // repeated short sequences: "abcabcabcabc"
 ];
 
 export interface GuardResult {
@@ -73,7 +73,10 @@ export function guardFreeText(raw: string, maxLength = 500): GuardResult {
 
   for (const re of PROMPT_INJECTION_PATTERNS) {
     if (re.test(stripped)) {
-      throw new SecurityViolationError('Input contains prompt-injection patterns.', 'PROMPT_INJECTION');
+      throw new SecurityViolationError(
+        'Input contains prompt-injection patterns.',
+        'PROMPT_INJECTION',
+      );
     }
   }
 
@@ -86,7 +89,11 @@ export function guardFreeText(raw: string, maxLength = 500): GuardResult {
   // Keyboard-mash — warn but do not throw (might be a city name in a script we don't recognise)
   const isGarbage = GARBAGE_PATTERNS.some((re) => re.test(stripped));
 
-  return { safe: !isGarbage, sanitised: stripped, violation: isGarbage ? 'GARBAGE_INPUT' : undefined };
+  return {
+    safe: !isGarbage,
+    sanitised: stripped,
+    violation: isGarbage ? 'GARBAGE_INPUT' : undefined,
+  };
 }
 
 /**

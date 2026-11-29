@@ -21,11 +21,7 @@ function pm25SeverityCode(pm25: number): string {
  * Compact Leaflet map (OpenStreetMap tiles) showing the home pin and nearest
  * OpenAQ monitoring stations coloured by PM2.5 + text severity codes so it never relies on colour alone.
  */
-export function MiniLeafletMap({
-  profile,
-  airQuality,
-  heightClass = 'h-48',
-}: MiniLeafletMapProps) {
+export function MiniLeafletMap({ profile, airQuality, heightClass = 'h-48' }: MiniLeafletMapProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<L.Map | null>(null);
 
@@ -109,7 +105,7 @@ export function MiniLeafletMap({
       L.marker([st.lat, st.lng], { icon: stIcon })
         .addTo(map)
         .bindPopup(
-          `<strong>${encodeHtml(st.name)}</strong><br/>PM2.5: ${st.pm25} µg/m³ (${code})<br/>${st.distanceKm} km away`
+          `<strong>${encodeHtml(st.name)}</strong><br/>PM2.5: ${st.pm25} µg/m³ (${code})<br/>${st.distanceKm} km away`,
         );
     }
 
@@ -145,7 +141,11 @@ export function MiniLeafletMap({
       className={`w-full ${heightClass} rounded-xl overflow-hidden border border-[var(--border-hairline)] relative`}
       style={{ minHeight: '200px' }}
     >
-      <div ref={containerRef} className="airally-map w-full h-full z-0" style={{ minHeight: '200px' }} />
+      <div
+        ref={containerRef}
+        className="airally-map w-full h-full z-0"
+        style={{ minHeight: '200px' }}
+      />
     </div>
   );
 }

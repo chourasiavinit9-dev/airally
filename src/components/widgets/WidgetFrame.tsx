@@ -29,10 +29,7 @@ export function usePrefersReducedMotion(): boolean {
   return reduced;
 }
 
-export function useAnimatedNumber(
-  target: number | null,
-  durationMs = 420
-): number | null {
+export function useAnimatedNumber(target: number | null, durationMs = 420): number | null {
   const reducedMotion = usePrefersReducedMotion();
   const [display, setDisplay] = useState<number | null>(target);
   const previousRef = useRef<number | null>(target);
@@ -86,7 +83,7 @@ export function useAnimatedNumber(
 
 function useDataRefreshPulse(
   signature: string | number | undefined,
-  durationMs = 500
+  durationMs = 500,
 ): { isRefreshing: boolean; refreshTick: number } {
   const reducedMotion = usePrefersReducedMotion();
   const prevSignatureRef = useRef<string | number | undefined>(signature);
@@ -163,15 +160,11 @@ export const WidgetFrame: React.FC<WidgetFrameProps> = ({
   const headingId = useId();
   const { isRefreshing, refreshTick } = useDataRefreshPulse(
     status === 'ready' ? dataSignature : undefined,
-    500
+    500,
   );
 
   const minHeightClass =
-    size === 'compact'
-      ? 'min-h-[236px]'
-      : size === 'expanded'
-        ? 'min-h-[340px]'
-        : 'min-h-[264px]';
+    size === 'compact' ? 'min-h-[236px]' : size === 'expanded' ? 'min-h-[340px]' : 'min-h-[264px]';
 
   return (
     <section
@@ -317,7 +310,7 @@ export const ExpandedWidgetDialog: React.FC<ExpandedWidgetDialogProps> = ({
       }
       if (e.key === 'Tab' && dialogRef.current) {
         const focusables = dialogRef.current.querySelectorAll<HTMLElement>(
-          'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+          'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
         );
         if (focusables.length === 0) return;
         const first = focusables[0];

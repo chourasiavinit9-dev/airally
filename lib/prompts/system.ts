@@ -45,7 +45,7 @@ export interface GroundingOptions {
 export function verifyNumericGrounding(
   planText: string,
   allowedToolNumbers: number[],
-  options?: GroundingOptions
+  options?: GroundingOptions,
 ): { verified: boolean; ungroundedValues: number[] } {
   const normalized = normalizeLocaleDigits(planText);
 
@@ -84,7 +84,7 @@ export function verifyNumericGrounding(
     const weatherSet = new Set<number>(
       options.weatherNumbers
         .filter((n) => Number.isFinite(n))
-        .flatMap((n) => [Math.round(n), Math.round(n * 10) / 10])
+        .flatMap((n) => [Math.round(n), Math.round(n * 10) / 10]),
     );
     const weatherPatterns = [
       /(-?\d+(?:\.\d+)?)\s*(?:°\s*C|degrees?\s*C\b)/gi,

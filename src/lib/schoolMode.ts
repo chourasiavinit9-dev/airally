@@ -91,14 +91,10 @@ export function buildSchoolDailyBrief(params: {
   let healthNoteLine: string | null = null;
   if (includeHealthNotes) {
     const childMembers = profile.members.filter(
-      (m) => m.ageGroup === 'child' || m.ageGroup === 'infant'
+      (m) => m.ageGroup === 'child' || m.ageGroup === 'infant',
     );
     const conditions = Array.from(
-      new Set(
-        childMembers
-          .flatMap((m) => m.conditions)
-          .filter((c) => c !== 'none')
-      )
+      new Set(childMembers.flatMap((m) => m.conditions).filter((c) => c !== 'none')),
     );
     healthNoteLine =
       conditions.length > 0

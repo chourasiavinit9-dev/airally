@@ -79,7 +79,10 @@ export function detectImageType(buffer: Buffer): 'image/jpeg' | 'image/png' | nu
     return 'image/jpeg';
   }
   const pngSignature = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
-  if (buffer.length > pngSignature.length && buffer.subarray(0, pngSignature.length).equals(pngSignature)) {
+  if (
+    buffer.length > pngSignature.length &&
+    buffer.subarray(0, pngSignature.length).equals(pngSignature)
+  ) {
     return 'image/png';
   }
   return null;
@@ -98,7 +101,9 @@ export function parseCoordinate(value: unknown, min: number, max: number): numbe
   return Number.isFinite(parsed) && parsed >= min && parsed <= max ? parsed : null;
 }
 
-interface RequestLog { timestamps: number[]; }
+interface RequestLog {
+  timestamps: number[];
+}
 
 /**
  * Dual-layer rate limiter: burst (fixed-window) + sliding-window.
@@ -114,14 +119,17 @@ export function createDualRateLimiter(
   const burst = new Map<string, Bucket>();
   const slide = new Map<string, RequestLog>();
 
-  setInterval(() => {
-    const now = Date.now();
-    for (const [k, b] of burst) if (b.resetAt <= now) burst.delete(k);
-    for (const [k, l] of slide) {
-      l.timestamps = l.timestamps.filter(t => now - t < slideWindowMs);
-      if (l.timestamps.length === 0) slide.delete(k);
-    }
-  }, Math.min(burstWindowMs, slideWindowMs)).unref();
+  setInterval(
+    () => {
+      const now = Date.now();
+      for (const [k, b] of burst) if (b.resetAt <= now) burst.delete(k);
+      for (const [k, l] of slide) {
+        l.timestamps = l.timestamps.filter((t) => now - t < slideWindowMs);
+        if (l.timestamps.length === 0) slide.delete(k);
+      }
+    },
+    Math.min(burstWindowMs, slideWindowMs),
+  ).unref();
 
   return (req: Request, res: Response, next: () => void) => {
     const key = req.ip ?? 'unknown';
@@ -137,7 +145,7 @@ export function createDualRateLimiter(
 
     // Sliding window check
     const log = slide.get(key) ?? { timestamps: [] };
-    log.timestamps = log.timestamps.filter(t => now - t < slideWindowMs);
+    log.timestamps = log.timestamps.filter((t) => now - t < slideWindowMs);
     if (log.timestamps.length >= slideMax) {
       res.setHeader('Retry-After', String(Math.ceil(slideWindowMs / 1000)));
       res.status(429).json({ error: 'Rate limit exceeded. Please slow down.' });

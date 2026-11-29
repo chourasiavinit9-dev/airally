@@ -44,12 +44,12 @@ const TOKENS = {
   textMuted: '#4A6480',
 
   // AQI status colours (used as chip backgrounds on dark canvas)
-  aqiGood: '#22C55E',       // green
-  aqiModerate: '#EAB308',   // yellow
-  aqiSensitive: '#F97316',  // orange
-  aqiUnhealthy: '#EF4444',  // red
+  aqiGood: '#22C55E', // green
+  aqiModerate: '#EAB308', // yellow
+  aqiSensitive: '#F97316', // orange
+  aqiUnhealthy: '#EF4444', // red
   aqiVeryUnhealthy: '#A855F7', // purple
-  aqiHazardous: '#7F1D1D',  // dark red
+  aqiHazardous: '#7F1D1D', // dark red
 
   // Accent
   accentBlue: '#38BDF8',
@@ -58,7 +58,7 @@ const TOKENS = {
 
 // WCAG thresholds
 const AA_NORMAL = 4.5;
-const AA_LARGE  = 3.0;
+const AA_LARGE = 3.0;
 
 describe('WCAG 2.1 AA contrast — text on canvas', () => {
   it('textPrimary on bgCanvas passes AA normal (≥4.5:1)', () => {

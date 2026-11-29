@@ -54,7 +54,7 @@ export const SEEDED_NEIGHBOURHOOD_BUCKETS: NeighbourhoodGoalBucket[] = [
 export function filterPrivacySafeBuckets(
   buckets: NeighbourhoodGoalBucket[],
   optedInBucketId: string | null = null,
-  minThreshold = MIN_PRIVACY_HOUSEHOLDS
+  minThreshold = MIN_PRIVACY_HOUSEHOLDS,
 ): PrivacyFilteredBucket[] {
   return buckets.map((bucket) => {
     const adjustedHouseholds =
@@ -76,7 +76,10 @@ export function filterPrivacySafeBuckets(
       };
     }
 
-    const pct = Math.min(100, Math.round((adjustedHouseholds / Math.max(1, bucket.targetHouseholds)) * 100));
+    const pct = Math.min(
+      100,
+      Math.round((adjustedHouseholds / Math.max(1, bucket.targetHouseholds)) * 100),
+    );
     return {
       id: bucket.id,
       bucketLabel: bucket.bucketLabel,

@@ -31,7 +31,9 @@ describe('AirAllyError (base)', () => {
   });
 
   it('is catchable as a plain Error', () => {
-    expect(() => { throw new AirAllyError('x'); }).toThrow(Error);
+    expect(() => {
+      throw new AirAllyError('x');
+    }).toThrow(Error);
   });
 });
 

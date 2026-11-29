@@ -45,14 +45,7 @@ export interface UnitAssumptionConstant extends AssumptionConstant {
   unit: string;
 }
 
-export type TransportMode =
-  | 'walk'
-  | 'cycle'
-  | 'two_wheeler'
-  | 'car'
-  | 'bus'
-  | 'metro'
-  | 'carpool';
+export type TransportMode = 'walk' | 'cycle' | 'two_wheeler' | 'car' | 'bus' | 'metro' | 'carpool';
 
 export interface TransportModeFactorSet {
   label: string;
@@ -75,7 +68,8 @@ export const WHO_24H_PM25_GUIDELINE: AssumptionConstant = {
   low: 15,
   mid: 15,
   high: 15,
-  source: 'World Health Organization (2021), WHO Global Air Quality Guidelines (24-hour PM2.5 = 15 µg/m³).',
+  source:
+    'World Health Organization (2021), WHO Global Air Quality Guidelines (24-hour PM2.5 = 15 µg/m³).',
   verified: true,
 };
 
@@ -91,7 +85,8 @@ export const CIGARETTE_EQUIVALENT_UGM3H: AssumptionConstant = {
   low: 480, // ~20 ug/m3 x 24h
   mid: 528, // ~22 ug/m3 x 24h (Berkeley Earth rule-of-thumb)
   high: 576, // ~24 ug/m3 x 24h
-  source: 'Berkeley Earth rough communication rule-of-thumb (~22 µg/m³ for 24h = 528 µg/m³-hours ≈ 1 cigarette). Not a clinical toxicity equivalence.',
+  source:
+    'Berkeley Earth rough communication rule-of-thumb (~22 µg/m³ for 24h = 528 µg/m³-hours ≈ 1 cigarette). Not a clinical toxicity equivalence.',
   verified: false,
 };
 
@@ -100,21 +95,28 @@ export const CIGARETTE_EQUIVALENT_UGM3H: AssumptionConstant = {
  * Values are composite urban planning ranges spanning sealed apartments to leaky/kutcha dwellings.
  */
 export const INFILTRATION_FACTORS: Record<
-  'apartment_sealed' | 'apartment_leaky' | 'house_sealed' | 'house_leaky' | 'kutcha_sealed' | 'kutcha_leaky',
+  | 'apartment_sealed'
+  | 'apartment_leaky'
+  | 'house_sealed'
+  | 'house_leaky'
+  | 'kutcha_sealed'
+  | 'kutcha_leaky',
   AssumptionConstant
 > = {
   apartment_sealed: {
     low: 0.42,
     mid: 0.52,
     high: 0.62,
-    source: 'Illustrative residential infiltration range for weather-stripped concrete apartments (closed windows).',
+    source:
+      'Illustrative residential infiltration range for weather-stripped concrete apartments (closed windows).',
     verified: false,
   },
   apartment_leaky: {
     low: 0.62,
     mid: 0.74,
     high: 0.85,
-    source: 'Illustrative residential infiltration range for unsealed urban apartments with window/door gaps.',
+    source:
+      'Illustrative residential infiltration range for unsealed urban apartments with window/door gaps.',
     verified: false,
   },
   house_sealed: {
@@ -128,14 +130,16 @@ export const INFILTRATION_FACTORS: Record<
     low: 0.68,
     mid: 0.78,
     high: 0.88,
-    source: 'Illustrative residential infiltration range for naturally ventilated independent homes.',
+    source:
+      'Illustrative residential infiltration range for naturally ventilated independent homes.',
     verified: false,
   },
   kutcha_sealed: {
     low: 0.72,
     mid: 0.82,
     high: 0.9,
-    source: 'Illustrative high-permeability dwelling infiltration range with curtain/cloth draft barriers.',
+    source:
+      'Illustrative high-permeability dwelling infiltration range with curtain/cloth draft barriers.',
     verified: false,
   },
   kutcha_leaky: {
@@ -154,7 +158,8 @@ export const SEALING_REDUCTION_MULTIPLIER: AssumptionConstant = {
   low: 0.88, // conservative: 12% infiltration cut
   mid: 0.78, // mid: 22% infiltration cut
   high: 0.68, // optimistic: 32% infiltration cut
-  source: 'Illustrative building-envelope draft reduction factor (closing windows & sealing door gaps during peak hours).',
+  source:
+    'Illustrative building-envelope draft reduction factor (closing windows & sealing door gaps during peak hours).',
   verified: false,
 };
 
@@ -166,14 +171,16 @@ export const PURIFIER_RETENTION_FACTOR: Record<'hepa' | 'diy_cr_box', Assumption
     low: 0.52, // conservative: 48% indoor PM2.5 reduction
     mid: 0.4, // mid: 60% reduction
     high: 0.28, // optimistic: 72% reduction
-    source: 'Illustrative single-room portable HEPA filtration range assuming closed doors and matched room CADR.',
+    source:
+      'Illustrative single-room portable HEPA filtration range assuming closed doors and matched room CADR.',
     verified: false,
   },
   diy_cr_box: {
     low: 0.58, // conservative: 42% indoor PM2.5 reduction
     mid: 0.45, // mid: 55% reduction
     high: 0.34, // optimistic: 66% reduction
-    source: 'Illustrative DIY box-fan MERV-13 / Corsi-Rosenthal single-room filtration range in a closed bedroom.',
+    source:
+      'Illustrative DIY box-fan MERV-13 / Corsi-Rosenthal single-room filtration range in a closed bedroom.',
     verified: false,
   },
 };
@@ -193,7 +200,11 @@ export const COOKING_VENTILATION_RETENTION: AssumptionConstant = {
  * Relative inhalation rate multipliers vs resting indoors (~1.0x).
  */
 export const ACTIVITY_FACTOR_CONSTANTS: Record<
-  'resting_indoor' | 'car_or_bus_commute' | 'two_wheeler_commute' | 'walking_commute' | 'cycling_or_outdoor_work',
+  | 'resting_indoor'
+  | 'car_or_bus_commute'
+  | 'two_wheeler_commute'
+  | 'walking_commute'
+  | 'cycling_or_outdoor_work',
   AssumptionConstant
 > = {
   resting_indoor: {
@@ -256,14 +267,16 @@ export const MASK_PENETRATION: Record<'none' | 'cloth' | 'n95_ffp2', AssumptionC
     low: 0.85,
     mid: 0.75,
     high: 0.65,
-    source: 'Illustrative cloth mask PM2.5 penetration range (limited 15–35% reduction due to weave and gaps).',
+    source:
+      'Illustrative cloth mask PM2.5 penetration range (limited 15–35% reduction due to weave and gaps).',
     verified: false,
   },
   n95_ffp2: {
     low: 0.35, // conservative real-world fit: 65% reduction
     mid: 0.22, // mid real-world fit: 78% reduction
     high: 0.12, // tight seal: 88% reduction
-    source: 'Illustrative real-world N95/FFP2 penetration accounting for facial-seal leakage (lower than 95% lab filter rating).',
+    source:
+      'Illustrative real-world N95/FFP2 penetration accounting for facial-seal leakage (lower than 95% lab filter rating).',
     verified: false,
   },
 };
@@ -279,7 +292,8 @@ export const INDOOR_SOURCE_CONSTANTS: Record<
     low: 2,
     mid: 4,
     high: 8,
-    source: 'Illustrative cooking-aerosol PM2.5 addition from electric/induction cooking (oil fumes only).',
+    source:
+      'Illustrative cooking-aerosol PM2.5 addition from electric/induction cooking (oil fumes only).',
     verified: false,
   },
   lpg: {
@@ -307,7 +321,8 @@ export const INDOOR_SOURCE_CONSTANTS: Record<
     low: 25,
     mid: 45,
     high: 75,
-    source: 'Illustrative hourly indoor PM2.5 addition from burning mosquito coils or incense in a closed room.',
+    source:
+      'Illustrative hourly indoor PM2.5 addition from burning mosquito coils or incense in a closed room.',
     verified: false,
   },
 };
@@ -335,7 +350,11 @@ export interface CommunityActionFactor {
  * ("Illustrative") so users see honest planning ranges without fabricated precision.
  */
 export const COMMUNITY_ACTION_FACTORS: Record<
-  'no_waste_burning' | 'transit_over_twowheeler' | 'clean_cooking_swap' | 'carpool_no_idle' | 'skip_incense_coils',
+  | 'no_waste_burning'
+  | 'transit_over_twowheeler'
+  | 'clean_cooking_swap'
+  | 'carpool_no_idle'
+  | 'skip_incense_coils',
   CommunityActionFactor
 > = {
   no_waste_burning: {
@@ -344,14 +363,16 @@ export const COMMUNITY_ACTION_FACTORS: Record<
       low: 8.0,
       mid: 15.0,
       high: 26.0,
-      source: 'Illustrative residential open waste/leaf burning PM2.5 factor (~1–2.5 kg dry waste avoided per household-day).',
+      source:
+        'Illustrative residential open waste/leaf burning PM2.5 factor (~1–2.5 kg dry waste avoided per household-day).',
       verified: false,
     },
     co2KgPerDay: {
       low: 1.2,
       mid: 2.2,
       high: 3.6,
-      source: 'Illustrative CO2 avoided from preventing open municipal/leaf burning (~1.5 kg CO2/kg dry biomass/waste).',
+      source:
+        'Illustrative CO2 avoided from preventing open municipal/leaf burning (~1.5 kg CO2/kg dry biomass/waste).',
       verified: false,
     },
   },
@@ -361,14 +382,16 @@ export const COMMUNITY_ACTION_FACTORS: Record<
       low: 0.12,
       mid: 0.22,
       high: 0.38,
-      source: 'Illustrative urban two-wheeler exhaust + road dust PM2.5 factor (~10 km round trip replaced).',
+      source:
+        'Illustrative urban two-wheeler exhaust + road dust PM2.5 factor (~10 km round trip replaced).',
       verified: false,
     },
     co2KgPerDay: {
       low: 0.35,
       mid: 0.55,
       high: 0.85,
-      source: 'Illustrative CO2 avoided by shifting a ~10 km two-wheeler commute to public transit or walking.',
+      source:
+        'Illustrative CO2 avoided by shifting a ~10 km two-wheeler commute to public transit or walking.',
       verified: false,
     },
   },
@@ -378,14 +401,16 @@ export const COMMUNITY_ACTION_FACTORS: Record<
       low: 10.5,
       mid: 18.0,
       high: 29.0,
-      source: 'Illustrative household solid-fuel to clean-cooking PM2.5 avoidance range per household-day.',
+      source:
+        'Illustrative household solid-fuel to clean-cooking PM2.5 avoidance range per household-day.',
       verified: false,
     },
     co2KgPerDay: {
       low: 1.8,
       mid: 3.1,
       high: 4.8,
-      source: 'Illustrative daily CO2e avoided when replacing non-renewable fuelwood/biomass with efficient LPG/electric cooking.',
+      source:
+        'Illustrative daily CO2e avoided when replacing non-renewable fuelwood/biomass with efficient LPG/electric cooking.',
       verified: false,
     },
   },
@@ -395,14 +420,16 @@ export const COMMUNITY_ACTION_FACTORS: Record<
       low: 0.16,
       mid: 0.3,
       high: 0.48,
-      source: 'Illustrative shared-trip passenger car PM2.5 + brake/road dust factor (~12 km shared trip).',
+      source:
+        'Illustrative shared-trip passenger car PM2.5 + brake/road dust factor (~12 km shared trip).',
       verified: false,
     },
     co2KgPerDay: {
       low: 1.1,
       mid: 1.9,
       high: 2.9,
-      source: 'Illustrative CO2 saved by carpooling ~12 km and eliminating ~10 min of school-gate idling.',
+      source:
+        'Illustrative CO2 saved by carpooling ~12 km and eliminating ~10 min of school-gate idling.',
       verified: false,
     },
   },
@@ -412,7 +439,8 @@ export const COMMUNITY_ACTION_FACTORS: Record<
       low: 0.06,
       mid: 0.14,
       high: 0.24,
-      source: 'Illustrative fine particulate mass avoided by skipping 1 mosquito coil + 2 incense sticks indoors.',
+      source:
+        'Illustrative fine particulate mass avoided by skipping 1 mosquito coil + 2 incense sticks indoors.',
       verified: false,
     },
     co2KgPerDay: {
@@ -526,7 +554,8 @@ export const TRANSPORT_MODE_ASSUMPTIONS: Record<TransportMode, TransportModeFact
       mid: 1.5,
       high: 1.8,
       unit: '× ambient PM2.5',
-      source: 'Illustrative urban walking minute-ventilation exposure multiplier (unfiltered ambient air).',
+      source:
+        'Illustrative urban walking minute-ventilation exposure multiplier (unfiltered ambient air).',
       verified: false,
     },
     co2GramsPerKm: {
@@ -573,7 +602,8 @@ export const TRANSPORT_MODE_ASSUMPTIONS: Record<TransportMode, TransportModeFact
       mid: 2.05,
       high: 2.5,
       unit: '× ambient PM2.5',
-      source: 'Illustrative urban cycling ventilation multiplier (higher breathing rate near roadside).',
+      source:
+        'Illustrative urban cycling ventilation multiplier (higher breathing rate near roadside).',
       verified: false,
     },
     co2GramsPerKm: {
@@ -667,7 +697,8 @@ export const TRANSPORT_MODE_ASSUMPTIONS: Record<TransportMode, TransportModeFact
       mid: 0.72,
       high: 1.05,
       unit: '× ambient PM2.5',
-      source: 'Illustrative in-cabin PM2.5 factor (varies widely by AC recirculation & cabin filter state).',
+      source:
+        'Illustrative in-cabin PM2.5 factor (varies widely by AC recirculation & cabin filter state).',
       verified: false,
     },
     co2GramsPerKm: {
@@ -761,7 +792,8 @@ export const TRANSPORT_MODE_ASSUMPTIONS: Record<TransportMode, TransportModeFact
       mid: 1.05,
       high: 1.4,
       unit: '× ambient PM2.5',
-      source: 'Illustrative bus + roadside wait exposure factor (depends on open windows vs AC bus).',
+      source:
+        'Illustrative bus + roadside wait exposure factor (depends on open windows vs AC bus).',
       verified: false,
     },
     co2GramsPerKm: {
@@ -856,4 +888,3 @@ export const ALL_TRANSPORT_MODES: TransportMode[] = [
   'metro',
   'carpool',
 ];
-

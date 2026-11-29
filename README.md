@@ -6,11 +6,11 @@
 
 ## 🔗 Quick Links
 
-| Resource | Details |
-| :--- | :--- |
+| Resource              | Details                                                                                   |
+| :-------------------- | :---------------------------------------------------------------------------------------- |
 | **GitHub Repository** | https://github.com/chourasiavinit9-dev/airally (Public · Single branch `main` · `< 3 MB`) |
-| **Live Deployment** | https://airally-production.up.railway.app (Railway · Docker production build) |
-| **Architecture Spec** | [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md) |
+| **Live Deployment**   | https://airally-production.up.railway.app (Railway · Docker production build)             |
+| **Architecture Spec** | [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md)                                            |
 
 ---
 
@@ -56,15 +56,15 @@ flowchart TD
 
 ## ⚙️ How the Solution Works
 
-| Step | What Happens |
-| ---: | :--- |
-| **1** | User shares GPS or searches their city → server runs `guardFreeText()` + Zod validation, then fetches Open-Meteo live PM2.5/weather and active OpenAQ v3 stations (O(1) `LruCache` + `withCoalescing` stampede prevention). |
-| **2** | Local timezone hour is derived from Open-Meteo `utc_offset_seconds` (unaffected by UTC server clocks), and PM2.5 converts cleanly to **India CPCB NAQI** (`pm25ToIndiaAqi`) and **US EPA AQI** (`pm25ToUsAqi`). |
-| **3** | `calculateExposureReceipt()` computes 24-hour baseline vs. planned µg/m³-hour ranges against the **WHO 2021 15 µg/m³** guideline. |
+|  Step | What Happens                                                                                                                                                                                                                                                                                             |
+| ----: | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **1** | User shares GPS or searches their city → server runs `guardFreeText()` + Zod validation, then fetches Open-Meteo live PM2.5/weather and active OpenAQ v3 stations (O(1) `LruCache` + `withCoalescing` stampede prevention).                                                                              |
+| **2** | Local timezone hour is derived from Open-Meteo `utc_offset_seconds` (unaffected by UTC server clocks), and PM2.5 converts cleanly to **India CPCB NAQI** (`pm25ToIndiaAqi`) and **US EPA AQI** (`pm25ToUsAqi`).                                                                                          |
+| **3** | `calculateExposureReceipt()` computes 24-hour baseline vs. planned µg/m³-hour ranges against the **WHO 2021 15 µg/m³** guideline.                                                                                                                                                                        |
 | **4** | `generateSmartDailyPlan()` passes sanitized household context through `lib/llm/provider.ts` (`anthropic` or `gemini` tool-use: `get_air_quality`, `get_forecast`, `calc_exposure`, `get_hacks`) → `verifyNumericGrounding()` → Zod schema validation (with deterministic `buildRuleBasedPlan` fallback). |
-| **5** | The **safety-gated assistant** (`/api/assistant`) checks for red-flag medical symptoms deterministically first, runs TF-IDF retrieval from `data/guidance.json` (WHO/CPCB verified), then uses the LLM for grounded natural-language explanations. |
-| **6** | React PWA renders the Telemetry Bento dashboard, Daily Plan with AI/Rule-based badge, Clean-Air Route Planner, Live Map (OSM + CARTO fallback), Room Auditor, Community Ledger, and the VoiceChatView Ask assistant — all in EN / HI / BN with Noto Sans Devanagari / Bengali font loading. |
-| **7** | Offline: service worker (`vite-plugin-pwa`) precaches the shell; `offlineCache.ts` stores the last air snapshot + guidance in `localStorage` so the app works without network. |
+| **5** | The **safety-gated assistant** (`/api/assistant`) checks for red-flag medical symptoms deterministically first, runs TF-IDF retrieval from `data/guidance.json` (WHO/CPCB verified), then uses the LLM for grounded natural-language explanations.                                                       |
+| **6** | React PWA renders the Telemetry Bento dashboard, Daily Plan with AI/Rule-based badge, Clean-Air Route Planner, Live Map (OSM + CARTO fallback), Room Auditor, Community Ledger, and the VoiceChatView Ask assistant — all in EN / HI / BN with Noto Sans Devanagari / Bengali font loading.              |
+| **7** | Offline: service worker (`vite-plugin-pwa`) precaches the shell; `offlineCache.ts` stores the last air snapshot + guidance in `localStorage` so the app works without network.                                                                                                                           |
 
 ---
 
@@ -105,40 +105,40 @@ npm run build && npm start
 
 ## 📐 Assumptions Made
 
-| Assumption | Rationale |
-| :--- | :--- |
-| **India CPCB NAQI is the primary display** | The 85 % majority of target users are in Indian cities regulated under CPCB air standards. US EPA AQI is provided as a one-tap toggle for researchers and diaspora users. |
-| **WHO 2021 PM2.5 guideline = 15 µg/m³/day** | The most current scientific consensus. Flagged as guideline, not regulatory limit — India's NAAQS 24h standard is 60 µg/m³. |
-| **Open-Meteo CAMS is the primary PM2.5 source** | Free, global, 1 km resolution, updated hourly. When an OpenAQ ground station is fresh (< 3 h), it overrides the modelled value for hyper-local accuracy. |
-| **Budget tier `₹0` actions are always shown first** | Equity-first design — many households in target cities have limited discretionary spending during winter months. |
-| **LLM never originates numbers** | All µg/m³, AQI, temperature, and exposure values come from the data layer. `verifyNumericGrounding()` enforces this programmatically. |
-| **Hindi and Bengali strings are machine-drafted** | Native-speaker review is recommended before clinical deployment. All unreviewed strings are flagged `reviewed: false` in `src/i18n/_meta.json`. |
-| **k ≥ 5 privacy gate on community ledger** | Emissions data aggregated below 5 contributors is withheld to prevent individual household identification. |
+| Assumption                                          | Rationale                                                                                                                                                                 |
+| :-------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **India CPCB NAQI is the primary display**          | The 85 % majority of target users are in Indian cities regulated under CPCB air standards. US EPA AQI is provided as a one-tap toggle for researchers and diaspora users. |
+| **WHO 2021 PM2.5 guideline = 15 µg/m³/day**         | The most current scientific consensus. Flagged as guideline, not regulatory limit — India's NAAQS 24h standard is 60 µg/m³.                                               |
+| **Open-Meteo CAMS is the primary PM2.5 source**     | Free, global, 1 km resolution, updated hourly. When an OpenAQ ground station is fresh (< 3 h), it overrides the modelled value for hyper-local accuracy.                  |
+| **Budget tier `₹0` actions are always shown first** | Equity-first design — many households in target cities have limited discretionary spending during winter months.                                                          |
+| **LLM never originates numbers**                    | All µg/m³, AQI, temperature, and exposure values come from the data layer. `verifyNumericGrounding()` enforces this programmatically.                                     |
+| **Hindi and Bengali strings are machine-drafted**   | Native-speaker review is recommended before clinical deployment. All unreviewed strings are flagged `reviewed: false` in `src/i18n/_meta.json`.                           |
+| **k ≥ 5 privacy gate on community ledger**          | Emissions data aggregated below 5 contributors is withheld to prevent individual household identification.                                                                |
 
 ---
 
 ## 🏆 Evaluation Focus Areas
 
-| Impact | Category | Implementation |
-| :--- | :--- | :--- |
-| 🔴 HIGH | **Problem Statement Alignment** | Direct vertical match: winter smog households in Indian cities. India CPCB NAQI primary display, WHO 2021 baselines cited (`data/guidance.json` 12 entries `verified:true`), `₹0`-first equity-first planning, school-run hours, vulnerable member overrides (child/asthma/elderly), thermal inversion windows, 3-language support (EN/HI/BN). Real-world deployable at https://airally-production.up.railway.app. |
-| 🔴 HIGH | **Code Quality** | `strict: true`, `noImplicitAny`, `noUnusedLocals`, `noUnusedParameters` → 0 errors on `tsc --noEmit`. **0 explicit `any`** and **0 non-null `!` assertions**. Typed `AirAllyError` domain hierarchy (`ValidationError`, `RateLimitError`, `SecurityViolationError`, `UpstreamError`, `LlmGroundingError`). Conventional commits. TSDoc on exported lib functions. Modular `lib/` → `src/lib/` → `src/components/` separation. |
-| 🔴 HIGH | **Security & Safety** | Zero-trust `guardFreeText` gate: XSS (`<script>`, `<iframe>`, `javascript:`), prompt injection (JAILBREAK/IGNORE/ACT AS), phishing (crypto/UPI extortion, bit.ly shortlinks), keyboard-mash entropy (`/([a-zA-Z0-9])\1{5,}/`). Magic-byte MIME validation for room photos (JPEG `FFD8FF` / PNG `89504E47`). Dual rate limiting: burst `5 req/3s` + sliding-window `10 req/min` on AI endpoints; global `120 req/min`. `100 KB` JSON payload ceiling. Production CSP headers. API keys server-side only, never in `dist/`. |
-| 🟡 MEDIUM | **Efficiency & Resource Usage** | O(1) doubly-linked `LruCache` (500 upstream / 100 plan / 100 assistant items) with per-entry TTL. 32-bit FNV-1a microsecond `makeCacheKey`. `withCoalescing` stampede prevention across AQ, stations, geocoding, plan generation, and `/api/assistant`. 15 s `AbortController` timeout + 1 retry on LLM calls. `React.lazy()` code-splitting drops initial app shell to `~78 kB` gzipped while deferring Leaflet (`148 kB`), Room Auditor, Routes, Hacks, Ask, and Ledger until opened. |
-| 🟡 MEDIUM | **Testing & Verification** | **17 Vitest suites · 283 tests · ~1.7 s · 100 % pass rate.** Suites: `validators` (36), `security-attacks` (35), `genai-provider-and-assistant` (26), `route-factory` (24), `conversationReducer` (22), `domain-errors` (22), `efficiency-cache` (19), `accessibility-contrast` (14), `server` (14), `additionalFeatures` (12), `i18n-parity` (12), `rate-limit` (11), `telemetryWidgets` (11), `grounding-and-audit` (10), `impactEngine` (7), `exposure` (4), `genai-provider-and-components` (4). |
-| 🟢 LOW | **Accessibility & Polish** | Mathematical WCAG 2.1 AA contrast suite (4.5:1 normal / 3:1 large text). Dual-cue badges (colour + icon + text). Skip-to-content link, `<main>`/`<nav>`/`<header>` landmarks, `role="log"`, `aria-live="polite"`, `aria-label` on controls, `≥ 44 px` tap targets. Light / High-Contrast AAA / Dark themes. Noto Sans Devanagari (HI) + Noto Sans Bengali (BN) font loading on language change. `lang` attribute updated on `<html>`. |
+| Impact    | Category                        | Implementation                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| :-------- | :------------------------------ | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 🔴 HIGH   | **Problem Statement Alignment** | Direct vertical match: winter smog households in Indian cities. India CPCB NAQI primary display, WHO 2021 baselines cited (`data/guidance.json` 12 entries `verified:true`), `₹0`-first equity-first planning, school-run hours, vulnerable member overrides (child/asthma/elderly), thermal inversion windows, 3-language support (EN/HI/BN). Real-world deployable at https://airally-production.up.railway.app.                                                                                                        |
+| 🔴 HIGH   | **Code Quality**                | `strict: true`, `noImplicitAny`, `noUnusedLocals`, `noUnusedParameters` → 0 errors on `tsc --noEmit`. **0 explicit `any`** and **0 non-null `!` assertions**. Typed `AirAllyError` domain hierarchy (`ValidationError`, `RateLimitError`, `SecurityViolationError`, `UpstreamError`, `LlmGroundingError`). Conventional commits. TSDoc on exported lib functions. Modular `lib/` → `src/lib/` → `src/components/` separation.                                                                                             |
+| 🔴 HIGH   | **Security & Safety**           | Zero-trust `guardFreeText` gate: XSS (`<script>`, `<iframe>`, `javascript:`), prompt injection (JAILBREAK/IGNORE/ACT AS), phishing (crypto/UPI extortion, bit.ly shortlinks), keyboard-mash entropy (`/([a-zA-Z0-9])\1{5,}/`). Magic-byte MIME validation for room photos (JPEG `FFD8FF` / PNG `89504E47`). Dual rate limiting: burst `5 req/3s` + sliding-window `10 req/min` on AI endpoints; global `120 req/min`. `100 KB` JSON payload ceiling. Production CSP headers. API keys server-side only, never in `dist/`. |
+| 🟡 MEDIUM | **Efficiency & Resource Usage** | O(1) doubly-linked `LruCache` (500 upstream / 100 plan / 100 assistant items) with per-entry TTL. 32-bit FNV-1a microsecond `makeCacheKey`. `withCoalescing` stampede prevention across AQ, stations, geocoding, plan generation, and `/api/assistant`. 15 s `AbortController` timeout + 1 retry on LLM calls. `React.lazy()` code-splitting drops initial app shell to `~78 kB` gzipped while deferring Leaflet (`148 kB`), Room Auditor, Routes, Hacks, Ask, and Ledger until opened.                                   |
+| 🟡 MEDIUM | **Testing & Verification**      | **17 Vitest suites · 283 tests · ~1.7 s · 100 % pass rate.** Suites: `validators` (36), `security-attacks` (35), `genai-provider-and-assistant` (26), `route-factory` (24), `conversationReducer` (22), `domain-errors` (22), `efficiency-cache` (19), `accessibility-contrast` (14), `server` (14), `additionalFeatures` (12), `i18n-parity` (12), `rate-limit` (11), `telemetryWidgets` (11), `grounding-and-audit` (10), `impactEngine` (7), `exposure` (4), `genai-provider-and-components` (4).                      |
+| 🟢 LOW    | **Accessibility & Polish**      | Mathematical WCAG 2.1 AA contrast suite (4.5:1 normal / 3:1 large text). Dual-cue badges (colour + icon + text). Skip-to-content link, `<main>`/`<nav>`/`<header>` landmarks, `role="log"`, `aria-live="polite"`, `aria-label` on controls, `≥ 44 px` tap targets. Light / High-Contrast AAA / Dark themes. Noto Sans Devanagari (HI) + Noto Sans Bengali (BN) font loading on language change. `lang` attribute updated on `<html>`.                                                                                     |
 
 ---
 
 ## 🤖 Where GenAI Is Used
 
-| Feature | Location | LLM Role | Fallback |
-| :--- | :--- | :--- | :--- |
-| **Daily Plan Explainer** | `lib/plan-engine.ts` | Tool-use JSON: `get_air_quality`, `get_forecast`, `calc_exposure`, `get_hacks` → `verifyNumericGrounding` | `buildRuleBasedPlan()` — deterministic TypeScript |
-| **Room Vision Auditor** | `lib/room-auditor.ts` | Vision: identify ventilation issues in uploaded photo → allowlist filter | "demo-vision" fixture (12 items) |
-| **Ask Assistant** | `lib/assistant.ts` | Context: live AQ + TF-IDF guidance + history → grounded prose answer | TF-IDF template answer (no LLM) |
-| **Provider Selection** | `lib/llm/provider.ts` | `LLM_PROVIDER` env → Anthropic / Gemini / none; prefers Anthropic | `none` → all features degrade gracefully |
-| **Status Indicator** | `GET /api/ai-status` | Returns `{enabled, provider, features}` from env presence only | Always responds — no key exposure |
+| Feature                  | Location              | LLM Role                                                                                                  | Fallback                                          |
+| :----------------------- | :-------------------- | :-------------------------------------------------------------------------------------------------------- | :------------------------------------------------ |
+| **Daily Plan Explainer** | `lib/plan-engine.ts`  | Tool-use JSON: `get_air_quality`, `get_forecast`, `calc_exposure`, `get_hacks` → `verifyNumericGrounding` | `buildRuleBasedPlan()` — deterministic TypeScript |
+| **Room Vision Auditor**  | `lib/room-auditor.ts` | Vision: identify ventilation issues in uploaded photo → allowlist filter                                  | "demo-vision" fixture (12 items)                  |
+| **Ask Assistant**        | `lib/assistant.ts`    | Context: live AQ + TF-IDF guidance + history → grounded prose answer                                      | TF-IDF template answer (no LLM)                   |
+| **Provider Selection**   | `lib/llm/provider.ts` | `LLM_PROVIDER` env → Anthropic / Gemini / none; prefers Anthropic                                         | `none` → all features degrade gracefully          |
+| **Status Indicator**     | `GET /api/ai-status`  | Returns `{enabled, provider, features}` from env presence only                                            | Always responds — no key exposure                 |
 
 > AI on/off status is shown in the app header as a small chip: **"AI on (Gemini)"** or **"AI off (rule-based mode)"** with a tooltip.
 > Hindi and Bengali strings are machine-drafted and need native-speaker review before clinical deployment.
@@ -162,25 +162,25 @@ npm run build && npm start
 npm test    →  17 test files  |  283 tests  |  ~1.7 s  |  0 failures
 ```
 
-| Suite | What It Tests |
-| :--- | :--- |
-| `validators.test.ts` | Zod schema validation, enum guards, boundary edge cases for all profile fields (36 tests) |
-| `security-attacks.test.ts` | XSS vectors (`<script>`, `<iframe>`, `javascript:`), prompt injection, phishing heuristics, keyboard-mash entropy, malware magic bytes, `SecurityViolationError` (35 tests) |
-| `domain-errors.test.ts` | Typed `AirAllyError` hierarchy, HTTP statuses, `instanceof` discriminated catches (22 tests) |
-| `efficiency-cache.test.ts` | FNV-1a 32-bit hashing (determinism, distribution, avalanche), O(1) `LruCache` eviction & TTL, `makeCacheKey`, `withCoalescing` stampede prevention (19 tests) |
-| `accessibility-contrast.test.ts` | Mathematical WCAG 2.1 AA contrast ratios (4.5:1) for status colours & themes (14 tests) |
-| `rate-limit.test.ts` | Burst + sliding-window IP throttling; `RateLimitError`; `Retry-After` header (11 tests) |
-| `route-factory.test.ts` | API route resilience, oversized body blocking, error shape conformance (24 tests) |
-| `exposure.test.ts` | PM2.5 → US EPA AQI piecewise linear conversion, schedule building, boundary edge cases (4 tests) |
-| `impactEngine.test.ts` | Exposure receipt calculation, cigarette-equivalent aid, community dual ledger math, k-anonymity gate (7 tests) |
-| `server.test.ts` | `/api/plan`, `/api/geocode`, `/api/health` validation; CSP & security headers; live XSS + prompt-injection `400` integration (14 tests) |
-| `grounding-and-audit.test.ts` | LLM numeric grounding EN/HI/BN digit normalisation, room allowlist filtering, India CPCB NAQI, OpenAQ 3 h freshness gate (10 tests) |
-| `i18n-parity.test.ts` | EN/HI/BN key-set parity (zero missing keys), `t()` EN fallback, `Intl.NumberFormat` locale formatting (12 tests) |
-| `conversationReducer.test.ts` | Chat thread state machine, interim transcript handling, Web Speech API error code mapping (22 tests) |
-| `additionalFeatures.test.tsx` | Route simulator, ₹0 mode, School Mode, voice availability, offline cache, k-anonymity privacy gate (12 tests) |
-| `telemetryWidgets.test.tsx` | Telemetry Bento widgets, reduced motion, India NAQI / US AQI switching, radar/heatmap boundary conditions (11 tests) |
-| `genai-provider-and-assistant.test.ts` | Provider selection, 15 s timeout/retry fallback, EN/HI/BN digit grounding, assistant red-flag/injection gates, TF-IDF, LRU cache/coalescing, `/api/ai-status` & `/api/assistant` 429 (26 tests) |
-| `genai-provider-and-components.test.tsx` | `AiStatusChip`, `"Explained by AI"`/`"Rule-based"` badge, `VoiceChatView` mic hiding & Why-panel toggle, `LiveMapView` reload/loading/dataSaver `.leaflet-container` lifecycle (4 tests) |
+| Suite                                    | What It Tests                                                                                                                                                                                   |
+| :--------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `validators.test.ts`                     | Zod schema validation, enum guards, boundary edge cases for all profile fields (36 tests)                                                                                                       |
+| `security-attacks.test.ts`               | XSS vectors (`<script>`, `<iframe>`, `javascript:`), prompt injection, phishing heuristics, keyboard-mash entropy, malware magic bytes, `SecurityViolationError` (35 tests)                     |
+| `domain-errors.test.ts`                  | Typed `AirAllyError` hierarchy, HTTP statuses, `instanceof` discriminated catches (22 tests)                                                                                                    |
+| `efficiency-cache.test.ts`               | FNV-1a 32-bit hashing (determinism, distribution, avalanche), O(1) `LruCache` eviction & TTL, `makeCacheKey`, `withCoalescing` stampede prevention (19 tests)                                   |
+| `accessibility-contrast.test.ts`         | Mathematical WCAG 2.1 AA contrast ratios (4.5:1) for status colours & themes (14 tests)                                                                                                         |
+| `rate-limit.test.ts`                     | Burst + sliding-window IP throttling; `RateLimitError`; `Retry-After` header (11 tests)                                                                                                         |
+| `route-factory.test.ts`                  | API route resilience, oversized body blocking, error shape conformance (24 tests)                                                                                                               |
+| `exposure.test.ts`                       | PM2.5 → US EPA AQI piecewise linear conversion, schedule building, boundary edge cases (4 tests)                                                                                                |
+| `impactEngine.test.ts`                   | Exposure receipt calculation, cigarette-equivalent aid, community dual ledger math, k-anonymity gate (7 tests)                                                                                  |
+| `server.test.ts`                         | `/api/plan`, `/api/geocode`, `/api/health` validation; CSP & security headers; live XSS + prompt-injection `400` integration (14 tests)                                                         |
+| `grounding-and-audit.test.ts`            | LLM numeric grounding EN/HI/BN digit normalisation, room allowlist filtering, India CPCB NAQI, OpenAQ 3 h freshness gate (10 tests)                                                             |
+| `i18n-parity.test.ts`                    | EN/HI/BN key-set parity (zero missing keys), `t()` EN fallback, `Intl.NumberFormat` locale formatting (12 tests)                                                                                |
+| `conversationReducer.test.ts`            | Chat thread state machine, interim transcript handling, Web Speech API error code mapping (22 tests)                                                                                            |
+| `additionalFeatures.test.tsx`            | Route simulator, ₹0 mode, School Mode, voice availability, offline cache, k-anonymity privacy gate (12 tests)                                                                                   |
+| `telemetryWidgets.test.tsx`              | Telemetry Bento widgets, reduced motion, India NAQI / US AQI switching, radar/heatmap boundary conditions (11 tests)                                                                            |
+| `genai-provider-and-assistant.test.ts`   | Provider selection, 15 s timeout/retry fallback, EN/HI/BN digit grounding, assistant red-flag/injection gates, TF-IDF, LRU cache/coalescing, `/api/ai-status` & `/api/assistant` 429 (26 tests) |
+| `genai-provider-and-components.test.tsx` | `AiStatusChip`, `"Explained by AI"`/`"Rule-based"` badge, `VoiceChatView` mic hiding & Why-panel toggle, `LiveMapView` reload/loading/dataSaver `.leaflet-container` lifecycle (4 tests)        |
 
 ---
 

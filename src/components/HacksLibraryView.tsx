@@ -53,7 +53,9 @@ export function HacksLibraryView({
       );
     });
 
-    return noCostOnly ? matched : matched.sort((a, b) => costRank[a.cost_tier] - costRank[b.cost_tier]);
+    return noCostOnly
+      ? matched
+      : matched.sort((a, b) => costRank[a.cost_tier] - costRank[b.cost_tier]);
   }, [hacks, costFilter, query, profile, noCostOnly]);
 
   const shouldSplitBudget = !noCostOnly && costFilter === 'all';
@@ -85,17 +87,13 @@ export function HacksLibraryView({
               isFeaturedFree ? 'border-[#111111]' : 'border-[var(--retro-border)]'
             }`}
           >
-            <span className="font-extrabold uppercase tracking-wide">
-              {costLabel}
-            </span>
+            <span className="font-extrabold uppercase tracking-wide">{costLabel}</span>
             <span className="retro-highlight-bar text-[11px] text-right">
               {hack.pm25_reduction_range}
             </span>
           </div>
 
-          <h2 className="text-lg font-extrabold leading-snug">
-            {hack.title}
-          </h2>
+          <h2 className="text-lg font-extrabold leading-snug">{hack.title}</h2>
 
           <p
             className={`text-xs mt-2 leading-relaxed ${
@@ -156,7 +154,8 @@ export function HacksLibraryView({
           </span>
         </div>
         <p className="text-xs sm:text-sm text-[var(--retro-ink-soft)]">
-          Always sorted Free (₹0) first. Options above your household budget collapse cleanly under &ldquo;{dict.badges.laterWhenYouCan}&rdquo;.
+          Always sorted Free (₹0) first. Options above your household budget collapse cleanly under
+          &ldquo;{dict.badges.laterWhenYouCan}&rdquo;.
         </p>
       </div>
 

@@ -96,7 +96,7 @@ export function mapLevelToTelemetryCategory(level: AqiLevel): TelemetryAqiCatego
 
 function classifyPm25ForMember(
   pm25: number,
-  member: MemberProfileKind = 'adult'
+  member: MemberProfileKind = 'adult',
 ): TelemetryAqiCategory {
   const sensitiveOffset = member === 'adult' ? 0 : -12;
   if (pm25 <= Math.max(12, 25 + sensitiveOffset)) return 'good';
@@ -106,10 +106,7 @@ function classifyPm25ForMember(
   return 'hazardous';
 }
 
-export function getStatusHeadline(
-  level: AqiLevel,
-  member: MemberProfileKind = 'adult'
-): string {
+export function getStatusHeadline(level: AqiLevel, member: MemberProfileKind = 'adult'): string {
   if (level === 'sensitive') return 'Air is unhealthy for sensitive groups';
   if (level === 'unhealthy') {
     return member === 'adult'
@@ -153,7 +150,7 @@ function formatHms(totalSeconds: number): string {
 export function build24hTimelineSegments(
   hourly: ForecastHour[],
   member: MemberProfileKind,
-  schoolRunHour: number | null = 8
+  schoolRunHour: number | null = 8,
 ): TimelineSegment[] {
   const byHour = new Map<number, ForecastHour>();
   for (const h of hourly) {
@@ -215,7 +212,12 @@ export function computeSafeWindowCountdown(params: {
     const h = (nowHour + offset) % 24;
     const seg = segments.find((s) => s.hour === h);
     if (!seg) continue;
-    const sliceMins = offset === 0 ? minsRemainingInCurrentHour : offset === 1 ? 60 : Math.max(0, 120 - minsRemainingInCurrentHour - 60);
+    const sliceMins =
+      offset === 0
+        ? minsRemainingInCurrentHour
+        : offset === 1
+          ? 60
+          : Math.max(0, 120 - minsRemainingInCurrentHour - 60);
     if (sliceMins <= 0) continue;
     if (seg.category === 'good') goodMinutes += sliceMins;
     else if (seg.category === 'moderate') cautionMinutes += sliceMins;

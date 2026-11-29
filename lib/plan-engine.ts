@@ -1,7 +1,12 @@
 import { z } from 'zod';
 import { getAirQualityAndForecast, getFilteredHacks } from './data-tools.ts';
 import { LlmGroundingError } from './errors.ts';
-import { calculateExposureReceipt, indiaAqiCategoryLabel, indiaAqiToLevel, pm25ToIndiaAqi } from './exposure.ts';
+import {
+  calculateExposureReceipt,
+  indiaAqiCategoryLabel,
+  indiaAqiToLevel,
+  pm25ToIndiaAqi,
+} from './exposure.ts';
 import { makeCacheKey } from './hash.ts';
 import { guardFreeText } from './inputGuard.ts';
 import {
@@ -119,7 +124,7 @@ export function buildRuleBasedPlan(
   receipt: ExposureReceipt,
   hacks: HackEntry[],
   toolsCalled: string[],
-  aqiStandard: 'india' | 'us' = 'us'
+  aqiStandard: 'india' | 'us' = 'us',
 ): DailyPlanResponse {
   const lang = profile.language;
   const bestRange = formatHourRange(aq.bestWindow.startHour, aq.bestWindow.endHour);
@@ -129,7 +134,7 @@ export function buildRuleBasedPlan(
       m.ageGroup === 'infant' ||
       m.ageGroup === 'child' ||
       m.ageGroup === 'senior' ||
-      m.conditions.some((c) => c !== 'none')
+      m.conditions.some((c) => c !== 'none'),
   );
 
   const findHack = (id: string) => hacks.find((h) => h.id === id) ?? null;
@@ -214,7 +219,8 @@ export function buildRuleBasedPlan(
   // 4. Free or Low: Vulnerable clean room or N95 commute guidance
   if (profile.budgetTier !== '0') {
     const n95Hack = findHack('n95_fit_check');
-    const schoolStr = profile.schoolRunHour !== null ? `${profile.schoolRunHour}:00 AM & 6:00 PM` : 'Commute hours';
+    const schoolStr =
+      profile.schoolRunHour !== null ? `${profile.schoolRunHour}:00 AM & 6:00 PM` : 'Commute hours';
     actions.push({
       id: 'act-mask',
       hackId: n95Hack?.id ?? 'n95_fit_check',
@@ -267,9 +273,10 @@ export function buildRuleBasedPlan(
 
   // 5. Commute / Vulnerable / DIY Filter tailored to household
   if (hasVulnerable) {
-    const crHack = profile.budgetTier === '5000' ? findHack('hepa_sizing') : findHack('diy_corsi_rosenthal');
+    const crHack =
+      profile.budgetTier === '5000' ? findHack('hepa_sizing') : findHack('diy_corsi_rosenthal');
     const fallbackFree = findHack('damp_mopping_only');
-    const chosen = profile.budgetTier === '0' ? fallbackFree : crHack ?? fallbackFree;
+    const chosen = profile.budgetTier === '0' ? fallbackFree : (crHack ?? fallbackFree);
     actions.push({
       id: 'act-vulnerable',
       hackId: chosen?.id ?? 'damp_mopping_only',
@@ -408,7 +415,7 @@ function createToolExecutor(
     receipt: ExposureReceipt | null;
     hacks: HackEntry[] | null;
     toolsCalled: Set<string>;
-  }
+  },
 ) {
   return async (name: string): Promise<unknown> => {
     state.toolsCalled.add(name);
@@ -517,7 +524,8 @@ const PLAN_TOOLS: ToolSpec[] = [
   },
   {
     name: 'calc_exposure',
-    description: 'Run deterministic baseline vs planned exposure math from impactEngine.ts and return low/mid/high ranges.',
+    description:
+      'Run deterministic baseline vs planned exposure math from impactEngine.ts and return low/mid/high ranges.',
     parameters: {
       type: 'object',
       properties: {
@@ -541,7 +549,7 @@ async function runProviderPlan(
   userPrompt: string,
   executeTool: (name: string) => Promise<unknown>,
   state: { toolsCalled: Set<string> },
-  providerOptions?: ProviderOptions
+  providerOptions?: ProviderOptions,
 ): Promise<{ payload: z.infer<typeof LlmPlanPayloadSchema> | null; provider: LlmProvider }> {
   const res = await generateLlmWithTools({
     system: AIRALLY_SYSTEM_PROMPT,
@@ -574,8 +582,14 @@ async function runProviderPlan(
   }
 }
 
-const planCache = new LruCache<{ plan: DailyPlanResponse; airQuality: AirQualitySnapshot }>(100, 10 * 60 * 1000);
-const inflightPlans = new Map<string, Promise<{ plan: DailyPlanResponse; airQuality: AirQualitySnapshot }>>();
+const planCache = new LruCache<{ plan: DailyPlanResponse; airQuality: AirQualitySnapshot }>(
+  100,
+  10 * 60 * 1000,
+);
+const inflightPlans = new Map<
+  string,
+  Promise<{ plan: DailyPlanResponse; airQuality: AirQualitySnapshot }>
+>();
 
 /**
  * Orchestrates the full plan generation pipeline:
@@ -594,7 +608,7 @@ export async function generateSmartDailyPlan(
     voiceNote?: string;
     aqiStandard?: 'india' | 'us';
     providerOptions?: ProviderOptions;
-  }
+  },
 ): Promise<{ plan: DailyPlanResponse; airQuality: AirQualitySnapshot }> {
   const forceDemo = Boolean(options?.forceDemo) || process.env.DEMO_MODE === 'true';
   const aqiStandard: 'india' | 'us' = options?.aqiStandard ?? 'india';
@@ -666,9 +680,12 @@ ${PLAN_JSON_INSTRUCTION}`;
       userPrompt,
       executeTool,
       toolState,
-      options?.providerOptions
+      options?.providerOptions,
     );
-    if (llmOutcome.payload && (llmOutcome.provider === 'anthropic' || llmOutcome.provider === 'gemini')) {
+    if (
+      llmOutcome.payload &&
+      (llmOutcome.provider === 'anthropic' || llmOutcome.provider === 'gemini')
+    ) {
       llmPayload = llmOutcome.payload;
       provider = llmOutcome.provider;
     }
@@ -683,7 +700,9 @@ ${PLAN_JSON_INSTRUCTION}`;
     const receipt = toolState.receipt;
     const hacks = toolState.hacks;
     if (!aq || !receipt || !hacks) {
-      throw new LlmGroundingError('Required deterministic exposure tools failed to populate plan state.');
+      throw new LlmGroundingError(
+        'Required deterministic exposure tools failed to populate plan state.',
+      );
     }
     const toolsCalledArr = Array.from(toolState.toolsCalled);
 
@@ -732,7 +751,10 @@ ${PLAN_JSON_INSTRUCTION}`;
           receipt: { ...receipt, explanation: llmPayload.receipt_summary },
           receipt_summary: llmPayload.receipt_summary,
           tomorrow_tip: llmPayload.tomorrow_tip,
-          disclaimers: llmPayload.disclaimers.length > 0 ? llmPayload.disclaimers : getDisclaimers(safeProfile.language),
+          disclaimers:
+            llmPayload.disclaimers.length > 0
+              ? llmPayload.disclaimers
+              : getDisclaimers(safeProfile.language),
           meta: {
             provider,
             toolsCalled: toolsCalledArr,
@@ -752,7 +774,14 @@ ${PLAN_JSON_INSTRUCTION}`;
     }
 
     // Fallback to deterministic rule-based plan generator
-    const fallbackPlan = buildRuleBasedPlan(safeProfile, aq, receipt, hacks, toolsCalledArr, aqiStandard);
+    const fallbackPlan = buildRuleBasedPlan(
+      safeProfile,
+      aq,
+      receipt,
+      hacks,
+      toolsCalledArr,
+      aqiStandard,
+    );
     const result = { plan: fallbackPlan, airQuality: aq };
     if ((!aq.demoMode || forceDemo) && !options?.providerOptions) {
       planCache.set(cacheKey, result);

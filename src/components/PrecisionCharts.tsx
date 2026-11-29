@@ -256,13 +256,13 @@ export function ConfidenceLineChart({
     points.length === 1 ? padL + plotW / 2 : padL + (i / (points.length - 1)) * plotW;
   const yFor = (v: number) => padT + plotH - ((v - minVal) / (maxVal - minVal)) * plotH;
 
-  const upperPath = points.map((p, i) => `${xFor(i).toFixed(1)},${yFor(p.scenarioHigh).toFixed(1)}`);
-  const lowerPath = [...points]
-    .reverse()
-    .map((p, revIdx) => {
-      const i = points.length - 1 - revIdx;
-      return `${xFor(i).toFixed(1)},${yFor(p.scenarioLow).toFixed(1)}`;
-    });
+  const upperPath = points.map(
+    (p, i) => `${xFor(i).toFixed(1)},${yFor(p.scenarioHigh).toFixed(1)}`,
+  );
+  const lowerPath = [...points].reverse().map((p, revIdx) => {
+    const i = points.length - 1 - revIdx;
+    return `${xFor(i).toFixed(1)},${yFor(p.scenarioLow).toFixed(1)}`;
+  });
   const bandPoints = [...upperPath, ...lowerPath].join(' ');
 
   const baselineLine = points
@@ -295,13 +295,19 @@ export function ConfidenceLineChart({
             {bandLabel}
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="font-mono-tabular text-[10px] text-sky-700 dark:text-sky-400" aria-hidden="true">
+            <span
+              className="font-mono-tabular text-[10px] text-sky-700 dark:text-sky-400"
+              aria-hidden="true"
+            >
               --■--
             </span>
             {baselineLabel}
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="font-mono-tabular text-[10px] text-emerald-700 dark:text-emerald-400" aria-hidden="true">
+            <span
+              className="font-mono-tabular text-[10px] text-emerald-700 dark:text-emerald-400"
+              aria-hidden="true"
+            >
               —●—
             </span>
             {scenarioLabel}
@@ -310,7 +316,8 @@ export function ConfidenceLineChart({
 
         {activePoint && (
           <div className="font-mono-tabular text-[11px] text-[var(--text-primary)] bg-[var(--bg-surface)] border border-[var(--border-hairline)] rounded-lg px-2.5 py-1">
-            <strong>{activePoint.label}</strong> · Base {activePoint.baseline.toFixed(1)} {unit} → Plan{' '}
+            <strong>{activePoint.label}</strong> · Base {activePoint.baseline.toFixed(1)} {unit} →
+            Plan{' '}
             <span className="text-emerald-700 dark:text-emerald-400 font-semibold">
               {activePoint.scenarioLow.toFixed(1)}–{activePoint.scenarioHigh.toFixed(1)} {unit}
             </span>
@@ -335,7 +342,14 @@ export function ConfidenceLineChart({
               patternUnits="userSpaceOnUse"
             >
               <rect width="6" height="6" fill="rgba(2, 132, 199, 0.11)" />
-              <line x1="0" y1="0" x2="0" y2="6" stroke="rgba(2, 132, 199, 0.30)" strokeWidth="1.4" />
+              <line
+                x1="0"
+                y1="0"
+                x2="0"
+                y2="6"
+                stroke="rgba(2, 132, 199, 0.30)"
+                strokeWidth="1.4"
+              />
             </pattern>
           </defs>
 

@@ -35,7 +35,7 @@ export const SchoolModeModal: React.FC<SchoolModeModalProps> = ({
           caregiverContact,
         },
       }),
-    [profile, airQuality, dict, includeHealthNotes, caregiverContact]
+    [profile, airQuality, dict, includeHealthNotes, caregiverContact],
   );
 
   if (!open) return null;
@@ -73,12 +73,12 @@ export const SchoolModeModal: React.FC<SchoolModeModalProps> = ({
       >
         <div className="flex items-start justify-between gap-3 mb-4 print:mb-2">
           <div className="flex items-center gap-2">
-            <GraduationCap className="w-5 h-5 text-[var(--accent-sky)] shrink-0" aria-hidden="true" />
+            <GraduationCap
+              className="w-5 h-5 text-[var(--accent-sky)] shrink-0"
+              aria-hidden="true"
+            />
             <div>
-              <h2
-                id="school-mode-title"
-                className="text-lg font-bold text-[var(--text-primary)]"
-              >
+              <h2 id="school-mode-title" className="text-lg font-bold text-[var(--text-primary)]">
                 {dict.school.title}
               </h2>
               <p className="text-xs text-[var(--text-secondary)] print:hidden">

@@ -35,31 +35,31 @@ import { TelemetryBentoGrid } from './components/widgets/TelemetryBentoGrid.tsx'
 
 // Code-split secondary views & modals so First Load JS stays lean and Leaflet/Room assets defer until opened.
 const DailyPlanView = lazy(() =>
-  import('./components/DailyPlanView.tsx').then((m) => ({ default: m.DailyPlanView }))
+  import('./components/DailyPlanView.tsx').then((m) => ({ default: m.DailyPlanView })),
 );
 const VoiceChatView = lazy(() =>
-  import('./components/VoiceChatView.tsx').then((m) => ({ default: m.VoiceChatView }))
+  import('./components/VoiceChatView.tsx').then((m) => ({ default: m.VoiceChatView })),
 );
 const RoutePlannerView = lazy(() =>
-  import('./components/RoutePlannerView.tsx').then((m) => ({ default: m.RoutePlannerView }))
+  import('./components/RoutePlannerView.tsx').then((m) => ({ default: m.RoutePlannerView })),
 );
 const LiveMapView = lazy(() =>
-  import('./components/LiveMapView.tsx').then((m) => ({ default: m.LiveMapView }))
+  import('./components/LiveMapView.tsx').then((m) => ({ default: m.LiveMapView })),
 );
 const RoomAuditorView = lazy(() =>
-  import('./components/RoomAuditorView.tsx').then((m) => ({ default: m.RoomAuditorView }))
+  import('./components/RoomAuditorView.tsx').then((m) => ({ default: m.RoomAuditorView })),
 );
 const HacksLibraryView = lazy(() =>
-  import('./components/HacksLibraryView.tsx').then((m) => ({ default: m.HacksLibraryView }))
+  import('./components/HacksLibraryView.tsx').then((m) => ({ default: m.HacksLibraryView })),
 );
 const CommunityLedgerView = lazy(() =>
-  import('./components/CommunityLedgerView.tsx').then((m) => ({ default: m.CommunityLedgerView }))
+  import('./components/CommunityLedgerView.tsx').then((m) => ({ default: m.CommunityLedgerView })),
 );
 const SchoolModeModal = lazy(() =>
-  import('./components/SchoolModeModal.tsx').then((m) => ({ default: m.SchoolModeModal }))
+  import('./components/SchoolModeModal.tsx').then((m) => ({ default: m.SchoolModeModal })),
 );
 const AssumptionsDrawer = lazy(() =>
-  import('./components/AssumptionsDrawer.tsx').then((m) => ({ default: m.AssumptionsDrawer }))
+  import('./components/AssumptionsDrawer.tsx').then((m) => ({ default: m.AssumptionsDrawer })),
 );
 import { getDict } from './i18n/index.ts';
 import type { AqiStandard } from './utils/aqiUi.ts';
@@ -103,41 +103,40 @@ function readStorage<T>(key: string, fallback: T): T {
 
 export default function App() {
   const [profile, setProfile] = useState<HouseholdProfile | null>(() =>
-    readStorage<HouseholdProfile | null>(STORAGE_PROFILE_KEY, null)
+    readStorage<HouseholdProfile | null>(STORAGE_PROFILE_KEY, null),
   );
   const [activeTab, setActiveTab] = useState<TabId>('widgets');
   const [profileModalOpen, setProfileModalOpen] = useState(false);
   const [assumptionsOpen, setAssumptionsOpen] = useState(false);
   const [schoolModeOpen, setSchoolModeOpen] = useState(false);
   const [themeMode, setThemeMode] = useState<ThemeMode>(() =>
-    readStorage<ThemeMode>(STORAGE_THEME_KEY, 'light')
+    readStorage<ThemeMode>(STORAGE_THEME_KEY, 'light'),
   );
   const [noCostOnly, setNoCostOnly] = useState<boolean>(() =>
-    readStorage<boolean>(STORAGE_NOCOST_KEY, false)
+    readStorage<boolean>(STORAGE_NOCOST_KEY, false),
   );
   const [dataSaver, setDataSaver] = useState<boolean>(() =>
-    readStorage<boolean>(DATA_SAVER_KEY, false)
+    readStorage<boolean>(DATA_SAVER_KEY, false),
   );
   const [aqiStandard, setAqiStandard] = useState<AqiStandard>(() =>
-    readStorage<AqiStandard>(STORAGE_AQI_STANDARD_KEY, 'india')
+    readStorage<AqiStandard>(STORAGE_AQI_STANDARD_KEY, 'india'),
   );
   const [forceDemo, setForceDemo] = useState(false);
 
   const isOnline = useOnlineStatus();
   const initialCache = readOfflineCache();
   const initialCacheMatchesProfile = Boolean(
-    profile &&
-      initialCache?.locationKey === buildCacheLocationKey(profile.lat, profile.lng, false)
+    profile && initialCache?.locationKey === buildCacheLocationKey(profile.lat, profile.lng, false),
   );
-  const [cachedSavedAtIso, setCachedSavedAtIso] = useState<string | null>(
-    () => (initialCacheMatchesProfile ? initialCache?.savedAtIso ?? null : null)
+  const [cachedSavedAtIso, setCachedSavedAtIso] = useState<string | null>(() =>
+    initialCacheMatchesProfile ? (initialCache?.savedAtIso ?? null) : null,
   );
 
-  const [airQuality, setAirQuality] = useState<AirQualitySnapshot | null>(
-    () => (initialCacheMatchesProfile ? initialCache?.airQuality ?? null : null)
+  const [airQuality, setAirQuality] = useState<AirQualitySnapshot | null>(() =>
+    initialCacheMatchesProfile ? (initialCache?.airQuality ?? null) : null,
   );
-  const [plan, setPlan] = useState<DailyPlanResponse | null>(
-    () => (initialCacheMatchesProfile ? initialCache?.plan ?? null : null)
+  const [plan, setPlan] = useState<DailyPlanResponse | null>(() =>
+    initialCacheMatchesProfile ? (initialCache?.plan ?? null) : null,
   );
   const [hacks, setHacks] = useState<HackEntry[]>(() => initialCache?.hacks ?? []);
   const [community, setCommunity] = useState<CommunityDemoData | null>(null);
@@ -148,17 +147,17 @@ export default function App() {
   const [locatingGps, setLocatingGps] = useState(false);
 
   const [completedIds, setCompletedIds] = useState<string[]>(() =>
-    readStorage<string[]>(STORAGE_COMPLETED_KEY, [])
+    readStorage<string[]>(STORAGE_COMPLETED_KEY, []),
   );
   const [joinedPledgeIds, setJoinedPledgeIds] = useState<string[]>(() =>
-    readStorage<string[]>(STORAGE_PLEDGES_KEY, ['pledge-no-burning'])
+    readStorage<string[]>(STORAGE_PLEDGES_KEY, ['pledge-no-burning']),
   );
   const [habitLog, setHabitLog] = useState<HabitLog>(() => readHabitLogFromStorage());
   const [quickHabitAxes, setQuickHabitAxes] = useState<Partial<Record<HabitAxis, number>>>(() => {
     const todayKey = formatIsoDate(new Date());
     const stored = readStorage<{ date: string; axes: Partial<Record<HabitAxis, number>> } | null>(
       'airally_quick_habits_v1',
-      null
+      null,
     );
     return stored && stored.date === todayKey ? stored.axes : {};
   });
@@ -244,9 +243,13 @@ export default function App() {
       targetProfile: HouseholdProfile,
       demoFlag: boolean,
       scale: AqiStandard,
-      voiceNote?: string
+      voiceNote?: string,
     ) => {
-      const targetLocationKey = buildCacheLocationKey(targetProfile.lat, targetProfile.lng, demoFlag);
+      const targetLocationKey = buildCacheLocationKey(
+        targetProfile.lat,
+        targetProfile.lng,
+        demoFlag,
+      );
 
       if (typeof navigator !== 'undefined' && !navigator.onLine) {
         const cached = readOfflineCache();
@@ -299,7 +302,7 @@ export default function App() {
         setLoadingPlan(false);
       }
     },
-    []
+    [],
   );
 
   useEffect(() => {
@@ -346,10 +349,10 @@ export default function App() {
           setLocatingGps(false);
           if (!silent) setProfileModalOpen(true);
         },
-        { enableHighAccuracy: false, timeout: 8000, maximumAge: 300_000 }
+        { enableHighAccuracy: false, timeout: 8000, maximumAge: 300_000 },
       );
     },
-    [profile]
+    [profile],
   );
 
   // If user still has old Asansol seed (no real live profile saved), auto-detect GPS once per session.
@@ -441,7 +444,7 @@ export default function App() {
       try {
         localStorage.setItem(
           'airally_quick_habits_v1',
-          JSON.stringify({ date: formatIsoDate(new Date()), axes: next })
+          JSON.stringify({ date: formatIsoDate(new Date()), axes: next }),
         );
       } catch {
         // ignore storage quota
@@ -452,7 +455,7 @@ export default function App() {
 
   const cycleTheme = () => {
     setThemeMode((prev) =>
-      prev === 'light' ? 'high-contrast' : prev === 'high-contrast' ? 'dark' : 'light'
+      prev === 'light' ? 'high-contrast' : prev === 'high-contrast' ? 'dark' : 'light',
     );
   };
 
@@ -558,7 +561,9 @@ export default function App() {
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
           <div className="flex flex-wrap items-center gap-2 text-[var(--text-secondary)]">
             <span className="font-bold text-[var(--text-primary)]">
-              {isDemoActive && airQuality?.demoMode && !profile.city.toLowerCase().includes('asansol')
+              {isDemoActive &&
+              airQuality?.demoMode &&
+              !profile.city.toLowerCase().includes('asansol')
                 ? `Asansol Demo (${profile.city} paused)`
                 : profile.city}
             </span>
@@ -570,7 +575,10 @@ export default function App() {
               className="min-h-[34px] px-2.5 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-surface)] hover:border-sky-500 text-[11px] font-semibold text-sky-700 dark:text-sky-300 inline-flex items-center gap-1 cursor-pointer"
               title="Detect GPS coordinates and load AQI for your exact location"
             >
-              <Crosshair className={`w-3 h-3 ${locatingGps ? 'animate-spin' : ''}`} aria-hidden="true" />
+              <Crosshair
+                className={`w-3 h-3 ${locatingGps ? 'animate-spin' : ''}`}
+                aria-hidden="true"
+              />
               <span>{locatingGps ? 'Locating…' : 'My Location'}</span>
             </button>
             <span
@@ -750,7 +758,8 @@ export default function App() {
             <span className="flex items-center gap-2 font-medium">
               <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
               <span>
-                <strong>Demo Simulation Active:</strong> Showing scripted severe-smog sample data (274.5 µg/m³ PM2.5 in Asansol), not live readings for {profile.city}.
+                <strong>Demo Simulation Active:</strong> Showing scripted severe-smog sample data
+                (274.5 µg/m³ PM2.5 in Asansol), not live readings for {profile.city}.
               </span>
             </span>
             {forceDemo && (
@@ -767,7 +776,10 @@ export default function App() {
       )}
 
       {/* MAIN CONTENT VIEWPORT */}
-      <main id="main-content" className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-5 print:hidden">
+      <main
+        id="main-content"
+        className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-5 print:hidden"
+      >
         {activeTab === 'widgets' && (
           <TelemetryBentoGrid
             profile={profile}
@@ -850,12 +862,7 @@ export default function App() {
           {activeTab === 'room' && <RoomAuditorView profile={profile} dict={dict} />}
 
           {activeTab === 'hacks' && (
-            <HacksLibraryView
-              hacks={hacks}
-              profile={profile}
-              noCostOnly={noCostOnly}
-              dict={dict}
-            />
+            <HacksLibraryView hacks={hacks} profile={profile} noCostOnly={noCostOnly} dict={dict} />
           )}
 
           {activeTab === 'community' && (

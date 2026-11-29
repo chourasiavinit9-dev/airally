@@ -46,35 +46,35 @@
 
 ## Test Suite Architecture
 
-| Suite | Category | Count |
-| :--- | :--- | :--- |
-| `validators.test.ts` | Zod schema validation, boundary edge cases | 36 |
-| `security-attacks.test.ts` | XSS, prompt injection, phishing, malware bytes | 35 |
-| `genai-provider-and-assistant.test.ts` | Provider, timeout, red-flag, injection, cache | 26 |
-| `route-factory.test.ts` | API route resilience, oversized body | 24 |
-| `conversationReducer.test.ts` | Chat state machine | 22 |
-| `domain-errors.test.ts` | Typed error hierarchy, discriminated catch | 22 |
-| `efficiency-cache.test.ts` | FNV-1a, LRU O(1), coalescing | 19 |
-| `accessibility-contrast.test.ts` | WCAG 2.1 AA mathematical contrast | 14 |
-| `server.test.ts` | HTTP integration, security headers, XSS 400 | 14 |
-| `additionalFeatures.test.tsx` | Route sim, school mode, k-anonymity | 12 |
-| `i18n-parity.test.ts` | EN/HI/BN key parity, fallback, Intl | 12 |
-| `rate-limit.test.ts` | Burst + sliding-window IP throttling | 11 |
-| `telemetryWidgets.test.tsx` | Bento widgets, radar/heatmap | 11 |
-| `grounding-and-audit.test.ts` | Numeric grounding, NAQI, freshness gate | 10 |
-| `impactEngine.test.ts` | Exposure receipt, cigarette aid, ledger | 7 |
-| `exposure.test.ts` | PM2.5→AQI, schedule building | 4 |
-| `genai-provider-and-components.test.tsx` | AI chip, badge, voice chat, LiveMapView lifecycle | 4 |
-| **Total** | **17 suites** | **283** |
+| Suite                                    | Category                                          | Count   |
+| :--------------------------------------- | :------------------------------------------------ | :------ |
+| `validators.test.ts`                     | Zod schema validation, boundary edge cases        | 36      |
+| `security-attacks.test.ts`               | XSS, prompt injection, phishing, malware bytes    | 35      |
+| `genai-provider-and-assistant.test.ts`   | Provider, timeout, red-flag, injection, cache     | 26      |
+| `route-factory.test.ts`                  | API route resilience, oversized body              | 24      |
+| `conversationReducer.test.ts`            | Chat state machine                                | 22      |
+| `domain-errors.test.ts`                  | Typed error hierarchy, discriminated catch        | 22      |
+| `efficiency-cache.test.ts`               | FNV-1a, LRU O(1), coalescing                      | 19      |
+| `accessibility-contrast.test.ts`         | WCAG 2.1 AA mathematical contrast                 | 14      |
+| `server.test.ts`                         | HTTP integration, security headers, XSS 400       | 14      |
+| `additionalFeatures.test.tsx`            | Route sim, school mode, k-anonymity               | 12      |
+| `i18n-parity.test.ts`                    | EN/HI/BN key parity, fallback, Intl               | 12      |
+| `rate-limit.test.ts`                     | Burst + sliding-window IP throttling              | 11      |
+| `telemetryWidgets.test.tsx`              | Bento widgets, radar/heatmap                      | 11      |
+| `grounding-and-audit.test.ts`            | Numeric grounding, NAQI, freshness gate           | 10      |
+| `impactEngine.test.ts`                   | Exposure receipt, cigarette aid, ledger           | 7       |
+| `exposure.test.ts`                       | PM2.5→AQI, schedule building                      | 4       |
+| `genai-provider-and-components.test.tsx` | AI chip, badge, voice chat, LiveMapView lifecycle | 4       |
+| **Total**                                | **17 suites**                                     | **283** |
 
 ## Security Threat Model
 
-| Threat | Mitigation |
-| :--- | :--- |
-| XSS via plan/chat input | `guardFreeText` strips `<script>`, `<iframe>`, `javascript:`, event handlers; `encodeHtml` on Leaflet popup strings |
-| Prompt injection | Keyword gate (`JAILBREAK`, `IGNORE PREVIOUS`, `ACT AS`) + `<household_data>` / `<user_note>` XML framing separates data from instructions |
-| Phishing / extortion | Heuristics: crypto/UPI demand patterns, `bit.ly`/`tinyurl` shortlinks, "digital arrest" scam phrases |
-| Malware upload | JPEG `FFD8FF` / PNG `89504E47` magic-byte verification; RAM-only buffer; `finally`-zeroing |
-| DDoS / rate abuse | Dual limits: burst `5 req/3s` + sliding-window `10 req/min` on AI routes; `100 KB` body ceiling; global `120 req/min` |
-| Key exposure | API keys in server env only; `/api/ai-status` returns `enabled` boolean, never key values or model names |
-| Number hallucination | `verifyNumericGrounding()` rejects any LLM response containing AQI/PM2.5 values not in the supplied data (tolerance ±1.1) |
+| Threat                  | Mitigation                                                                                                                                |
+| :---------------------- | :---------------------------------------------------------------------------------------------------------------------------------------- |
+| XSS via plan/chat input | `guardFreeText` strips `<script>`, `<iframe>`, `javascript:`, event handlers; `encodeHtml` on Leaflet popup strings                       |
+| Prompt injection        | Keyword gate (`JAILBREAK`, `IGNORE PREVIOUS`, `ACT AS`) + `<household_data>` / `<user_note>` XML framing separates data from instructions |
+| Phishing / extortion    | Heuristics: crypto/UPI demand patterns, `bit.ly`/`tinyurl` shortlinks, "digital arrest" scam phrases                                      |
+| Malware upload          | JPEG `FFD8FF` / PNG `89504E47` magic-byte verification; RAM-only buffer; `finally`-zeroing                                                |
+| DDoS / rate abuse       | Dual limits: burst `5 req/3s` + sliding-window `10 req/min` on AI routes; `100 KB` body ceiling; global `120 req/min`                     |
+| Key exposure            | API keys in server env only; `/api/ai-status` returns `enabled` boolean, never key values or model names                                  |
+| Number hallucination    | `verifyNumericGrounding()` rejects any LLM response containing AQI/PM2.5 values not in the supplied data (tolerance ±1.1)                 |

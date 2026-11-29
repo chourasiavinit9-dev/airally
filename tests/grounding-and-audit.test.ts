@@ -15,7 +15,11 @@ import {
   selectNewestValidPm25Reading,
 } from '../lib/data-tools.ts';
 import { buildRuleBasedPlan } from '../lib/plan-engine.ts';
-import { calculateExposureReceipt, indiaAqiCategoryLabel, pm25ToIndiaAqi } from '../lib/exposure.ts';
+import {
+  calculateExposureReceipt,
+  indiaAqiCategoryLabel,
+  pm25ToIndiaAqi,
+} from '../lib/exposure.ts';
 
 describe('LLM numeric grounding guard', () => {
   it('passes when LLM output only cites AQI/PM2.5 values returned by tools', () => {
@@ -130,10 +134,14 @@ describe('Dual Ledger community emissions and neighbour scaling', () => {
       days: 30,
     });
 
-    expect(ledger10.communityScaled30DaysGrams.low).toBeLessThan(ledger10.communityScaled30DaysGrams.mid);
-    expect(ledger10.communityScaled30DaysGrams.mid).toBeLessThan(ledger10.communityScaled30DaysGrams.high);
+    expect(ledger10.communityScaled30DaysGrams.low).toBeLessThan(
+      ledger10.communityScaled30DaysGrams.mid,
+    );
+    expect(ledger10.communityScaled30DaysGrams.mid).toBeLessThan(
+      ledger10.communityScaled30DaysGrams.high,
+    );
     expect(Math.round(ledger100.communityScaled30DaysGrams.mid)).toBe(
-      Math.round(ledger10.communityScaled30DaysGrams.mid * 10)
+      Math.round(ledger10.communityScaled30DaysGrams.mid * 10),
     );
     expect(ledger10.personal.cleanAirScore).toBeGreaterThan(0);
   });
@@ -153,7 +161,7 @@ describe('OpenAQ station freshness & proximity filtering', () => {
         {
           id: 15,
           name: 'Dead Station No Timestamp',
-          coordinates: { latitude: 28.56, longitude: 77.10 },
+          coordinates: { latitude: 28.56, longitude: 77.1 },
           datetimeLast: null,
         },
         {
@@ -171,7 +179,7 @@ describe('OpenAQ station freshness & proximity filtering', () => {
       ],
       28.6139,
       77.209,
-      nowMs
+      nowMs,
     );
     expect(selected.map((s) => s.id)).toEqual([17, 50]);
   });
@@ -187,7 +195,7 @@ describe('OpenAQ station freshness & proximity filtering', () => {
         { sensorsId: 12234787, value: 162, datetime: { utc: '2026-11-28T03:15:00Z' } },
       ],
       sensorIds,
-      nowMs
+      nowMs,
     );
     expect(reading?.value).toBe(174);
     expect(reading?.datetime?.utc).toBe('2026-11-28T04:15:00Z');
@@ -214,7 +222,14 @@ describe('OpenAQ station freshness & proximity filtering', () => {
     const aq = buildDemoAirQualitySnapshot('unit-test');
     const receipt = calculateExposureReceipt(seed.demoFamily, aq.hourly);
     const hacks = getFilteredHacks(seed.demoFamily);
-    const indiaPlan = buildRuleBasedPlan(seed.demoFamily, aq, receipt, hacks, ['get_air_quality'], 'india');
+    const indiaPlan = buildRuleBasedPlan(
+      seed.demoFamily,
+      aq,
+      receipt,
+      hacks,
+      ['get_air_quality'],
+      'india',
+    );
     expect(indiaPlan.status.one_line).toContain('India AQI 420');
     expect(indiaPlan.status.one_line).not.toContain('325');
   });

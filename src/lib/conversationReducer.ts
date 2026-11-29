@@ -72,7 +72,7 @@ export const initialConversationState: ConversationState = {
 
 export function conversationReducer(
   state: ConversationState,
-  action: ConversationAction
+  action: ConversationAction,
 ): ConversationState {
   switch (action.type) {
     case 'ADD_USER_MESSAGE': {
@@ -99,7 +99,7 @@ export function conversationReducer(
         return {
           ...state,
           messages: state.messages.map((m) =>
-            m.id === INTERIM_ID ? { ...m, content: action.payload.content } : m
+            m.id === INTERIM_ID ? { ...m, content: action.payload.content } : m,
           ),
         };
       }
@@ -123,7 +123,7 @@ export function conversationReducer(
       return {
         ...state,
         messages: state.messages.map((m) =>
-          m.id === INTERIM_ID ? { ...m, id: makeId(), isInterim: false } : m
+          m.id === INTERIM_ID ? { ...m, id: makeId(), isInterim: false } : m,
         ),
       };
     }

@@ -7,10 +7,7 @@ interface OfflineBannerProps {
   cachedSavedAtIso: string | null;
 }
 
-export const OfflineBanner: React.FC<OfflineBannerProps> = ({
-  isOnline,
-  cachedSavedAtIso,
-}) => {
+export const OfflineBanner: React.FC<OfflineBannerProps> = ({ isOnline, cachedSavedAtIso }) => {
   if (isOnline) return null;
 
   return (

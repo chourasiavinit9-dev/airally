@@ -65,7 +65,7 @@ describe('Route Factory — API resilience', () => {
 
   it('GET /api/air-quality error body has "error" key', async () => {
     const r = await fetch(`${base}/api/air-quality?lat=999&lng=0`);
-    const body = await r.json() as { error: string };
+    const body = (await r.json()) as { error: string };
     expect(body).toHaveProperty('error');
     expect(typeof body.error).toBe('string');
   });
@@ -87,7 +87,7 @@ describe('Route Factory — API resilience', () => {
       body: JSON.stringify({ profile: { city: '', lat: 999 } }),
     });
     expect(r.status).toBe(400);
-    const body = await r.json() as { error: string; details?: unknown };
+    const body = (await r.json()) as { error: string; details?: unknown };
     expect(body).toHaveProperty('error');
   });
 
@@ -140,7 +140,7 @@ describe('Route Factory — API resilience', () => {
   it('GET /api/hacks → 200 with { hacks: [...] }', async () => {
     const r = await fetch(`${base}/api/hacks`);
     expect(r.status).toBe(200);
-    const body = await r.json() as { hacks: unknown[] };
+    const body = (await r.json()) as { hacks: unknown[] };
     expect(body).toHaveProperty('hacks');
     expect(Array.isArray(body.hacks)).toBe(true);
   });
@@ -152,7 +152,7 @@ describe('Route Factory — API resilience', () => {
   it('GET /api/demo-family → 200 with { profile, scenarioNote }', async () => {
     const r = await fetch(`${base}/api/demo-family`);
     expect(r.status).toBe(200);
-    const body = await r.json() as { profile: unknown; scenarioNote: unknown };
+    const body = (await r.json()) as { profile: unknown; scenarioNote: unknown };
     expect(body).toHaveProperty('profile');
     expect(body).toHaveProperty('scenarioNote');
   });
@@ -181,9 +181,11 @@ describe('Route Factory — API resilience', () => {
     const prevKey = process.env.OPENROUTESERVICE_API_KEY;
     delete process.env.OPENROUTESERVICE_API_KEY;
     try {
-      const r = await fetch(`${base}/api/route-distance?startLat=23&startLng=86&endLat=24&endLng=87`);
+      const r = await fetch(
+        `${base}/api/route-distance?startLat=23&startLng=86&endLat=24&endLng=87`,
+      );
       expect(r.status).toBe(200);
-      const body = await r.json() as { available: boolean };
+      const body = (await r.json()) as { available: boolean };
       expect(body.available).toBe(false);
     } finally {
       if (prevKey !== undefined) process.env.OPENROUTESERVICE_API_KEY = prevKey;
@@ -198,7 +200,7 @@ describe('Route Factory — API resilience', () => {
     try {
       const r = await fetch(`${base}/api/route-distance`);
       expect(r.status).toBe(200);
-      const body = await r.json() as { available: boolean };
+      const body = (await r.json()) as { available: boolean };
       expect(body.available).toBe(false);
     } finally {
       if (prevKey !== undefined) process.env.OPENROUTESERVICE_API_KEY = prevKey;

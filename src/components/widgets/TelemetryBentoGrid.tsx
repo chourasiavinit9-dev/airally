@@ -27,18 +27,9 @@ import { AirTimelineWidget } from './AirTimelineWidget.tsx';
 import { DayPlannerWidget } from './DayPlannerWidget.tsx';
 import { ExposureBudgetWidget } from './ExposureBudgetWidget.tsx';
 import { StreakBalanceWidget } from './StreakBalanceWidget.tsx';
-import {
-  ExpandedWidgetDialog,
-  type WidgetSizeVariant,
-  type WidgetState,
-} from './WidgetFrame.tsx';
+import { ExpandedWidgetDialog, type WidgetSizeVariant, type WidgetState } from './WidgetFrame.tsx';
 
-export type TelemetryWidgetId =
-  | 'status'
-  | 'timeline'
-  | 'exposure'
-  | 'planner'
-  | 'streak';
+export type TelemetryWidgetId = 'status' | 'timeline' | 'exposure' | 'planner' | 'streak';
 
 export type TelemetryThemeVariant = 'dark' | 'light' | 'high-contrast';
 
@@ -83,18 +74,13 @@ export const TelemetryBentoGrid: React.FC<TelemetryBentoGridProps> = ({
   onOpenAssumptions,
   now,
 }) => {
-  const hasChild = profile.members.some(
-    (m) => m.ageGroup === 'child' || m.ageGroup === 'infant'
-  );
+  const hasChild = profile.members.some((m) => m.ageGroup === 'child' || m.ageGroup === 'infant');
   const hasSenior = profile.members.some((m) => m.ageGroup === 'senior');
-  const defaultMember: MemberProfileKind = hasChild
-    ? 'child'
-    : hasSenior
-      ? 'senior'
-      : 'adult';
+  const defaultMember: MemberProfileKind = hasChild ? 'child' : hasSenior ? 'senior' : 'adult';
 
   const [memberProfile, setMemberProfile] = useState<MemberProfileKind>(defaultMember);
-  const [sizeVariant, setSizeVariant] = useState<Exclude<WidgetSizeVariant, 'expanded'>>('standard');
+  const [sizeVariant, setSizeVariant] =
+    useState<Exclude<WidgetSizeVariant, 'expanded'>>('standard');
   const [bentoTheme, setBentoTheme] = useState<TelemetryThemeVariant>('dark');
   const [safetyFirstOrder, setSafetyFirstOrder] = useState(false);
   const [expandedWidget, setExpandedWidget] = useState<TelemetryWidgetId | null>(null);
@@ -132,7 +118,7 @@ export const TelemetryBentoGrid: React.FC<TelemetryBentoGridProps> = ({
   }, [plan, noCostOnly]);
   const remainingActionsCount = useMemo(
     () => prioritizedActions.filter((a) => !completedIds.includes(a.id)).length,
-    [prioritizedActions, completedIds]
+    [prioritizedActions, completedIds],
   );
 
   const activeAlertsCount = useMemo(() => {
@@ -149,12 +135,12 @@ export const TelemetryBentoGrid: React.FC<TelemetryBentoGridProps> = ({
 
   const plannerBlocks = useMemo(
     () => buildDailyPlannerBlocks(profile, airQuality),
-    [profile, airQuality]
+    [profile, airQuality],
   );
 
   const habitSummary = useMemo(
     () => computeHabitSummary(habitLog, now ?? new Date()),
-    [habitLog, now]
+    [habitLog, now],
   );
 
   const nearestStationLabel = useMemo(() => {
@@ -167,7 +153,7 @@ export const TelemetryBentoGrid: React.FC<TelemetryBentoGridProps> = ({
 
   const aqiDisplay = useMemo(
     () => (airQuality ? resolveAqiDisplay(airQuality.pm25, airQuality.aqi, aqiStandard) : null),
-    [airQuality, aqiStandard]
+    [airQuality, aqiStandard],
   );
 
   const isDemo = Boolean(airQuality?.demoMode || plan?.meta.demoMode);
@@ -201,7 +187,9 @@ export const TelemetryBentoGrid: React.FC<TelemetryBentoGridProps> = ({
             pm25={airQuality ? airQuality.pm25 : null}
             aqi={aqiDisplay ? aqiDisplay.value : null}
             level={aqiDisplay ? aqiDisplay.level : null}
-            aqiLabel={aqiDisplay ? aqiDisplay.label : aqiStandard === 'india' ? 'India AQI' : 'US AQI'}
+            aqiLabel={
+              aqiDisplay ? aqiDisplay.label : aqiStandard === 'india' ? 'India AQI' : 'US AQI'
+            }
             categoryLabel={aqiDisplay?.categoryLabel}
             updatedAtIso={airQuality?.timestamp ?? null}
             sourceName={airQuality?.sourceLabel ?? 'Open-Meteo modelled'}
@@ -297,224 +285,232 @@ export const TelemetryBentoGrid: React.FC<TelemetryBentoGridProps> = ({
         data-testid="telemetry-bento-root"
         className={`telemetry-surface ${themeClass} rounded-[28px] bg-[var(--tw-canvas)] border border-[var(--tw-card-border)] p-4 sm:p-5 shadow-xl transition-all duration-300 ease-out motion-reduce:transition-none`}
       >
-      {/* Bento Controls Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-        <div>
-          <h1 className="text-lg sm:text-xl font-bold tracking-tight text-[var(--tw-text)]">
-            Telemetry Widgets
-          </h1>
-          <p className="text-xs text-[var(--tw-muted)]">
-            Glanceable, deterministic air telemetry for {profile.city} — not medical advice; seek care for breathlessness, chest pain, or severe wheeze.
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          {/* Compact vs Standard Widget Size Toggle */}
-          <div
-            role="group"
-            aria-label="Widget density"
-            className="inline-flex items-center p-0.5 rounded-xl bg-[var(--tw-surface-well)] border border-[var(--tw-card-border)]"
-          >
-            <button
-              type="button"
-              aria-pressed={sizeVariant === 'compact'}
-              onClick={() => setSizeVariant('compact')}
-              className={`min-h-[44px] px-2.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1 cursor-pointer ${
-                sizeVariant === 'compact'
-                  ? 'bg-[var(--tw-accent)]/20 text-[var(--tw-text)]'
-                  : 'text-[var(--tw-muted)] hover:text-[var(--tw-text)]'
-              }`}
-            >
-              <Minimize2 className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Compact</span>
-            </button>
-            <button
-              type="button"
-              aria-pressed={sizeVariant === 'standard'}
-              onClick={() => setSizeVariant('standard')}
-              className={`min-h-[44px] px-2.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1 cursor-pointer ${
-                sizeVariant === 'standard'
-                  ? 'bg-[var(--tw-accent)]/20 text-[var(--tw-text)]'
-                  : 'text-[var(--tw-muted)] hover:text-[var(--tw-text)]'
-              }`}
-            >
-              <LayoutGrid className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Standard</span>
-            </button>
+        {/* Bento Controls Bar */}
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div>
+            <h1 className="text-lg sm:text-xl font-bold tracking-tight text-[var(--tw-text)]">
+              Telemetry Widgets
+            </h1>
+            <p className="text-xs text-[var(--tw-muted)]">
+              Glanceable, deterministic air telemetry for {profile.city} — not medical advice; seek
+              care for breathlessness, chest pain, or severe wheeze.
+            </p>
           </div>
 
-          {/* Bento Theme Variant Switcher (Dark #070B11 / Light AA / High-Contrast AAA) */}
-          <div
-            role="group"
-            aria-label="Widget theme contrast"
-            className="inline-flex items-center p-0.5 rounded-xl bg-[var(--tw-surface-well)] border border-[var(--tw-card-border)]"
-          >
-            {(
-              [
-                { id: 'dark', label: 'Dark', icon: Moon },
-                { id: 'light', label: 'Light', icon: Sun },
-                { id: 'high-contrast', label: 'AAA', icon: Contrast },
-              ] as const
-            ).map((opt) => {
-              const Icon = opt.icon;
-              const active = activeTheme === opt.id;
-              return (
-                <button
-                  key={opt.id}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => setBentoTheme(opt.id)}
-                  className={`min-h-[44px] px-2.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1 cursor-pointer ${
-                    active
-                      ? 'bg-[var(--tw-accent)]/20 text-[var(--tw-text)]'
-                      : 'text-[var(--tw-muted)] hover:text-[var(--tw-text)]'
-                  }`}
-                >
-                  <Icon className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>{opt.label}</span>
-                </button>
-              );
-            })}
+          <div className="flex flex-wrap items-center gap-2">
+            {/* Compact vs Standard Widget Size Toggle */}
+            <div
+              role="group"
+              aria-label="Widget density"
+              className="inline-flex items-center p-0.5 rounded-xl bg-[var(--tw-surface-well)] border border-[var(--tw-card-border)]"
+            >
+              <button
+                type="button"
+                aria-pressed={sizeVariant === 'compact'}
+                onClick={() => setSizeVariant('compact')}
+                className={`min-h-[44px] px-2.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1 cursor-pointer ${
+                  sizeVariant === 'compact'
+                    ? 'bg-[var(--tw-accent)]/20 text-[var(--tw-text)]'
+                    : 'text-[var(--tw-muted)] hover:text-[var(--tw-text)]'
+                }`}
+              >
+                <Minimize2 className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Compact</span>
+              </button>
+              <button
+                type="button"
+                aria-pressed={sizeVariant === 'standard'}
+                onClick={() => setSizeVariant('standard')}
+                className={`min-h-[44px] px-2.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1 cursor-pointer ${
+                  sizeVariant === 'standard'
+                    ? 'bg-[var(--tw-accent)]/20 text-[var(--tw-text)]'
+                    : 'text-[var(--tw-muted)] hover:text-[var(--tw-text)]'
+                }`}
+              >
+                <LayoutGrid className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Standard</span>
+              </button>
+            </div>
+
+            {/* Bento Theme Variant Switcher (Dark #070B11 / Light AA / High-Contrast AAA) */}
+            <div
+              role="group"
+              aria-label="Widget theme contrast"
+              className="inline-flex items-center p-0.5 rounded-xl bg-[var(--tw-surface-well)] border border-[var(--tw-card-border)]"
+            >
+              {(
+                [
+                  { id: 'dark', label: 'Dark', icon: Moon },
+                  { id: 'light', label: 'Light', icon: Sun },
+                  { id: 'high-contrast', label: 'AAA', icon: Contrast },
+                ] as const
+              ).map((opt) => {
+                const Icon = opt.icon;
+                const active = activeTheme === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => setBentoTheme(opt.id)}
+                    className={`min-h-[44px] px-2.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1 cursor-pointer ${
+                      active
+                        ? 'bg-[var(--tw-accent)]/20 text-[var(--tw-text)]'
+                        : 'text-[var(--tw-muted)] hover:text-[var(--tw-text)]'
+                    }`}
+                  >
+                    <Icon className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>{opt.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Smooth Grid Order Toggle (Default Bento vs Safety-First Priority) */}
+            <button
+              type="button"
+              data-testid="bento-order-toggle"
+              aria-pressed={safetyFirstOrder}
+              onClick={() => setSafetyFirstOrder((prev) => !prev)}
+              className={`min-h-[44px] px-2.5 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 transition-all duration-300 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--tw-accent)] cursor-pointer ${
+                safetyFirstOrder
+                  ? 'border-[var(--tw-accent)] bg-[var(--tw-accent)]/20 text-[var(--tw-text)]'
+                  : 'border-[var(--tw-card-border)] bg-[var(--tw-surface-well)] text-[var(--tw-muted)] hover:text-[var(--tw-text)]'
+              }`}
+              title="Smoothly reorder widgets between default bento and safety-first priority"
+            >
+              <ArrowUpDown className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>{safetyFirstOrder ? 'Safety order' : 'Bento order'}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={onRefresh}
+              disabled={!isOnline}
+              aria-label="Refresh telemetry readings"
+              title={!isOnline ? 'Offline: showing cached snapshot' : 'Refresh telemetry readings'}
+              className={`min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-xl border border-[var(--tw-card-border)] bg-[var(--tw-surface-well)] text-[var(--tw-text)] transition-all duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--tw-accent)] ${
+                !isOnline
+                  ? 'opacity-45 cursor-not-allowed'
+                  : 'hover:border-[var(--tw-accent)] cursor-pointer'
+              }`}
+            >
+              <RefreshCw
+                className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`}
+                aria-hidden="true"
+              />
+            </button>
           </div>
-
-          {/* Smooth Grid Order Toggle (Default Bento vs Safety-First Priority) */}
-          <button
-            type="button"
-            data-testid="bento-order-toggle"
-            aria-pressed={safetyFirstOrder}
-            onClick={() => setSafetyFirstOrder((prev) => !prev)}
-            className={`min-h-[44px] px-2.5 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 transition-all duration-300 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--tw-accent)] cursor-pointer ${
-              safetyFirstOrder
-                ? 'border-[var(--tw-accent)] bg-[var(--tw-accent)]/20 text-[var(--tw-text)]'
-                : 'border-[var(--tw-card-border)] bg-[var(--tw-surface-well)] text-[var(--tw-muted)] hover:text-[var(--tw-text)]'
-            }`}
-            title="Smoothly reorder widgets between default bento and safety-first priority"
-          >
-            <ArrowUpDown className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>{safetyFirstOrder ? 'Safety order' : 'Bento order'}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={onRefresh}
-            disabled={!isOnline}
-            aria-label="Refresh telemetry readings"
-            title={!isOnline ? 'Offline: showing cached snapshot' : 'Refresh telemetry readings'}
-            className={`min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-xl border border-[var(--tw-card-border)] bg-[var(--tw-surface-well)] text-[var(--tw-text)] transition-all duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--tw-accent)] ${
-              !isOnline ? 'opacity-45 cursor-not-allowed' : 'hover:border-[var(--tw-accent)] cursor-pointer'
-            }`}
-          >
-            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
-          </button>
         </div>
-      </div>
 
-      {/*
+        {/*
         Responsive Bento Grid with smooth Tailwind transition-all duration-300 + FLIP layout motion:
         - Mobile (<768px): single column in strict safety-first order:
             1. AirStatus -> 2. AirTimeline -> 3. DayPlanner -> 4. ExposureBudget -> 5. StreakBalance
         - Tablet (md): 2 columns
         - Desktop (lg): 12-col bento mirroring the 3-up top / 2-up bottom reference layout
       */}
-      <motion.div
-        layout
-        transition={{ layout: { duration: 0.3, ease: [0.16, 1, 0.3, 1] } }}
-        data-testid="telemetry-bento-grid"
-        className={`grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 transition-all duration-300 ease-out motion-reduce:transition-none ${
-          sizeVariant === 'compact' ? 'gap-3' : 'gap-4'
-        }`}
-      >
-        {orderedSlots.map((slot) => (
-          <motion.div
-            key={slot.id}
-            layout
-            transition={{ layout: { duration: 0.3, ease: [0.16, 1, 0.3, 1] } }}
-            data-testid={`bento-slot-${slot.id}`}
-            className={`${slot.colSpanClass} transition-all duration-300 ease-out motion-reduce:transition-none`}
-          >
-            {renderWidgetById(slot.id, sizeVariant)}
-          </motion.div>
-        ))}
-      </motion.div>
+        <motion.div
+          layout
+          transition={{ layout: { duration: 0.3, ease: [0.16, 1, 0.3, 1] } }}
+          data-testid="telemetry-bento-grid"
+          className={`grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 transition-all duration-300 ease-out motion-reduce:transition-none ${
+            sizeVariant === 'compact' ? 'gap-3' : 'gap-4'
+          }`}
+        >
+          {orderedSlots.map((slot) => (
+            <motion.div
+              key={slot.id}
+              layout
+              transition={{ layout: { duration: 0.3, ease: [0.16, 1, 0.3, 1] } }}
+              data-testid={`bento-slot-${slot.id}`}
+              className={`${slot.colSpanClass} transition-all duration-300 ease-out motion-reduce:transition-none`}
+            >
+              {renderWidgetById(slot.id, sizeVariant)}
+            </motion.div>
+          ))}
+        </motion.div>
 
-      {/* Expanded Widget Dialog (focus trap, Esc to close, restores focus) */}
-      <ExpandedWidgetDialog
-        open={expandedWidget !== null}
-        title={expandedWidget ? expandedTitleMap[expandedWidget] : ''}
-        onClose={() => setExpandedWidget(null)}
-        themeClass={themeClass}
-      >
-        {expandedWidget && renderWidgetById(expandedWidget, 'expanded')}
-      </ExpandedWidgetDialog>
+        {/* Expanded Widget Dialog (focus trap, Esc to close, restores focus) */}
+        <ExpandedWidgetDialog
+          open={expandedWidget !== null}
+          title={expandedWidget ? expandedTitleMap[expandedWidget] : ''}
+          onClose={() => setExpandedWidget(null)}
+          themeClass={themeClass}
+        >
+          {expandedWidget && renderWidgetById(expandedWidget, 'expanded')}
+        </ExpandedWidgetDialog>
 
-      {/* Prioritized Safety-First Actions Dialog (triggered from AirStatusWidget CTA) */}
-      <ExpandedWidgetDialog
-        open={actionsDialogOpen}
-        title={`Safety-First Actions (${remainingActionsCount} remaining)`}
-        onClose={() => setActionsDialogOpen(false)}
-        themeClass={themeClass}
-      >
-        <p className="text-xs text-[var(--tw-muted)] mb-3">
-          Ordered by immediate health protection first, with free ₹0 steps highlighted at the top. Checking off actions updates your habit streak live.
-        </p>
-
-        {prioritizedActions.length === 0 ? (
-          <p className="text-xs text-[var(--tw-muted)] py-4">
-            No pending actions for the current plan.
+        {/* Prioritized Safety-First Actions Dialog (triggered from AirStatusWidget CTA) */}
+        <ExpandedWidgetDialog
+          open={actionsDialogOpen}
+          title={`Safety-First Actions (${remainingActionsCount} remaining)`}
+          onClose={() => setActionsDialogOpen(false)}
+          themeClass={themeClass}
+        >
+          <p className="text-xs text-[var(--tw-muted)] mb-3">
+            Ordered by immediate health protection first, with free ₹0 steps highlighted at the top.
+            Checking off actions updates your habit streak live.
           </p>
-        ) : (
-          <ul className="space-y-2" data-testid="prioritized-actions-list">
-            {prioritizedActions.map((action) => {
-              const done = completedIds.includes(action.id);
-              return (
-                <li key={action.id}>
-                  <button
-                    type="button"
-                    aria-pressed={done}
-                    onClick={() => onToggleAction(action.id)}
-                    className={`w-full min-h-[48px] text-left rounded-2xl p-3 border flex items-start gap-3 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--tw-accent)] cursor-pointer ${
-                      done
-                        ? 'bg-emerald-500/10 border-emerald-500/40'
-                        : 'bg-[var(--tw-surface-well)] border-[var(--tw-card-border)] hover:border-[var(--tw-accent)]'
-                    }`}
-                  >
-                    {done ? (
-                      <CheckCircle2
-                        className="w-5 h-5 text-[var(--tw-good)] shrink-0 mt-0.5"
-                        aria-hidden="true"
-                      />
-                    ) : (
-                      <Circle
-                        className="w-5 h-5 text-[var(--tw-muted)] shrink-0 mt-0.5"
-                        aria-hidden="true"
-                      />
-                    )}
-                    <div className="flex-1 min-w-0">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span
-                          className={`text-sm font-semibold ${
-                            done
-                              ? 'line-through text-[var(--tw-muted)]'
-                              : 'text-[var(--tw-text)]'
-                          }`}
-                        >
-                          {action.title}
-                        </span>
-                        <span className="telemetry-mono text-[11px] font-semibold px-2 py-0.5 rounded-md bg-white/5 border border-[var(--tw-card-border)] text-[var(--tw-accent)]">
-                          {action.cost_tier === 'free' ? '₹0 Free' : action.cost_tier.toUpperCase()} · {action.time}
-                        </span>
+
+          {prioritizedActions.length === 0 ? (
+            <p className="text-xs text-[var(--tw-muted)] py-4">
+              No pending actions for the current plan.
+            </p>
+          ) : (
+            <ul className="space-y-2" data-testid="prioritized-actions-list">
+              {prioritizedActions.map((action) => {
+                const done = completedIds.includes(action.id);
+                return (
+                  <li key={action.id}>
+                    <button
+                      type="button"
+                      aria-pressed={done}
+                      onClick={() => onToggleAction(action.id)}
+                      className={`w-full min-h-[48px] text-left rounded-2xl p-3 border flex items-start gap-3 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--tw-accent)] cursor-pointer ${
+                        done
+                          ? 'bg-emerald-500/10 border-emerald-500/40'
+                          : 'bg-[var(--tw-surface-well)] border-[var(--tw-card-border)] hover:border-[var(--tw-accent)]'
+                      }`}
+                    >
+                      {done ? (
+                        <CheckCircle2
+                          className="w-5 h-5 text-[var(--tw-good)] shrink-0 mt-0.5"
+                          aria-hidden="true"
+                        />
+                      ) : (
+                        <Circle
+                          className="w-5 h-5 text-[var(--tw-muted)] shrink-0 mt-0.5"
+                          aria-hidden="true"
+                        />
+                      )}
+                      <div className="flex-1 min-w-0">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span
+                            className={`text-sm font-semibold ${
+                              done ? 'line-through text-[var(--tw-muted)]' : 'text-[var(--tw-text)]'
+                            }`}
+                          >
+                            {action.title}
+                          </span>
+                          <span className="telemetry-mono text-[11px] font-semibold px-2 py-0.5 rounded-md bg-white/5 border border-[var(--tw-card-border)] text-[var(--tw-accent)]">
+                            {action.cost_tier === 'free'
+                              ? '₹0 Free'
+                              : action.cost_tier.toUpperCase()}{' '}
+                            · {action.time}
+                          </span>
+                        </div>
+                        <p className="text-xs text-[var(--tw-muted)] mt-1 leading-snug">
+                          {action.why}
+                        </p>
                       </div>
-                      <p className="text-xs text-[var(--tw-muted)] mt-1 leading-snug">
-                        {action.why}
-                      </p>
-                    </div>
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </ExpandedWidgetDialog>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </ExpandedWidgetDialog>
       </div>
     </MotionConfig>
   );

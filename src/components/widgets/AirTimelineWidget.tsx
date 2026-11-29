@@ -91,7 +91,7 @@ const AirTimelineWidgetInner: React.FC<AirTimelineWidgetProps> = ({
 
   const segments = useMemo(
     () => build24hTimelineSegments(hourly, memberProfile, schoolRunHour),
-    [hourly, memberProfile, schoolRunHour]
+    [hourly, memberProfile, schoolRunHour],
   );
 
   const countdown = useMemo(
@@ -103,40 +103,41 @@ const AirTimelineWidgetInner: React.FC<AirTimelineWidgetProps> = ({
         bestWindow,
         worstWindow,
       }),
-    [segments, effectiveNow, memberProfile, bestWindow, worstWindow]
+    [segments, effectiveNow, memberProfile, bestWindow, worstWindow],
   );
 
   // Throttle aria-live announcements to once per minute or on mode/member switch
   const currentMinuteBucket = `${countdown.mode}-${memberProfile}-${Math.floor(
-    countdown.secondsRemaining / 60
+    countdown.secondsRemaining / 60,
   )}`;
   useEffect(() => {
     setLiveAnnouncement(
-      `${countdown.label}. Best window ${countdown.bestWindowText}; worst ${countdown.worstWindowText}.`
+      `${countdown.label}. Best window ${countdown.bestWindowText}; worst ${countdown.worstWindowText}.`,
     );
   }, [currentMinuteBucket, countdown.label, countdown.bestWindowText, countdown.worstWindowText]);
 
   const derivedStatus: WidgetState =
     status !== 'ready' ? status : hourly.length === 0 ? 'empty' : 'ready';
 
-  const nowFraction =
-    (effectiveNow.getHours() * 60 + effectiveNow.getMinutes()) / (24 * 60);
+  const nowFraction = (effectiveNow.getHours() * 60 + effectiveNow.getMinutes()) / (24 * 60);
   const nowMarkerPercent = Math.max(0, Math.min(100, nowFraction * 100));
 
   const safeAlerts = Math.max(0, Math.floor(activeAlertsCount));
   const activeInspectHour = hoveredHour ?? selectedHour;
   const inspectedSegment =
     activeInspectHour !== null
-      ? segments.find((s) => s.hour === activeInspectHour) ?? null
+      ? (segments.find((s) => s.hour === activeInspectHour) ?? null)
       : null;
 
   const peakAlertHours = useMemo(
     () =>
       segments
-        .filter((s) => s.category === 'severe' || s.category === 'hazardous' || s.category === 'poor')
+        .filter(
+          (s) => s.category === 'severe' || s.category === 'hazardous' || s.category === 'poor',
+        )
         .sort((a, b) => b.pm25 - a.pm25)
         .slice(0, 4),
-    [segments]
+    [segments],
   );
 
   const dataSignature = useMemo(() => {
@@ -244,7 +245,10 @@ const AirTimelineWidgetInner: React.FC<AirTimelineWidgetProps> = ({
 
       {/* Big Mono Countdown */}
       <div className="mb-1.5">
-        <p data-testid="timeline-mode-label" className="text-[11px] font-medium text-[var(--tw-muted)]">
+        <p
+          data-testid="timeline-mode-label"
+          className="text-[11px] font-medium text-[var(--tw-muted)]"
+        >
           {countdown.mode === 'safe_now'
             ? 'Safe now, ends in'
             : countdown.mode === 'upcoming'
@@ -318,7 +322,15 @@ const AirTimelineWidgetInner: React.FC<AirTimelineWidgetProps> = ({
               patternTransform="rotate(45)"
             >
               <rect width="6" height="6" fill="var(--tw-poor)" fillOpacity="0.88" />
-              <line x1="0" y1="0" x2="0" y2="6" stroke="#070B11" strokeWidth="1.8" strokeOpacity="0.45" />
+              <line
+                x1="0"
+                y1="0"
+                x2="0"
+                y2="6"
+                stroke="#070B11"
+                strokeWidth="1.8"
+                strokeOpacity="0.45"
+              />
             </pattern>
             {/* Severe: crosshatch */}
             <pattern id={`${uid}-pat-severe`} width="6" height="6" patternUnits="userSpaceOnUse">
@@ -328,7 +340,15 @@ const AirTimelineWidgetInner: React.FC<AirTimelineWidgetProps> = ({
             {/* Hazardous: vertical bars */}
             <pattern id={`${uid}-pat-hazardous`} width="5" height="6" patternUnits="userSpaceOnUse">
               <rect width="5" height="6" fill="var(--tw-hazardous)" />
-              <line x1="2.5" y1="0" x2="2.5" y2="6" stroke="#ffffff" strokeWidth="1" strokeOpacity="0.35" />
+              <line
+                x1="2.5"
+                y1="0"
+                x2="2.5"
+                y2="6"
+                stroke="#ffffff"
+                strokeWidth="1"
+                strokeOpacity="0.35"
+              />
             </pattern>
           </defs>
 
@@ -350,9 +370,7 @@ const AirTimelineWidgetInner: React.FC<AirTimelineWidgetProps> = ({
                 onMouseEnter={() => setHoveredHour(seg.hour)}
                 onFocus={() => setHoveredHour(seg.hour)}
                 onBlur={() => setHoveredHour(null)}
-                onClick={() =>
-                  setSelectedHour((prev) => (prev === seg.hour ? null : seg.hour))
-                }
+                onClick={() => setSelectedHour((prev) => (prev === seg.hour ? null : seg.hour))}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' || e.key === ' ') {
                     e.preventDefault();
@@ -431,12 +449,7 @@ const AirTimelineWidgetInner: React.FC<AirTimelineWidgetProps> = ({
               stroke="#FFFFFF"
               strokeWidth={1.8}
             />
-            <circle
-              cx={(nowMarkerPercent / 100) * 240}
-              cy={2}
-              r={2.4}
-              fill="#FFFFFF"
-            />
+            <circle cx={(nowMarkerPercent / 100) * 240} cy={2} r={2.4} fill="#FFFFFF" />
           </g>
         </svg>
 
@@ -482,15 +495,23 @@ const AirTimelineWidgetInner: React.FC<AirTimelineWidgetProps> = ({
           <div className="flex flex-wrap items-center justify-between gap-2 mt-1 text-[10px] text-[var(--tw-muted)]">
             <div className="flex items-center gap-3">
               <span className="inline-flex items-center gap-1">
-                <span className="inline-block w-2 h-2 rounded-full bg-[var(--tw-accent)]" aria-hidden="true" />
+                <span
+                  className="inline-block w-2 h-2 rounded-full bg-[var(--tw-accent)]"
+                  aria-hidden="true"
+                />
                 School
               </span>
               <span className="inline-flex items-center gap-1">
-                <span className="inline-block w-2 h-2 rounded-[2px] bg-[var(--tw-moderate)]" aria-hidden="true" />
+                <span
+                  className="inline-block w-2 h-2 rounded-[2px] bg-[var(--tw-moderate)]"
+                  aria-hidden="true"
+                />
                 Cooking
               </span>
               <span className="inline-flex items-center gap-1">
-                <span className="text-[var(--tw-severe)] leading-none" aria-hidden="true">▲</span>
+                <span className="text-[var(--tw-severe)] leading-none" aria-hidden="true">
+                  ▲
+                </span>
                 Traffic
               </span>
             </div>
@@ -507,7 +528,10 @@ const AirTimelineWidgetInner: React.FC<AirTimelineWidgetProps> = ({
         Best window{' '}
         <strong className="telemetry-mono text-[var(--tw-text)]">{countdown.bestWindowText}</strong>
         ; worst{' '}
-        <strong className="telemetry-mono text-[var(--tw-text)]">{countdown.worstWindowText}</strong>.
+        <strong className="telemetry-mono text-[var(--tw-text)]">
+          {countdown.worstWindowText}
+        </strong>
+        .
       </p>
     </WidgetFrame>
   );

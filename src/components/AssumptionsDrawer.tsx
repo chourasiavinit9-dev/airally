@@ -38,8 +38,8 @@ export function AssumptionsDrawer({ open, onClose }: AssumptionsDrawerProps) {
               Every Impact Receipt range and Community Dual Ledger number is calculated in{' '}
               <code className="font-mono-tabular">impactEngine.ts</code> using{' '}
               <code className="font-mono-tabular">{'{ low, mid, high, source, verified }'}</code>{' '}
-              constants. Factors we are not certain of are marked{' '}
-              <strong>Illustrative</strong> — no citations are fabricated.
+              constants. Factors we are not certain of are marked <strong>Illustrative</strong> — no
+              citations are fabricated.
             </p>
           </div>
           <button
@@ -62,12 +62,8 @@ export function AssumptionsDrawer({ open, onClose }: AssumptionsDrawerProps) {
             2. Rough Cigarette Aid (secondary, Illustrative) = Avoided_µg/m³·h ÷{' '}
             {CIGARETTE_EQUIVALENT_UGM3H.mid} (22 µg/m³ × 24h rule-of-thumb)
           </div>
-          <div>
-            3. Community PM2.5 (g) = Σ (pledge_count × action_pm25_g_day) × days
-          </div>
-          <div>
-            4. Community CO₂ (kg) = Σ (pledge_count × action_co2_kg_day) × days
-          </div>
+          <div>3. Community PM2.5 (g) = Σ (pledge_count × action_pm25_g_day) × days</div>
+          <div>4. Community CO₂ (kg) = Σ (pledge_count × action_co2_kg_day) × days</div>
         </div>
 
         {/* All Constants List with Verified vs Illustrative badges */}

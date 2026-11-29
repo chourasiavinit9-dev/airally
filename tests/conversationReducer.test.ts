@@ -31,7 +31,14 @@ describe('conversationReducer', () => {
     const withInterim: ConversationState = {
       ...state(),
       messages: [
-        { id: '__interim__', role: 'user', content: 'draft…', time: new Date(), isInterim: true, source: 'voice' },
+        {
+          id: '__interim__',
+          role: 'user',
+          content: 'draft…',
+          time: new Date(),
+          isInterim: true,
+          source: 'voice',
+        },
       ],
     };
     const s = conversationReducer(withInterim, {
@@ -120,19 +127,13 @@ describe('conversationReducer', () => {
   });
 
   it('CLEAR_ERROR clears error', () => {
-    const s = conversationReducer(
-      { ...state(), error: 'boom' },
-      { type: 'CLEAR_ERROR' }
-    );
+    const s = conversationReducer({ ...state(), error: 'boom' }, { type: 'CLEAR_ERROR' });
     expect(s.error).toBeNull();
   });
 
   it('RETRY_LAST removes typing bubble and clears error', () => {
     const s1 = conversationReducer(state(), { type: 'ADD_ASSISTANT_TYPING' });
-    const s2 = conversationReducer(
-      { ...s1, error: 'failed' },
-      { type: 'RETRY_LAST' }
-    );
+    const s2 = conversationReducer({ ...s1, error: 'failed' }, { type: 'RETRY_LAST' });
     expect(s2.messages.some((m) => m.isTyping)).toBe(false);
     expect(s2.error).toBeNull();
   });

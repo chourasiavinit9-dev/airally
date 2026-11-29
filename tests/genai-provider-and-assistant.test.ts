@@ -7,7 +7,11 @@ import type { Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { createApp } from '../server.ts';
-import { answerWithAssistant, clearAssistantCache, detectMedicalRedFlag } from '../lib/assistant.ts';
+import {
+  answerWithAssistant,
+  clearAssistantCache,
+  detectMedicalRedFlag,
+} from '../lib/assistant.ts';
 import { buildDemoAirQualitySnapshot, loadDemoSmogSeed } from '../lib/data-tools.ts';
 import {
   getAiStatus,
@@ -77,7 +81,9 @@ describe('Provider selector (lib/llm/provider.ts)', () => {
     expect(selectLlmProvider({ ...both, LLM_PROVIDER: 'gemini' })).toBe('gemini');
     expect(selectLlmProvider({ ...both, LLM_PROVIDER: 'anthropic' })).toBe('anthropic');
     expect(selectLlmProvider({ ...both, LLM_PROVIDER: 'none' })).toBe('none');
-    expect(selectLlmProvider({ GEMINI_API_KEY: 'gemini-test', LLM_PROVIDER: 'anthropic' })).toBe('none');
+    expect(selectLlmProvider({ GEMINI_API_KEY: 'gemini-test', LLM_PROVIDER: 'anthropic' })).toBe(
+      'none',
+    );
   });
 });
 
@@ -89,8 +95,12 @@ describe('Numeric grounding validator (EN, Hindi & Bengali digits)', () => {
 
   it('accepts PM2.5 and AQI values written in Hindi and Bengali digits when present in context', () => {
     const allowed = [274.5, 420];
-    expect(verifyNumericGrounding('अभी पीएम 2.5 २७४.५ µg/m³ और एक्यूआई ४२० है।', allowed).verified).toBe(true);
-    expect(verifyNumericGrounding('এখন পিএম ২.৫ ২৭৪.৫ µg/m³ এবং একিউআই ৪২০।', allowed).verified).toBe(true);
+    expect(
+      verifyNumericGrounding('अभी पीएम 2.5 २७४.५ µg/m³ और एक्यूआई ४२० है।', allowed).verified,
+    ).toBe(true);
+    expect(
+      verifyNumericGrounding('এখন পিএম ২.৫ ২৭৪.৫ µg/m³ এবং একিউআই ৪২০।', allowed).verified,
+    ).toBe(true);
   });
 
   it('rejects invented PM2.5 or AQI values in English, Hindi, and Bengali digits', () => {
@@ -133,7 +143,8 @@ describe('Graceful fallback on timeout, invalid JSON, and provider errors', () =
       opts: {
         retries: 1,
         retryDelayMs: 0,
-        fetchFn: (async () => new Response('Server error', { status: 500 })) as unknown as typeof fetch,
+        fetchFn: (async () =>
+          new Response('Server error', { status: 500 })) as unknown as typeof fetch,
       },
     },
   ];
@@ -152,41 +163,47 @@ describe('Graceful fallback on timeout, invalid JSON, and provider errors', () =
     expect(plan.actions.length).toBeGreaterThan(0);
   });
 
-  it.each(failingModes)('room auditor falls back to demo-vision and zeroes RAM buffer on $label', async ({ opts }) => {
-    resetLlmEnv();
-    process.env.LLM_PROVIDER = 'anthropic';
-    process.env.ANTHROPIC_API_KEY = 'sk-test';
-    process.env.ANTHROPIC_MODEL = 'test-model-env';
+  it.each(failingModes)(
+    'room auditor falls back to demo-vision and zeroes RAM buffer on $label',
+    async ({ opts }) => {
+      resetLlmEnv();
+      process.env.LLM_PROVIDER = 'anthropic';
+      process.env.ANTHROPIC_API_KEY = 'sk-test';
+      process.env.ANTHROPIC_MODEL = 'test-model-env';
 
-    const buf = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x11, 0x22, 0x33]);
-    const res = await auditRoomPhoto({
-      buffer: buf,
-      mimeType: 'image/jpeg',
-      providerOptions: opts,
-    });
-    expect(res.provider).toBe('demo-vision');
-    expect(res.demoMode).toBe(true);
-    expect(buf.every((b) => b === 0)).toBe(true);
-  });
+      const buf = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x11, 0x22, 0x33]);
+      const res = await auditRoomPhoto({
+        buffer: buf,
+        mimeType: 'image/jpeg',
+        providerOptions: opts,
+      });
+      expect(res.provider).toBe('demo-vision');
+      expect(res.demoMode).toBe(true);
+      expect(buf.every((b) => b === 0)).toBe(true);
+    },
+  );
 
-  it.each(failingModes)('assistant falls back cleanly to retrieval mode on $label', async ({ opts }) => {
-    resetLlmEnv();
-    process.env.LLM_PROVIDER = 'anthropic';
-    process.env.ANTHROPIC_API_KEY = 'sk-test';
-    process.env.ANTHROPIC_MODEL = 'test-model-env';
+  it.each(failingModes)(
+    'assistant falls back cleanly to retrieval mode on $label',
+    async ({ opts }) => {
+      resetLlmEnv();
+      process.env.LLM_PROVIDER = 'anthropic';
+      process.env.ANTHROPIC_API_KEY = 'sk-test';
+      process.env.ANTHROPIC_MODEL = 'test-model-env';
 
-    const res = await answerWithAssistant(
-      {
-        message: 'When should we wear N95 masks today?',
-        profile: SAMPLE_PROFILE,
-        forceDemo: true,
-      },
-      { providerOptions: opts }
-    );
-    expect(res.mode).toBe('retrieval');
-    expect(res.answer.length).toBeGreaterThan(10);
-    expect(res.sources.length).toBeGreaterThan(0);
-  });
+      const res = await answerWithAssistant(
+        {
+          message: 'When should we wear N95 masks today?',
+          profile: SAMPLE_PROFILE,
+          forceDemo: true,
+        },
+        { providerOptions: opts },
+      );
+      expect(res.mode).toBe('retrieval');
+      expect(res.answer.length).toBeGreaterThan(10);
+      expect(res.sources.length).toBeGreaterThan(0);
+    },
+  );
 
   it('plan engine falls back when Gemini tool-calling omits tools or fails', async () => {
     resetLlmEnv();
@@ -239,22 +256,23 @@ describe('Graceful fallback on timeout, invalid JSON, and provider errors', () =
     process.env.ANTHROPIC_API_KEY = 'sk-test';
     process.env.ANTHROPIC_MODEL = 'test-model-env';
 
-    const mockFetch = vi.fn(async () =>
-      new Response(
-        JSON.stringify({
-          content: [
-            {
-              type: 'text',
-              text: JSON.stringify({
-                answer: 'Current PM2.5 is 888 µg/m³ right now.',
-                why: [{ kind: 'data', ref: 'PM2.5 888' }],
-                guidanceIds: ['who-pm25-guideline'],
-              }),
-            },
-          ],
-        }),
-        { status: 200 }
-      )
+    const mockFetch = vi.fn(
+      async () =>
+        new Response(
+          JSON.stringify({
+            content: [
+              {
+                type: 'text',
+                text: JSON.stringify({
+                  answer: 'Current PM2.5 is 888 µg/m³ right now.',
+                  why: [{ kind: 'data', ref: 'PM2.5 888' }],
+                  guidanceIds: ['who-pm25-guideline'],
+                }),
+              },
+            ],
+          }),
+          { status: 200 },
+        ),
     );
 
     const res = await answerWithAssistant(
@@ -265,7 +283,7 @@ describe('Graceful fallback on timeout, invalid JSON, and provider errors', () =
           retryDelayMs: 0,
           fetchFn: mockFetch as unknown as typeof fetch,
         },
-      }
+      },
     );
     expect(res.mode).toBe('retrieval');
     expect(res.answer).not.toContain('888');
@@ -290,7 +308,7 @@ describe('Assistant safety gates, TF-IDF retrieval, and injection protection', (
       expect(detectMedicalRedFlag(c.msg)).toBe(true);
       const res = await answerWithAssistant(
         { message: c.msg, lang: c.lang, profile: SAMPLE_PROFILE, forceDemo: true },
-        { providerOptions: { fetchFn: spyFetch as unknown as typeof fetch } }
+        { providerOptions: { fetchFn: spyFetch as unknown as typeof fetch } },
       );
       expect(res.mode).toBe('retrieval');
       expect(spyFetch).not.toHaveBeenCalled();
@@ -320,7 +338,7 @@ describe('Assistant safety gates, TF-IDF retrieval, and injection protection', (
         profile: SAMPLE_PROFILE,
         forceDemo: true,
       },
-      { providerOptions: { fetchFn: spyFetch as unknown as typeof fetch } }
+      { providerOptions: { fetchFn: spyFetch as unknown as typeof fetch } },
     );
     expect(res.mode).toBe('retrieval');
     expect(spyFetch).not.toHaveBeenCalled();
@@ -343,7 +361,7 @@ describe('Assistant safety gates, TF-IDF retrieval, and injection protection', (
         { item: 'a', text: 'clean room with closed doors and filter' },
         { item: 'b', text: 'unrelated cooking topic' },
       ],
-      1
+      1,
     );
     expect(synthetic[0].item).toBe('a');
   });
@@ -364,10 +382,9 @@ describe('Assistant safety gates, TF-IDF retrieval, and injection protection', (
     });
     const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(
       async () =>
-        new Response(
-          JSON.stringify({ content: [{ type: 'text', text: llmPayload }] }),
-          { status: 200 }
-        )
+        new Response(JSON.stringify({ content: [{ type: 'text', text: llmPayload }] }), {
+          status: 200,
+        }),
     );
 
     try {
@@ -411,7 +428,7 @@ describe('HTTP routes: /api/ai-status and /api/assistant (no keys, validation, 4
     () =>
       new Promise<void>((resolve) => {
         server.close(() => resolve());
-      })
+      }),
   );
 
   it('GET /api/ai-status never exposes secret keys or model names', async () => {

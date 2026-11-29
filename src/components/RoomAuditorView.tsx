@@ -104,7 +104,7 @@ async function resizeImageClientSide(file: File): Promise<Blob> {
           else resolve(blob);
         },
         file.type === 'image/png' ? 'image/png' : 'image/jpeg',
-        0.84
+        0.84,
       );
     };
     img.onerror = () => {
@@ -179,19 +179,22 @@ export function RoomAuditorView({ profile, dict }: RoomAuditorViewProps) {
   };
 
   const activeFixes: HackEntry[] = result ? result.fixes[activeTab] : [];
-  const affordableTabFixes = activeFixes.filter((h) => isTierAffordable(h.cost_tier, profile.budgetTier));
-  const laterTabFixes = activeFixes.filter((h) => !isTierAffordable(h.cost_tier, profile.budgetTier));
+  const affordableTabFixes = activeFixes.filter((h) =>
+    isTierAffordable(h.cost_tier, profile.budgetTier),
+  );
+  const laterTabFixes = activeFixes.filter(
+    (h) => !isTierAffordable(h.cost_tier, profile.budgetTier),
+  );
 
-  const riskTone =
-    !result
-      ? 'moderate'
-      : result.risk_score <= 3
-        ? 'safe'
-        : result.risk_score <= 5
-          ? 'moderate'
-          : result.risk_score <= 7
-            ? 'high'
-            : 'severe';
+  const riskTone = !result
+    ? 'moderate'
+    : result.risk_score <= 3
+      ? 'safe'
+      : result.risk_score <= 5
+        ? 'moderate'
+        : result.risk_score <= 7
+          ? 'high'
+          : 'severe';
 
   const demoAsset =
     result &&
@@ -290,7 +293,9 @@ export function RoomAuditorView({ profile, dict }: RoomAuditorViewProps) {
             Try an illustrated demo room with interactive hotspots, or upload your own room photo
           </h2>
           <p className="text-xs text-[var(--text-secondary)] max-w-lg mx-auto leading-relaxed">
-            Demo rooms show hand-placed hotspots on illustrated rooms. Real photo uploads return a ranked list of allowlisted visible features with zero pixel-coordinate claims, and photos are discarded from RAM immediately.
+            Demo rooms show hand-placed hotspots on illustrated rooms. Real photo uploads return a
+            ranked list of allowlisted visible features with zero pixel-coordinate claims, and
+            photos are discarded from RAM immediately.
           </p>
         </div>
       )}
@@ -306,7 +311,8 @@ export function RoomAuditorView({ profile, dict }: RoomAuditorViewProps) {
                     Illustrated Demo Room — Interactive Hotspots
                   </h2>
                   <p className="text-xs text-[var(--text-secondary)]">
-                    Tap any numbered pin to inspect that visible feature. (Demo sample · hand-placed pins)
+                    Tap any numbered pin to inspect that visible feature. (Demo sample · hand-placed
+                    pins)
                   </p>
                 </div>
                 <span className="text-[11px] font-mono-tabular font-bold px-2.5 py-0.5 rounded-md border bg-amber-500/15 border-amber-700/40 text-amber-900 dark:text-amber-300">
@@ -397,7 +403,8 @@ export function RoomAuditorView({ profile, dict }: RoomAuditorViewProps) {
                       className="w-full h-44 object-cover rounded-xl border border-[var(--border-hairline)]"
                     />
                     <p className="text-[11px] text-[var(--text-muted)]">
-                      Local browser preview only. Server copy was processed in RAM and discarded. Findings below are a ranked list with no pixel-coordinate claims.
+                      Local browser preview only. Server copy was processed in RAM and discarded.
+                      Findings below are a ranked list with no pixel-coordinate claims.
                     </p>
                   </div>
                 )}
@@ -405,7 +412,8 @@ export function RoomAuditorView({ profile, dict }: RoomAuditorViewProps) {
 
               <section className="frosted-panel rounded-2xl p-5">
                 <h2 className="text-base font-bold text-[var(--text-primary)]">
-                  {demoAsset ? dict.room.hotspots : dict.room.rankedFindings} ({result.features.length})
+                  {demoAsset ? dict.room.hotspots : dict.room.rankedFindings} (
+                  {result.features.length})
                 </h2>
                 <p className="text-xs text-[var(--text-muted)] mt-0.5">
                   Allowlisted visible feature IDs only · ranked by indoor risk impact
@@ -462,7 +470,8 @@ export function RoomAuditorView({ profile, dict }: RoomAuditorViewProps) {
                     {dict.room.fixes}
                   </h2>
                   <p className="text-xs text-[var(--text-muted)] mt-0.5">
-                    Fixes &amp; impact ranges come strictly from the local hacks library, never from the model
+                    Fixes &amp; impact ranges come strictly from the local hacks library, never from
+                    the model
                   </p>
                 </div>
 
@@ -498,7 +507,8 @@ export function RoomAuditorView({ profile, dict }: RoomAuditorViewProps) {
 
               {activeFixes.length === 0 ? (
                 <p className="text-sm text-[var(--text-muted)]">
-                  No extra fixes needed in this tier for the detected features. Check the Free tab first.
+                  No extra fixes needed in this tier for the detected features. Check the Free tab
+                  first.
                 </p>
               ) : (
                 <div className="space-y-4">
@@ -544,7 +554,10 @@ export function RoomAuditorView({ profile, dict }: RoomAuditorViewProps) {
                       </p>
                       <div className="space-y-3">
                         {laterTabFixes.map((hack) => (
-                          <article key={hack.id} className="p-3.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-alt)] space-y-1.5">
+                          <article
+                            key={hack.id}
+                            className="p-3.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-alt)] space-y-1.5"
+                          >
                             <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                               <span className="font-mono-tabular font-bold text-[var(--accent-emerald)]">
                                 {hack.pm25_reduction_range}
@@ -556,7 +569,9 @@ export function RoomAuditorView({ profile, dict }: RoomAuditorViewProps) {
                             <h3 className="text-sm font-bold text-[var(--text-primary)]">
                               {hack.title}
                             </h3>
-                            <p className="text-xs text-[var(--text-secondary)]">{hack.evidence_note}</p>
+                            <p className="text-xs text-[var(--text-secondary)]">
+                              {hack.evidence_note}
+                            </p>
                           </article>
                         ))}
                       </div>

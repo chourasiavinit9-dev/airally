@@ -42,17 +42,10 @@ const StreakBalanceWidgetInner: React.FC<StreakBalanceWidgetProps> = ({
   onExpand,
   entranceDelayMs = 0,
 }) => {
-  const animatedTotal = useAnimatedNumber(
-    summary ? summary.totalCompletedActions : null,
-    380
-  );
-  const animatedBest = useAnimatedNumber(
-    summary ? summary.bestStreak : null,
-    380
-  );
+  const animatedTotal = useAnimatedNumber(summary ? summary.totalCompletedActions : null, 380);
+  const animatedBest = useAnimatedNumber(summary ? summary.bestStreak : null, 380);
 
-  const derivedStatus: WidgetState =
-    status !== 'ready' ? status : !summary ? 'empty' : 'ready';
+  const derivedStatus: WidgetState = status !== 'ready' ? status : !summary ? 'empty' : 'ready';
 
   const isEmptyHistory = Boolean(summary && summary.totalCompletedActions === 0);
 
@@ -95,7 +88,10 @@ const StreakBalanceWidgetInner: React.FC<StreakBalanceWidgetProps> = ({
               </div>
 
               <div className="flex items-baseline gap-1.5">
-                <Trophy className="w-4 h-4 text-[var(--tw-moderate)] self-center" aria-hidden="true" />
+                <Trophy
+                  className="w-4 h-4 text-[var(--tw-moderate)] self-center"
+                  aria-hidden="true"
+                />
                 <span
                   data-testid="streak-best-count"
                   className="telemetry-mono text-3xl font-bold text-[var(--tw-text)]"
@@ -149,10 +145,7 @@ const StreakBalanceWidgetInner: React.FC<StreakBalanceWidgetProps> = ({
                 />
               }
             >
-              <LazyHabitRadar
-                scores={summary.radarScores}
-                onSelectAxis={onQuickLogHabit}
-              />
+              <LazyHabitRadar scores={summary.radarScores} onSelectAxis={onQuickLogHabit} />
             </Suspense>
           </div>
         </div>

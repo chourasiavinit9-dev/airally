@@ -16,16 +16,9 @@ import {
 } from 'lucide-react';
 import type { CommunityActionKey } from '../lib/assumptions.ts';
 import { computeDualLedger } from '../lib/impactEngine.ts';
-import type {
-  CommunityPledge,
-  DailyPlanResponse,
-  HouseholdProfile,
-} from '../../lib/types.ts';
+import type { CommunityPledge, DailyPlanResponse, HouseholdProfile } from '../../lib/types.ts';
 import { getSpeechLangCode, type I18nDict } from '../i18n/index.ts';
-import {
-  filterPrivacySafeBuckets,
-  SEEDED_NEIGHBOURHOOD_BUCKETS,
-} from '../lib/communityBoard.ts';
+import { filterPrivacySafeBuckets, SEEDED_NEIGHBOURHOOD_BUCKETS } from '../lib/communityBoard.ts';
 import { ConfidenceLineChart, type ConfidencePoint } from './PrecisionCharts.tsx';
 
 export interface CommunityDemoData {
@@ -85,7 +78,7 @@ export function CommunityLedgerView({
 
   const privacyBuckets = useMemo(
     () => filterPrivacySafeBuckets(SEEDED_NEIGHBOURHOOD_BUCKETS, optedInBucketId),
-    [optedInBucketId]
+    [optedInBucketId],
   );
 
   const ledger = useMemo(() => {
@@ -134,7 +127,7 @@ export function CommunityLedgerView({
     if (!community) return 0;
     return community.pledges.reduce(
       (sum, p) => sum + p.participants + (joinedPledgeIds.includes(p.id) ? 1 : 0),
-      0
+      0,
     );
   }, [community, joinedPledgeIds]);
 
@@ -186,7 +179,11 @@ export function CommunityLedgerView({
 
       ctx.fillStyle = '#334155';
       ctx.font = '700 13px "Plus Jakarta Sans", sans-serif';
-      ctx.fillText(`${dict.whatsapp.cardTitle.toUpperCase()} · ${profile.city.toUpperCase()}`, 48, 78);
+      ctx.fillText(
+        `${dict.whatsapp.cardTitle.toUpperCase()} · ${profile.city.toUpperCase()}`,
+        48,
+        78,
+      );
 
       ctx.fillStyle = '#0F172A';
       ctx.font = '700 50px "JetBrains Mono", monospace';
@@ -206,7 +203,7 @@ export function CommunityLedgerView({
       ctx.fillText(
         `${neighbours} × ${days}d: ${ledger.communityScaled30DaysKg.low}–${ledger.communityScaled30DaysKg.high} kg PM2.5 · ${ledger.communityScaled30DaysCo2Kg.low}–${ledger.communityScaled30DaysCo2Kg.high} kg CO₂`,
         48,
-        234
+        234,
       );
 
       const dots = 20;
@@ -221,10 +218,15 @@ export function CommunityLedgerView({
       ctx.fillStyle = '#475569';
       ctx.font = '500 12px "Plus Jakarta Sans", sans-serif';
       ctx.fillText(dict.whatsapp.footerLine, 48, 366);
-      ctx.fillText('Weather data by Open-Meteo.com · (c) OpenStreetMap contributors · OpenAQ', 48, 390);
+      ctx.fillText(
+        'Weather data by Open-Meteo.com · (c) OpenStreetMap contributors · OpenAQ',
+        48,
+        390,
+      );
 
       try {
-        const shareUrl = typeof window !== 'undefined' ? window.location.origin : 'https://airally.app';
+        const shareUrl =
+          typeof window !== 'undefined' ? window.location.origin : 'https://airally.app';
         const qrDataUrl = await QRCode.toDataURL(shareUrl, {
           width: 126,
           margin: 1,
@@ -300,13 +302,12 @@ export function CommunityLedgerView({
             <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[var(--retro-ink)]">
               {dict.community.title}
             </h1>
-            <span className="retro-highlight-bar text-xs">
-              {dict.badges.simulatedCommunity}
-            </span>
+            <span className="retro-highlight-bar text-xs">{dict.badges.simulatedCommunity}</span>
           </div>
           <p className="text-xs sm:text-sm text-[var(--retro-ink-soft)]">
-            Community grams PM2.5 and kg CO₂ come strictly from per-action factors × pledge counts in{' '}
-            <code className="font-mono-tabular font-bold">impactEngine.ts</code> (low / mid / high ranges).
+            Community grams PM2.5 and kg CO₂ come strictly from per-action factors × pledge counts
+            in <code className="font-mono-tabular font-bold">impactEngine.ts</code> (low / mid /
+            high ranges).
           </p>
         </div>
 
@@ -357,9 +358,7 @@ export function CommunityLedgerView({
                 <label htmlFor="neighbours-slider" className="retro-display font-extrabold">
                   Neighbours participating
                 </label>
-                <span className="retro-highlight-bar text-xs">
-                  {neighbours} families
-                </span>
+                <span className="retro-highlight-bar text-xs">{neighbours} families</span>
               </div>
               <input
                 id="neighbours-slider"
@@ -384,9 +383,7 @@ export function CommunityLedgerView({
                 <label htmlFor="days-slider" className="retro-display font-extrabold">
                   Forecast horizon (days)
                 </label>
-                <span className="retro-highlight-bar text-xs">
-                  {days} days
-                </span>
+                <span className="retro-highlight-bar text-xs">{days} days</span>
               </div>
               <input
                 id="days-slider"
@@ -413,7 +410,8 @@ export function CommunityLedgerView({
               <div className="flex justify-between text-xs">
                 <span className="font-medium">Avoided (checked steps)</span>
                 <span className="font-mono-tabular font-extrabold text-emerald-800">
-                  {ledger.personal.avoidedDoseUgm3h.low}–{ledger.personal.avoidedDoseUgm3h.high} µg/m³·h
+                  {ledger.personal.avoidedDoseUgm3h.low}–{ledger.personal.avoidedDoseUgm3h.high}{' '}
+                  µg/m³·h
                 </span>
               </div>
               <div className="flex justify-between text-xs">
@@ -424,9 +422,7 @@ export function CommunityLedgerView({
               </div>
               <div className="flex justify-between text-xs">
                 <span className="font-medium">Active pledges joined</span>
-                <span className="font-mono-tabular font-extrabold">
-                  {joinedPledgeIds.length}
-                </span>
+                <span className="font-mono-tabular font-extrabold">{joinedPledgeIds.length}</span>
               </div>
             </div>
           </div>
@@ -442,14 +438,16 @@ export function CommunityLedgerView({
               {days}-Day Cumulative PM2.5 Avoided: 10-Home Baseline vs. {neighbours} Neighbours
             </h2>
             <p className="text-xs text-[var(--retro-muted)] mt-0.5">
-              Illustrative per-action emission factors × pledge counts (hatched band = low–high range)
+              Illustrative per-action emission factors × pledge counts (hatched band = low–high
+              range)
             </p>
           </div>
 
           {dataSaver ? (
             <div className="retro-sticky-note p-4 text-xs">
               <strong className="retro-display font-extrabold">Data-Saver Mode active:</strong>{' '}
-              Large cumulative chart skipped. Use the KPI tiles below for exact {days}-day PM2.5 and CO₂ ranges.
+              Large cumulative chart skipped. Use the KPI tiles below for exact {days}-day PM2.5 and
+              CO₂ ranges.
             </div>
           ) : (
             <ConfidenceLineChart
@@ -468,10 +466,12 @@ export function CommunityLedgerView({
                 Daily Circle PM2.5 ({dict.badges.illustrative})
               </div>
               <div className="text-xl font-extrabold font-mono-tabular text-[var(--retro-ink)]">
-                {ledger.communityDailyGrams.low.toFixed(0)}–{ledger.communityDailyGrams.high.toFixed(0)} g
+                {ledger.communityDailyGrams.low.toFixed(0)}–
+                {ledger.communityDailyGrams.high.toFixed(0)} g
               </div>
               <div className="text-[11px] text-[var(--retro-muted)]">
-                Mid {ledger.communityDailyGrams.mid.toFixed(0)} g/day · CO₂ {ledger.communityDailyCo2Kg.mid.toFixed(1)} kg/d
+                Mid {ledger.communityDailyGrams.mid.toFixed(0)} g/day · CO₂{' '}
+                {ledger.communityDailyCo2Kg.mid.toFixed(1)} kg/d
               </div>
             </div>
 
@@ -538,9 +538,7 @@ export function CommunityLedgerView({
                 >
                   <div className="space-y-1">
                     <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--retro-muted)]">
-                      <span className="retro-highlight-bar text-[10px]">
-                        {dict.badges.free}
-                      </span>
+                      <span className="retro-highlight-bar text-[10px]">{dict.badges.free}</span>
                       <span className="font-mono-tabular font-bold text-[var(--retro-ink)]">
                         {count}/{pledge.goalParticipants} households
                       </span>
@@ -562,7 +560,11 @@ export function CommunityLedgerView({
                   >
                     <span>{joined ? dict.community.pledgedBtn : dict.community.pledgeBtn}</span>
                     <span className="retro-btn-circle">
-                      {joined ? <Check className="w-3.5 h-3.5" /> : <span className="text-xs font-bold leading-none">+</span>}
+                      {joined ? (
+                        <Check className="w-3.5 h-3.5" />
+                      ) : (
+                        <span className="text-xs font-bold leading-none">+</span>
+                      )}
                     </span>
                   </button>
                 </div>
@@ -632,9 +634,7 @@ export function CommunityLedgerView({
                 return (
                   <div key={ch.id} className="kpi-tile p-4 space-y-2">
                     <div className="flex items-baseline justify-between gap-2">
-                      <h3 className="text-sm font-extrabold text-[var(--retro-ink)]">
-                        {ch.title}
-                      </h3>
+                      <h3 className="text-sm font-extrabold text-[var(--retro-ink)]">{ch.title}</h3>
                       <span className="retro-highlight-bar text-[11px] shrink-0">
                         {ch.progress}/{ch.target} ({pct}%)
                       </span>
@@ -653,22 +653,18 @@ export function CommunityLedgerView({
       )}
 
       {/* OPT-IN PRIVACY-PRESERVING COMMUNITY ACTION BOARD (>= 5 HOUSEHOLDS K-ANONYMITY THRESHOLD) */}
-      <section
-        data-testid="community-action-board"
-        className="retro-card p-5 space-y-4"
-      >
+      <section data-testid="community-action-board" className="retro-card p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b-[1.5px] border-[var(--retro-border)]">
           <div>
             <h2 className="text-lg font-extrabold text-[var(--retro-ink)]">
               Neighbourhood Action Board (Opt-In Aggregate Only)
             </h2>
             <p className="text-xs text-[var(--retro-muted)] mt-0.5">
-              Neighbourhood-level buckets only — zero names, exact addresses, or health details. Figures appear only when at least 5 households contribute.
+              Neighbourhood-level buckets only — zero names, exact addresses, or health details.
+              Figures appear only when at least 5 households contribute.
             </p>
           </div>
-          <span className="retro-highlight-bar text-xs">
-            k ≥ 5 Privacy Rule
-          </span>
+          <span className="retro-highlight-bar text-xs">k ≥ 5 Privacy Rule</span>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -713,9 +709,7 @@ export function CommunityLedgerView({
                   type="button"
                   aria-pressed={joined}
                   onClick={() => setOptedInBucketId(joined ? null : bucket.id)}
-                  className={`retro-btn w-full text-xs ${
-                    joined ? 'retro-btn-obsidian' : ''
-                  }`}
+                  className={`retro-btn w-full text-xs ${joined ? 'retro-btn-obsidian' : ''}`}
                 >
                   {joined ? 'Opted In (Anonymous)' : 'Opt In Anonymously'}
                 </button>
@@ -783,7 +777,8 @@ export function CommunityLedgerView({
 
             <div className="flex flex-wrap items-center justify-between gap-3">
               <p className="text-xs text-[var(--retro-muted)]">
-                Numbers come exclusively from <code className="font-mono-tabular font-bold">impactEngine.ts</code>.
+                Numbers come exclusively from{' '}
+                <code className="font-mono-tabular font-bold">impactEngine.ts</code>.
               </p>
               <button
                 type="button"

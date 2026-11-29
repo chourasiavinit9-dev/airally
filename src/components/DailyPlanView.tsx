@@ -49,7 +49,13 @@ import type {
 import { getSpeechLangCode, type I18nDict } from '../i18n/index.ts';
 import { buildFiveMinuteQuickList, filterZeroCostActions } from '../lib/noCostMode.ts';
 import { detectVoiceAvailability } from '../lib/voiceGuide.ts';
-import { AQI_LEVEL_VISUALS, formatHourFull, formatHourShort, resolveAqiDisplay, type AqiStandard } from '../utils/aqiUi.ts';
+import {
+  AQI_LEVEL_VISUALS,
+  formatHourFull,
+  formatHourShort,
+  resolveAqiDisplay,
+  type AqiStandard,
+} from '../utils/aqiUi.ts';
 import { MiniLeafletMap } from './MiniLeafletMap.tsx';
 import { ArcRiskGauge, ConfidenceLineChart, type ConfidencePoint } from './PrecisionCharts.tsx';
 
@@ -109,7 +115,7 @@ export function DailyPlanView({
   const [listening, setListening] = useState(false);
   const [voiceFeedback, setVoiceFeedback] = useState<string | null>(null);
   const [simFlags, setSimFlags] = useState<PlanInterventionFlags>(() =>
-    selectDefaultInterventions(profile)
+    selectDefaultInterventions(profile),
   );
 
   useEffect(() => {
@@ -174,19 +180,19 @@ export function DailyPlanView({
         simFlags.sealAndCloseAtPeak ? SEALING_REDUCTION_MULTIPLIER.low : 1,
         simFlags.ventilateCookingAndSkipIncense ? COOKING_VENTILATION_RETENTION.low : 1,
         simFlags.useDiyOrHepaPurifier ? purMode.low : 1,
-        maskPen.low
+        maskPen.low,
       );
       const midRemaining = calcPlan(
         simFlags.sealAndCloseAtPeak ? SEALING_REDUCTION_MULTIPLIER.mid : 1,
         simFlags.ventilateCookingAndSkipIncense ? COOKING_VENTILATION_RETENTION.mid : 1,
         simFlags.useDiyOrHepaPurifier ? purMode.mid : 1,
-        maskPen.mid
+        maskPen.mid,
       );
       const lowRemaining = calcPlan(
         simFlags.sealAndCloseAtPeak ? SEALING_REDUCTION_MULTIPLIER.high : 1,
         simFlags.ventilateCookingAndSkipIncense ? COOKING_VENTILATION_RETENTION.high : 1,
         simFlags.useDiyOrHepaPurifier ? purMode.high : 1,
-        maskPen.high
+        maskPen.high,
       );
 
       return {
@@ -231,7 +237,12 @@ export function DailyPlanView({
     utterance.rate = 0.96;
     utterance.onend = () => setSpeaking(false);
     utterance.onerror = () => setSpeaking(false);
-    setVoiceFeedback(dict.voice.readingPlan.replace('{voice}', availability.matchedVoiceName ?? availability.langCode));
+    setVoiceFeedback(
+      dict.voice.readingPlan.replace(
+        '{voice}',
+        availability.matchedVoiceName ?? availability.langCode,
+      ),
+    );
     setSpeaking(true);
     window.speechSynthesis.speak(utterance);
   };
@@ -343,11 +354,27 @@ export function DailyPlanView({
   const completedCount = plan.actions.filter((a) => completedIds.includes(a.id)).length;
   const progressRatio = plan.actions.length > 0 ? completedCount / plan.actions.length : 0;
 
-  const maxBar = Math.max(1, simulatedReceipt.baselineAvg24hPm25, simulatedReceipt.plannedAvg24hPm25.high);
-  const basePctWidth = Math.min(100, Math.round((simulatedReceipt.baselineAvg24hPm25 / maxBar) * 100));
-  const planLowWidth = Math.min(100, Math.round((simulatedReceipt.plannedAvg24hPm25.low / maxBar) * 100));
-  const planMidWidth = Math.min(100, Math.round((simulatedReceipt.plannedAvg24hPm25.mid / maxBar) * 100));
-  const planHighWidth = Math.min(100, Math.round((simulatedReceipt.plannedAvg24hPm25.high / maxBar) * 100));
+  const maxBar = Math.max(
+    1,
+    simulatedReceipt.baselineAvg24hPm25,
+    simulatedReceipt.plannedAvg24hPm25.high,
+  );
+  const basePctWidth = Math.min(
+    100,
+    Math.round((simulatedReceipt.baselineAvg24hPm25 / maxBar) * 100),
+  );
+  const planLowWidth = Math.min(
+    100,
+    Math.round((simulatedReceipt.plannedAvg24hPm25.low / maxBar) * 100),
+  );
+  const planMidWidth = Math.min(
+    100,
+    Math.round((simulatedReceipt.plannedAvg24hPm25.mid / maxBar) * 100),
+  );
+  const planHighWidth = Math.min(
+    100,
+    Math.round((simulatedReceipt.plannedAvg24hPm25.high / maxBar) * 100),
+  );
 
   const affordableActions = noCostOnly
     ? filterZeroCostActions(plan.actions)
@@ -394,7 +421,9 @@ export function DailyPlanView({
     },
     {
       key: 'useDiyOrHepaPurifier',
-      label: profile.hasPurifier ? 'Run bedroom HEPA purifier' : 'Run DIY Corsi-Rosenthal box-fan filter',
+      label: profile.hasPurifier
+        ? 'Run bedroom HEPA purifier'
+        : 'Run DIY Corsi-Rosenthal box-fan filter',
       cost: profile.hasPurifier ? dict.badges.free : dict.badges.medium,
       tier: profile.hasPurifier ? 'free' : 'medium',
       hint: '42–72% drop in closed sleeping room (illustrative)',
@@ -455,7 +484,9 @@ export function DailyPlanView({
           {/* Left Hero Copy + Stark Obsidian Exposure Avoided Stat Card */}
           <div className="md:col-span-7 flex flex-col justify-between space-y-4">
             <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[var(--retro-ink)] leading-tight">
-              {aqiStandard === 'india' && /\bAQI\s+\d+/i.test(plan.status.one_line) && !/India AQI/i.test(plan.status.one_line)
+              {aqiStandard === 'india' &&
+              /\bAQI\s+\d+/i.test(plan.status.one_line) &&
+              !/India AQI/i.test(plan.status.one_line)
                 ? `India AQI ${aqiDisplay.value} (${aqiDisplay.categoryLabel}) at ${airQuality.pm25} µg/m³ PM2.5 — cleanest window is ${formatHourFull(airQuality.bestWindow.startHour)} – ${formatHourFull(airQuality.bestWindow.endHour)}.`
                 : plan.status.one_line}
             </h1>
@@ -467,7 +498,8 @@ export function DailyPlanView({
                   {dict.plan.exposureAvoidedHeadline}
                 </span>
                 <span className="px-2.5 py-0.5 rounded-full bg-[#f3fa8e] text-[#111111] font-mono-tabular font-bold text-xs">
-                  −{simulatedReceipt.percentReduction.low}% to −{simulatedReceipt.percentReduction.high}%
+                  −{simulatedReceipt.percentReduction.low}% to −
+                  {simulatedReceipt.percentReduction.high}%
                 </span>
               </div>
               <div className="text-3xl sm:text-4xl font-extrabold font-mono-tabular text-white tracking-tight">
@@ -478,7 +510,8 @@ export function DailyPlanView({
               <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-dashed border-white/25 text-xs text-slate-200">
                 <span>
                   <strong className="font-bold text-white">{dict.plan.cigaretteAidLabel}:</strong> ~
-                  {cigaretteAid.cigarettesAvoided.low}–{cigaretteAid.cigarettesAvoided.high} cigarettes/day{' '}
+                  {cigaretteAid.cigarettesAvoided.low}–{cigaretteAid.cigarettesAvoided.high}{' '}
+                  cigarettes/day{' '}
                   <span className="text-slate-400">({dict.badges.illustrative})</span>
                 </span>
                 <button
@@ -496,7 +529,9 @@ export function DailyPlanView({
           {/* Right Hero: Semicircular Air Risk Gauge inside Crisp Print Card */}
           <div className="md:col-span-5 retro-card p-4 flex flex-col justify-between bg-[var(--retro-card-alt)]">
             <div className="flex items-center justify-between text-xs pb-2 mb-1 border-b-[1.5px] border-[var(--retro-border)]">
-              <span className="retro-display font-bold text-sm text-[var(--retro-ink)]">Air Risk Assessment</span>
+              <span className="retro-display font-bold text-sm text-[var(--retro-ink)]">
+                Air Risk Assessment
+              </span>
               <span className="retro-highlight-bar text-[10px]">{aqiDisplay.label}</span>
             </div>
             <ArcRiskGauge
@@ -535,11 +570,7 @@ export function DailyPlanView({
             disabled={!isOnline}
             title={!isOnline ? 'Voice question refresh requires a network connection' : undefined}
             className={`retro-btn justify-between text-xs sm:text-sm whitespace-nowrap ${
-              !isOnline
-                ? 'opacity-50 cursor-not-allowed'
-                : listening
-                  ? 'retro-btn-obsidian'
-                  : ''
+              !isOnline ? 'opacity-50 cursor-not-allowed' : listening ? 'retro-btn-obsidian' : ''
             }`}
           >
             <span>{listening ? dict.voice.listening : dict.plan.voiceAsk}</span>
@@ -616,7 +647,9 @@ export function DailyPlanView({
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="retro-card-obsidian p-4 space-y-1.5">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-300">Current PM2.5</span>
+                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-300">
+                  Current PM2.5
+                </span>
                 <span className="w-7 h-7 rounded-full border border-white/40 flex items-center justify-center text-white">
                   <Wind className="w-3.5 h-3.5" />
                 </span>
@@ -625,19 +658,23 @@ export function DailyPlanView({
                 {airQuality.pm25} <span className="text-xs font-medium text-slate-300">µg/m³</span>
               </div>
               <div className="text-[11px] text-slate-300">
-                Wind {airQuality.currentWeather.windKmh} km/h · {airQuality.currentWeather.inversionRisk} inversion
+                Wind {airQuality.currentWeather.windKmh} km/h ·{' '}
+                {airQuality.currentWeather.inversionRisk} inversion
               </div>
             </div>
 
             <div className="retro-card-lilac p-4 space-y-1.5">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-[#111111]">Cleanest Window</span>
+                <span className="text-[11px] font-bold uppercase tracking-wider text-[#111111]">
+                  Cleanest Window
+                </span>
                 <span className="w-7 h-7 rounded-full border-[1.5px] border-[#111111] bg-white flex items-center justify-center text-[#111111]">
                   <Clock className="w-3.5 h-3.5" />
                 </span>
               </div>
               <div className="text-2xl font-extrabold font-mono-tabular text-[#111111]">
-                {formatHourShort(airQuality.bestWindow.startHour)}–{formatHourShort(airQuality.bestWindow.endHour)}
+                {formatHourShort(airQuality.bestWindow.startHour)}–
+                {formatHourShort(airQuality.bestWindow.endHour)}
               </div>
               <div className="text-[11px] text-[#111111] font-bold">
                 ↓ Avg {airQuality.bestWindow.avgPm25} µg/m³ (peak {airQuality.worstWindow.avgPm25})
@@ -646,7 +683,9 @@ export function DailyPlanView({
 
             <div className="kpi-tile p-4 space-y-1.5">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--retro-muted)]">Planned 24h Avg</span>
+                <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--retro-muted)]">
+                  Planned 24h Avg
+                </span>
                 <ShieldCheck className="w-4 h-4 text-[var(--retro-ink)]" />
               </div>
               <div className="text-2xl font-extrabold font-mono-tabular text-[var(--retro-ink)]">
@@ -679,7 +718,9 @@ export function DailyPlanView({
         <section className="md:col-span-5 retro-card p-5 flex flex-col justify-between space-y-3">
           <div className="flex items-center justify-between gap-2 pb-3 border-b-[1.5px] border-[var(--retro-border)]">
             <div>
-              <h2 className="text-lg font-extrabold text-[var(--retro-ink)]">Nearby Stations Map</h2>
+              <h2 className="text-lg font-extrabold text-[var(--retro-ink)]">
+                Nearby Stations Map
+              </h2>
               <p className="text-[11px] text-[var(--retro-muted)]">
                 Home pin &amp; stations within 25 km (OSM tiles)
               </p>
@@ -698,7 +739,8 @@ export function DailyPlanView({
                 Data-Saver Mode Active — Map Tiles Skipped
               </div>
               <p>
-                Home: {profile.city} · Current PM2.5: {airQuality.pm25} µg/m³ ({airQuality.nearbyStations.length} nearby station(s)).
+                Home: {profile.city} · Current PM2.5: {airQuality.pm25} µg/m³ (
+                {airQuality.nearbyStations.length} nearby station(s)).
               </p>
             </div>
           ) : (
@@ -771,9 +813,7 @@ export function DailyPlanView({
                     className="min-h-[44px] py-2.5 flex items-start justify-between gap-3 cursor-pointer"
                   >
                     <div className="space-y-0.5">
-                      <div className="text-xs font-bold text-[var(--retro-ink)]">
-                        {lever.label}
-                      </div>
+                      <div className="text-xs font-bold text-[var(--retro-ink)]">{lever.label}</div>
                       <div className="text-[11px] text-[var(--retro-muted)]">
                         {lever.cost} · {lever.hint}
                       </div>
@@ -799,17 +839,23 @@ export function DailyPlanView({
               24-Hour Exposure: Baseline vs. Your Plan
             </h2>
             <p className="text-[11px] text-[var(--retro-muted)] mt-0.5">
-              Dashed square line = Usual day · Solid dot line = Plan (mid) · Hatched band = Low–High range
+              Dashed square line = Usual day · Solid dot line = Plan (mid) · Hatched band = Low–High
+              range
             </p>
           </div>
 
           {dataSaver ? (
             <div className="retro-sticky-note p-4 text-xs">
               Data-Saver Mode Active — large 24-hour chart hidden to save bandwidth. Baseline avg{' '}
-              <strong className="font-mono-tabular">{simulatedReceipt.baselineAvg24hPm25} µg/m³</strong> → Planned{' '}
               <strong className="font-mono-tabular">
-                {simulatedReceipt.plannedAvg24hPm25.low}–{simulatedReceipt.plannedAvg24hPm25.high} µg/m³
-              </strong>.
+                {simulatedReceipt.baselineAvg24hPm25} µg/m³
+              </strong>{' '}
+              → Planned{' '}
+              <strong className="font-mono-tabular">
+                {simulatedReceipt.plannedAvg24hPm25.low}–{simulatedReceipt.plannedAvg24hPm25.high}{' '}
+                µg/m³
+              </strong>
+              .
             </div>
           ) : (
             <ConfidenceLineChart
@@ -823,7 +869,9 @@ export function DailyPlanView({
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
             <div className="kpi-tile p-3.5 space-y-1">
-              <div className="text-[11px] font-bold uppercase text-[var(--retro-muted)]">Usual 24h Dose</div>
+              <div className="text-[11px] font-bold uppercase text-[var(--retro-muted)]">
+                Usual 24h Dose
+              </div>
               <div className="text-lg font-extrabold font-mono-tabular text-[var(--retro-ink)]">
                 {simulatedReceipt.baselineDailyDoseUgm3h} µg/m³·h
               </div>
@@ -835,7 +883,8 @@ export function DailyPlanView({
             <div className="retro-card-obsidian p-3.5 space-y-1">
               <div className="text-[11px] font-bold uppercase text-slate-300">Avoided Exposure</div>
               <div className="text-lg font-extrabold font-mono-tabular text-[#f3fa8e]">
-                {simulatedReceipt.avoidedDoseUgm3h.low}–{simulatedReceipt.avoidedDoseUgm3h.high} µg/m³·h
+                {simulatedReceipt.avoidedDoseUgm3h.low}–{simulatedReceipt.avoidedDoseUgm3h.high}{' '}
+                µg/m³·h
               </div>
               <div className="text-[11px] text-slate-300 font-semibold">
                 Mid {simulatedReceipt.avoidedDoseUgm3h.mid} µg/m³·h
@@ -845,7 +894,8 @@ export function DailyPlanView({
             <div className="retro-card-lilac p-3.5 space-y-1">
               <div className="text-[11px] font-bold uppercase text-[#111111]">24h Exposure Cut</div>
               <div className="text-lg font-extrabold font-mono-tabular text-[#111111]">
-                −{simulatedReceipt.percentReduction.low}% to −{simulatedReceipt.percentReduction.high}%
+                −{simulatedReceipt.percentReduction.low}% to −
+                {simulatedReceipt.percentReduction.high}%
               </div>
               <div className="text-[11px] text-[#111111] font-semibold">
                 Mid estimate −{simulatedReceipt.percentReduction.mid}%
@@ -864,7 +914,8 @@ export function DailyPlanView({
                 {dict.plan.yourPlanToday}
               </h2>
               <p className="text-[11px] text-[var(--retro-muted)] mt-0.5">
-                Free (₹0) steps first · Check actions off to update your Impact Receipt &amp; Clean Air Score
+                Free (₹0) steps first · Check actions off to update your Impact Receipt &amp; Clean
+                Air Score
               </p>
             </div>
             <span className="retro-highlight-bar text-xs shrink-0">
@@ -873,10 +924,7 @@ export function DailyPlanView({
           </div>
 
           {noCostOnly && fiveMinuteTopList.length > 0 && (
-            <div
-              data-testid="five-minute-top-list"
-              className="retro-sticky-note p-4 space-y-2"
-            >
+            <div data-testid="five-minute-top-list" className="retro-sticky-note p-4 space-y-2">
               <div className="flex items-center gap-1.5 retro-display text-sm font-extrabold">
                 <Zap className="w-4 h-4 shrink-0" aria-hidden="true" />
                 <span>Do This in 5 Minutes (₹0 · Ordered by Impact per Effort)</span>
@@ -885,9 +933,7 @@ export function DailyPlanView({
                 {fiveMinuteTopList.map((item) => (
                   <li key={item.id}>
                     <span className="font-bold">{item.title}</span>{' '}
-                    <span className="font-mono-tabular">
-                      (~{item.effortMinutes} min · ₹0)
-                    </span>
+                    <span className="font-mono-tabular">(~{item.effortMinutes} min · ₹0)</span>
                   </li>
                 ))}
               </ol>
@@ -932,19 +978,17 @@ export function DailyPlanView({
 
                     <div className="flex-1 min-w-0">
                       <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-[var(--retro-muted)]">
-                        <span className="retro-highlight-bar text-[11px]">
-                          {action.time}
-                        </span>
-                        <span className="font-bold text-[var(--retro-ink)]">
-                          {costLabel}
-                        </span>
+                        <span className="retro-highlight-bar text-[11px]">{action.time}</span>
+                        <span className="font-bold text-[var(--retro-ink)]">{costLabel}</span>
                         <span aria-hidden="true">·</span>
                         <span className="capitalize">{action.confidence} confidence</span>
                       </div>
 
                       <h3
                         className={`text-base font-extrabold mt-1.5 leading-snug ${
-                          done ? 'line-through text-[var(--retro-muted)]' : 'text-[var(--retro-ink)]'
+                          done
+                            ? 'line-through text-[var(--retro-muted)]'
+                            : 'text-[var(--retro-ink)]'
                         }`}
                       >
                         {action.title}
@@ -976,7 +1020,10 @@ export function DailyPlanView({
                 {laterActions.map((action, idx) => {
                   const done = completedIds.includes(action.id);
                   return (
-                    <li key={action.id} className="p-3 rounded-xl border-[1.5px] border-[var(--retro-border)] bg-[var(--retro-card)]">
+                    <li
+                      key={action.id}
+                      className="p-3 rounded-xl border-[1.5px] border-[var(--retro-border)] bg-[var(--retro-card)]"
+                    >
                       <button
                         type="button"
                         onClick={() => onToggleAction(action.id)}
@@ -988,12 +1035,15 @@ export function DailyPlanView({
                         </span>
                         <div>
                           <div className="text-[11px] font-mono-tabular text-[var(--retro-muted)]">
-                            {action.time} · {action.cost_tier === 'low' ? dict.badges.low : dict.badges.medium}
+                            {action.time} ·{' '}
+                            {action.cost_tier === 'low' ? dict.badges.low : dict.badges.medium}
                           </div>
                           <div className="retro-display text-sm font-bold text-[var(--retro-ink)] mt-0.5">
                             {action.title}
                           </div>
-                          <p className="text-xs text-[var(--retro-ink-soft)] mt-0.5">{action.why}</p>
+                          <p className="text-xs text-[var(--retro-ink-soft)] mt-0.5">
+                            {action.why}
+                          </p>
                         </div>
                       </button>
                     </li>
@@ -1011,9 +1061,7 @@ export function DailyPlanView({
               <h2 className="text-lg font-extrabold text-[var(--retro-ink)]">
                 {dict.plan.impactReceipt}
               </h2>
-              <span className="retro-highlight-bar text-[11px]">
-                {locationTime}
-              </span>
+              <span className="retro-highlight-bar text-[11px]">{locationTime}</span>
             </div>
 
             <div className="space-y-4 py-1">
@@ -1027,10 +1075,7 @@ export function DailyPlanView({
                   </span>
                 </div>
                 <div className="h-4 rounded-full bg-[var(--retro-card-alt)] overflow-hidden border-[1.5px] border-[var(--retro-border)]">
-                  <div
-                    className="h-full bg-rose-600"
-                    style={{ width: `${basePctWidth}%` }}
-                  />
+                  <div className="h-full bg-rose-600" style={{ width: `${basePctWidth}%` }} />
                 </div>
               </div>
 
@@ -1040,14 +1085,12 @@ export function DailyPlanView({
                     ● {dict.plan.afterLabel}
                   </span>
                   <span className="font-mono-tabular font-bold text-[var(--accent-emerald)]">
-                    {simulatedReceipt.plannedAvg24hPm25.low}–{simulatedReceipt.plannedAvg24hPm25.high} µg/m³
+                    {simulatedReceipt.plannedAvg24hPm25.low}–
+                    {simulatedReceipt.plannedAvg24hPm25.high} µg/m³
                   </span>
                 </div>
                 <div className="h-4 rounded-full bg-[var(--retro-card-alt)] relative overflow-hidden border-[1.5px] border-[var(--retro-border)]">
-                  <div
-                    className="h-full bg-emerald-600"
-                    style={{ width: `${planMidWidth}%` }}
-                  />
+                  <div className="h-full bg-emerald-600" style={{ width: `${planMidWidth}%` }} />
                   <div
                     className="absolute top-1/2 -translate-y-1/2 h-2 bg-[#111111] dark:bg-white rounded-full"
                     style={{
@@ -1081,9 +1124,7 @@ export function DailyPlanView({
               {dict.plan.tomorrowTip}
             </h3>
             <div className="border-t border-dashed border-[#111111]/40 pt-2">
-              <p className="text-xs sm:text-sm leading-relaxed font-medium">
-                {plan.tomorrow_tip}
-              </p>
+              <p className="text-xs sm:text-sm leading-relaxed font-medium">{plan.tomorrow_tip}</p>
             </div>
           </section>
         </aside>

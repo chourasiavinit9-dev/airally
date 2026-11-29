@@ -68,12 +68,18 @@ describe('HouseholdProfileSchema — valid inputs', () => {
   });
 
   it('accepts schoolRunHour at min (5) and max (11)', () => {
-    expect(HouseholdProfileSchema.safeParse({ ...VALID_PROFILE, schoolRunHour: 5 }).success).toBe(true);
-    expect(HouseholdProfileSchema.safeParse({ ...VALID_PROFILE, schoolRunHour: 11 }).success).toBe(true);
+    expect(HouseholdProfileSchema.safeParse({ ...VALID_PROFILE, schoolRunHour: 5 }).success).toBe(
+      true,
+    );
+    expect(HouseholdProfileSchema.safeParse({ ...VALID_PROFILE, schoolRunHour: 11 }).success).toBe(
+      true,
+    );
   });
 
   it('accepts schoolRunHour null (no school run)', () => {
-    expect(HouseholdProfileSchema.safeParse({ ...VALID_PROFILE, schoolRunHour: null }).success).toBe(true);
+    expect(
+      HouseholdProfileSchema.safeParse({ ...VALID_PROFILE, schoolRunHour: null }).success,
+    ).toBe(true);
   });
 
   it('accepts up to 12 household members', () => {
@@ -82,7 +88,11 @@ describe('HouseholdProfileSchema — valid inputs', () => {
   });
 
   it('accepts hasPurifier and usesIncenseOrCoil optional fields', () => {
-    const r = HouseholdProfileSchema.safeParse({ ...VALID_PROFILE, hasPurifier: true, usesIncenseOrCoil: true });
+    const r = HouseholdProfileSchema.safeParse({
+      ...VALID_PROFILE,
+      hasPurifier: true,
+      usesIncenseOrCoil: true,
+    });
     expect(r.success).toBe(true);
   });
 });
@@ -105,7 +115,9 @@ describe('HouseholdProfileSchema — invalid inputs (boundary violations)', () =
   });
 
   it('rejects city longer than 100 characters', () => {
-    expect(HouseholdProfileSchema.safeParse({ ...VALID_PROFILE, city: 'A'.repeat(101) }).success).toBe(false);
+    expect(
+      HouseholdProfileSchema.safeParse({ ...VALID_PROFILE, city: 'A'.repeat(101) }).success,
+    ).toBe(false);
   });
 
   it('rejects empty members array', () => {
@@ -118,15 +130,21 @@ describe('HouseholdProfileSchema — invalid inputs (boundary violations)', () =
   });
 
   it('rejects schoolRunHour < 5', () => {
-    expect(HouseholdProfileSchema.safeParse({ ...VALID_PROFILE, schoolRunHour: 4 }).success).toBe(false);
+    expect(HouseholdProfileSchema.safeParse({ ...VALID_PROFILE, schoolRunHour: 4 }).success).toBe(
+      false,
+    );
   });
 
   it('rejects schoolRunHour > 11', () => {
-    expect(HouseholdProfileSchema.safeParse({ ...VALID_PROFILE, schoolRunHour: 12 }).success).toBe(false);
+    expect(HouseholdProfileSchema.safeParse({ ...VALID_PROFILE, schoolRunHour: 12 }).success).toBe(
+      false,
+    );
   });
 
   it('rejects non-integer schoolRunHour', () => {
-    expect(HouseholdProfileSchema.safeParse({ ...VALID_PROFILE, schoolRunHour: 7.5 }).success).toBe(false);
+    expect(HouseholdProfileSchema.safeParse({ ...VALID_PROFILE, schoolRunHour: 7.5 }).success).toBe(
+      false,
+    );
   });
 
   it('rejects completely missing profile (empty object)', () => {
@@ -134,15 +152,21 @@ describe('HouseholdProfileSchema — invalid inputs (boundary violations)', () =
   });
 
   it('rejects invalid homeType enum value', () => {
-    expect(HouseholdProfileSchema.safeParse({ ...VALID_PROFILE, homeType: 'mansion' }).success).toBe(false);
+    expect(
+      HouseholdProfileSchema.safeParse({ ...VALID_PROFILE, homeType: 'mansion' }).success,
+    ).toBe(false);
   });
 
   it('rejects invalid budgetTier value', () => {
-    expect(HouseholdProfileSchema.safeParse({ ...VALID_PROFILE, budgetTier: '100' }).success).toBe(false);
+    expect(HouseholdProfileSchema.safeParse({ ...VALID_PROFILE, budgetTier: '100' }).success).toBe(
+      false,
+    );
   });
 
   it('rejects invalid language enum', () => {
-    expect(HouseholdProfileSchema.safeParse({ ...VALID_PROFILE, language: 'fr' }).success).toBe(false);
+    expect(HouseholdProfileSchema.safeParse({ ...VALID_PROFILE, language: 'fr' }).success).toBe(
+      false,
+    );
   });
 });
 
@@ -159,11 +183,15 @@ describe('HouseholdMemberSchema — boundary cases', () => {
   });
 
   it('rejects label longer than 40 characters', () => {
-    expect(HouseholdMemberSchema.safeParse({ ...VALID_MEMBER, label: 'A'.repeat(41) }).success).toBe(false);
+    expect(
+      HouseholdMemberSchema.safeParse({ ...VALID_MEMBER, label: 'A'.repeat(41) }).success,
+    ).toBe(false);
   });
 
   it('rejects invalid health condition', () => {
-    expect(HouseholdMemberSchema.safeParse({ ...VALID_MEMBER, conditions: ['diabetes'] }).success).toBe(false);
+    expect(
+      HouseholdMemberSchema.safeParse({ ...VALID_MEMBER, conditions: ['diabetes'] }).success,
+    ).toBe(false);
   });
 
   it('accepts multiple health conditions', () => {

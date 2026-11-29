@@ -125,7 +125,9 @@ describe('API routes', () => {
   });
 
   it('blocks XSS in geocode search query with 400 SecurityViolationError', async () => {
-    const res = await fetch(`${baseUrl}/api/geocode?q=${encodeURIComponent('<script>alert(1)</script>')}`);
+    const res = await fetch(
+      `${baseUrl}/api/geocode?q=${encodeURIComponent('<script>alert(1)</script>')}`,
+    );
     expect(res.status).toBe(400);
     const body = (await res.json()) as { error: string; rule?: string };
     expect(body.rule).toBe('XSS');

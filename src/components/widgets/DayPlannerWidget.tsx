@@ -111,11 +111,10 @@ const DayPlannerWidgetInner: React.FC<DayPlannerWidgetProps> = ({
 
   const safeBlocks = useMemo(() => resolveNonOverlappingBlocks(blocks), [blocks]);
   const [selectedBlockId, setSelectedBlockId] = useState<string | null>(
-    () => safeBlocks[0]?.id ?? null
+    () => safeBlocks[0]?.id ?? null,
   );
 
-  const selectedBlock =
-    safeBlocks.find((b) => b.id === selectedBlockId) ?? safeBlocks[0] ?? null;
+  const selectedBlock = safeBlocks.find((b) => b.id === selectedBlockId) ?? safeBlocks[0] ?? null;
 
   const derivedStatus: WidgetState =
     status !== 'ready' ? status : safeBlocks.length === 0 ? 'empty' : 'ready';
@@ -136,7 +135,7 @@ const DayPlannerWidgetInner: React.FC<DayPlannerWidgetProps> = ({
   const nowMinutes = effectiveNow.getHours() * 60 + effectiveNow.getMinutes();
   const clampedPlayheadInWindow = Math.max(
     0,
-    Math.min(100, ((nowMinutes - WINDOW_START_MIN) / WINDOW_SPAN_MIN) * 100)
+    Math.min(100, ((nowMinutes - WINDOW_START_MIN) / WINDOW_SPAN_MIN) * 100),
   );
 
   const scrollByDelta = (deltaPx: number) => {
@@ -157,7 +156,7 @@ const DayPlannerWidgetInner: React.FC<DayPlannerWidgetProps> = ({
     if (!el) return;
     const targetLeft = Math.max(
       0,
-      (clampedPlayheadInWindow / 100) * el.scrollWidth - el.clientWidth / 2
+      (clampedPlayheadInWindow / 100) * el.scrollWidth - el.clientWidth / 2,
     );
     if (typeof el.scrollTo === 'function') {
       el.scrollTo({
@@ -182,7 +181,7 @@ const DayPlannerWidgetInner: React.FC<DayPlannerWidgetProps> = ({
 
   const toggleBlockDone = (id: string) => {
     setDoneBlockIds((prev) =>
-      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id],
     );
   };
 
@@ -290,11 +289,20 @@ const DayPlannerWidgetInner: React.FC<DayPlannerWidgetProps> = ({
                     className="flex items-center gap-1.5 font-semibold text-xs text-[var(--tw-text)] text-left cursor-pointer"
                   >
                     {isDone ? (
-                      <CheckCircle2 className="w-4 h-4 text-[var(--tw-good)] shrink-0" aria-hidden="true" />
+                      <CheckCircle2
+                        className="w-4 h-4 text-[var(--tw-good)] shrink-0"
+                        aria-hidden="true"
+                      />
                     ) : (
-                      <Circle className="w-4 h-4 text-[var(--tw-muted)] shrink-0" aria-hidden="true" />
+                      <Circle
+                        className="w-4 h-4 text-[var(--tw-muted)] shrink-0"
+                        aria-hidden="true"
+                      />
                     )}
-                    <Icon className="w-3.5 h-3.5 text-[var(--tw-accent)] shrink-0" aria-hidden="true" />
+                    <Icon
+                      className="w-3.5 h-3.5 text-[var(--tw-accent)] shrink-0"
+                      aria-hidden="true"
+                    />
                     <span className={isDone ? 'line-through text-[var(--tw-muted)]' : ''}>
                       {block.title}
                     </span>
@@ -358,7 +366,8 @@ const DayPlannerWidgetInner: React.FC<DayPlannerWidgetProps> = ({
                 const leftPct = ((clampedStart - WINDOW_START_MIN) / WINDOW_SPAN_MIN) * 100;
                 const widthPct = Math.max(
                   11,
-                  ((Math.max(clampedStart + 35, clampedEnd) - clampedStart) / WINDOW_SPAN_MIN) * 100
+                  ((Math.max(clampedStart + 35, clampedEnd) - clampedStart) / WINDOW_SPAN_MIN) *
+                    100,
                 );
                 const topPx = block.lane * 34 + 4;
                 const isSelected = selectedBlock?.id === block.id;
@@ -384,7 +393,10 @@ const DayPlannerWidgetInner: React.FC<DayPlannerWidgetProps> = ({
                     }`}
                   >
                     {isDone ? (
-                      <CheckCircle2 className="w-3 h-3 text-[var(--tw-good)] shrink-0" aria-hidden="true" />
+                      <CheckCircle2
+                        className="w-3 h-3 text-[var(--tw-good)] shrink-0"
+                        aria-hidden="true"
+                      />
                     ) : (
                       <Icon className="w-3 h-3 shrink-0" aria-hidden="true" />
                     )}

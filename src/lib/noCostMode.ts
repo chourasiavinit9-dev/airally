@@ -60,7 +60,9 @@ export function filterZeroCostHacks(hacks: HackEntry[]): HackEntry[] {
     .sort((a, b) => {
       const effA = Math.max(1, a.steps.length);
       const effB = Math.max(1, b.steps.length);
-      return parseMidPct(b.pm25_reduction_range) / effB - parseMidPct(a.pm25_reduction_range) / effA;
+      return (
+        parseMidPct(b.pm25_reduction_range) / effB - parseMidPct(a.pm25_reduction_range) / effA
+      );
     });
 }
 

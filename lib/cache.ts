@@ -29,7 +29,7 @@ export async function fetchJsonWithTimeoutRetry(
   urlStr: string,
   init: RequestInit = {},
   timeoutMs = 5000,
-  retries = 1
+  retries = 1,
 ): Promise<unknown> {
   const parsed = new URL(urlStr);
   if (parsed.protocol !== 'https:' || !ALLOWED_EXTERNAL_HOSTS.has(parsed.hostname)) {
