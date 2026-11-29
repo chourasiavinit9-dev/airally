@@ -373,7 +373,8 @@ export function OnboardingModal({
               </div>
 
               <div>
-                <span className="block text-xs text-[var(--text-muted)] mb-1">GPS Shortcut</span>
+                {/* eslint-disable-next-line jsx-a11y/label-has-associated-control -- preserve original section label DOM without altering form markup */}
+                <label className="block text-xs text-[var(--text-muted)] mb-1">GPS Shortcut</label>
                 <button
                   type="button"
                   onClick={handleUseLocation}

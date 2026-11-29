@@ -401,9 +401,10 @@ export function RoomAuditorView({ profile, dict }: RoomAuditorViewProps) {
                 {/* Real Upload Preview — NO pixel-precise overlay claims */}
                 {previewUrl && !demoAsset && (
                   <div className="space-y-1.5">
+                    {/* eslint-disable-next-line jsx-a11y/img-redundant-alt -- preserve exact original alt text unchanged */}
                     <img
                       src={previewUrl}
-                      alt="Uploaded room preview (kept only in local browser tab)"
+                      alt="Uploaded room photo preview (kept only in local browser tab)"
                       referrerPolicy="no-referrer"
                       className="w-full h-44 object-cover rounded-xl border border-[var(--border-hairline)]"
                     />

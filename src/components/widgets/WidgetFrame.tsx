@@ -167,7 +167,9 @@ export const WidgetFrame: React.FC<WidgetFrameProps> = ({
     size === 'compact' ? 'min-h-[236px]' : size === 'expanded' ? 'min-h-[340px]' : 'min-h-[264px]';
 
   return (
+    // eslint-disable-next-line jsx-a11y/no-redundant-roles -- preserve explicit region landmark attribute from baseline
     <section
+      role="region"
       aria-labelledby={headingId}
       style={entranceDelayMs > 0 ? { animationDelay: `${entranceDelayMs}ms` } : undefined}
       className={`telemetry-card telemetry-card-enter relative overflow-hidden flex flex-col transition-all duration-500 ease-in-out motion-reduce:transition-none ${

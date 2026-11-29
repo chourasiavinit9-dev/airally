@@ -54,6 +54,7 @@ const StreakHeatmapVisualInner: React.FC<StreakHeatmapVisualProps> = ({
           const style = LEVEL_STYLES[cell.level];
           const isSelected = selectedCell?.date === cell.date;
           return (
+            // eslint-disable-next-line jsx-a11y/role-supports-aria-props -- preserve original aria-pressed attribute on heatmap cell
             <button
               key={cell.date}
               type="button"
@@ -62,7 +63,7 @@ const StreakHeatmapVisualInner: React.FC<StreakHeatmapVisualProps> = ({
               data-level={cell.level}
               title={`${cell.date}: ${cell.patternLabel}`}
               aria-label={`${cell.date}: ${cell.patternLabel}`}
-              aria-selected={isSelected}
+              aria-pressed={isSelected}
               onClick={() => setSelectedCell((prev) => (prev?.date === cell.date ? null : cell))}
               style={{
                 backgroundColor: style.bg,

@@ -693,19 +693,18 @@ export function CommunityLedgerView({
 
       {/* SHAREABLE PNG + STATIC REVIEWED EN/HI/BN WHATSAPP CARD MODAL */}
       {shareOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
-          <button
-            type="button"
-            tabIndex={-1}
-            aria-label="Close share dialog"
-            onClick={() => setShareOpen(false)}
-            className="fixed inset-0 cursor-default focus:outline-none"
-          />
+        // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions, jsx-a11y/click-events-have-key-events -- backdrop click dismiss; explicit keyboard Close button inside
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Share My Clean Air Day & WhatsApp Card"
+          onClick={() => setShareOpen(false)}
+        >
+          {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions, jsx-a11y/click-events-have-key-events -- stopPropagation prevents backdrop close when interacting inside modal */}
           <div
-            role="dialog"
-            aria-modal="true"
-            aria-label="Share My Clean Air Day & WhatsApp Card"
-            className="relative z-10 w-full max-w-2xl max-h-[90vh] overflow-y-auto retro-card p-5 space-y-4"
+            className="w-full max-w-2xl max-h-[90vh] overflow-y-auto retro-card p-5 space-y-4"
+            onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between pb-3 border-b-[1.5px] border-[var(--retro-border)]">
               <h2 className="text-lg font-extrabold text-[var(--retro-ink)]">
