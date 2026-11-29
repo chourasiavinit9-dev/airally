@@ -46,26 +46,29 @@
 
 ## Test Suite Architecture
 
-| Suite                                    | Category                                          | Count   |
-| :--------------------------------------- | :------------------------------------------------ | :------ |
-| `validators.test.ts`                     | Zod schema validation, boundary edge cases        | 36      |
-| `security-attacks.test.ts`               | XSS, prompt injection, phishing, malware bytes    | 35      |
-| `genai-provider-and-assistant.test.ts`   | Provider, timeout, red-flag, injection, cache     | 26      |
-| `route-factory.test.ts`                  | API route resilience, oversized body              | 24      |
-| `conversationReducer.test.ts`            | Chat state machine                                | 22      |
-| `domain-errors.test.ts`                  | Typed error hierarchy, discriminated catch        | 22      |
-| `efficiency-cache.test.ts`               | FNV-1a, LRU O(1), coalescing                      | 19      |
-| `accessibility-contrast.test.ts`         | WCAG 2.1 AA mathematical contrast                 | 14      |
-| `server.test.ts`                         | HTTP integration, security headers, XSS 400       | 14      |
-| `additionalFeatures.test.tsx`            | Route sim, school mode, k-anonymity               | 12      |
-| `i18n-parity.test.ts`                    | EN/HI/BN key parity, fallback, Intl               | 12      |
-| `rate-limit.test.ts`                     | Burst + sliding-window IP throttling              | 11      |
-| `telemetryWidgets.test.tsx`              | Bento widgets, radar/heatmap                      | 11      |
-| `grounding-and-audit.test.ts`            | Numeric grounding, NAQI, freshness gate           | 10      |
-| `impactEngine.test.ts`                   | Exposure receipt, cigarette aid, ledger           | 7       |
-| `exposure.test.ts`                       | PM2.5→AQI, schedule building                      | 4       |
-| `genai-provider-and-components.test.tsx` | AI chip, badge, voice chat, LiveMapView lifecycle | 4       |
-| **Total**                                | **17 suites**                                     | **283** |
+| Suite                                    | Category                                                 | Count   |
+| :--------------------------------------- | :------------------------------------------------------- | :------ |
+| `validators.test.ts`                     | Zod schema validation, boundary edge cases               | 36      |
+| `security-attacks.test.ts`               | XSS, prompt injection, phishing, malware bytes           | 35      |
+| `genai-provider-and-assistant.test.ts`   | Provider, timeout, red-flag, injection, cache            | 26      |
+| `route-factory.test.ts`                  | API route resilience, oversized body                     | 24      |
+| `conversationReducer.test.ts`            | Chat state machine                                       | 22      |
+| `domain-errors.test.ts`                  | Typed error hierarchy, discriminated catch               | 22      |
+| `efficiency-cache.test.ts`               | FNV-1a, LRU O(1), coalescing                             | 19      |
+| `accessibility-contrast.test.ts`         | WCAG 2.1 AA mathematical contrast                        | 14      |
+| `server.test.ts`                         | HTTP integration, security headers, XSS 400              | 14      |
+| `additionalFeatures.test.tsx`            | Route sim, school mode, k-anonymity                      | 12      |
+| `i18n-parity.test.ts`                    | EN/HI/BN key parity, fallback, Intl                      | 12      |
+| `rate-limit.test.ts`                     | Burst + sliding-window IP throttling                     | 11      |
+| `telemetryWidgets.test.tsx`              | Bento widgets, radar/heatmap                             | 11      |
+| `grounding-and-audit.test.ts`            | Numeric grounding, NAQI, freshness gate                  | 10      |
+| `impactEngine.test.ts`                   | Exposure receipt, cigarette aid, ledger                  | 7       |
+| `client-schemas-contract.test.ts`        | Client validation contracts vs live Express responses    | 9       |
+| `exposure.test.ts`                       | PM2.5→AQI, schedule building                             | 4       |
+| `genai-provider-and-components.test.tsx` | AI chip, badge, voice chat, LiveMapView lifecycle        | 4       |
+| `differential-baseline.test.ts`          | PM2.5 sweep & HTTP route parity vs `e18f73e`             | 3       |
+| `differential-engine-habits.test.ts`     | `impactEngine` & `habits` differential grid vs `e18f73e` | 3       |
+| **Total**                                | **20 suites**                                            | **298** |
 
 ## Security Threat Model
 
