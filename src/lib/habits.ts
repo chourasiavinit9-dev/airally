@@ -19,18 +19,6 @@ export type HabitLog = HabitDayEntry[];
 const isAxisInt = (v: unknown, max = 5): boolean =>
   typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= max;
 
-export const HabitDayEntrySchema = z.custom<HabitDayEntry>((val) => {
-  if (!isRecord(val) || typeof val.date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(val.date)) {
-    return false;
-  }
-  if (!isAxisInt(val.completedCount, 20) || !isRecord(val.axes)) return false;
-  const axes = val.axes;
-  return HabitAxisSchema.options.every((k) => axes[k] === undefined || isAxisInt(axes[k]));
-});
-export const HabitLogSchema = z.custom<HabitLog>(
-  (val) => Array.isArray(val) && val.every((x) => HabitDayEntrySchema.safeParse(x).success),
-);
-
 function normalizeHabitEntry(entry: HabitDayEntry): HabitDayEntry {
   return {
     date: entry.date,
@@ -44,6 +32,23 @@ function normalizeHabitEntry(entry: HabitDayEntry): HabitDayEntry {
     },
   };
 }
+
+export const HabitDayEntrySchema: z.ZodType<HabitDayEntry, unknown> = z
+  .custom<HabitDayEntry>((val) => {
+    if (!isRecord(val) || typeof val.date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(val.date)) {
+      return false;
+    }
+    if (!isAxisInt(val.completedCount, 20) || !isRecord(val.axes)) return false;
+    const axes = val.axes;
+    return HabitAxisSchema.options.every((k) => axes[k] === undefined || isAxisInt(axes[k]));
+  })
+  .transform(normalizeHabitEntry);
+
+export const HabitLogSchema: z.ZodType<HabitLog, unknown> = z
+  .custom<HabitLog>(
+    (val) => Array.isArray(val) && val.every((x) => HabitDayEntrySchema.safeParse(x).success),
+  )
+  .transform((entries) => entries.map(normalizeHabitEntry));
 
 const STORAGE_HABIT_LOG_KEY = 'airally_habit_log_v1';
 
@@ -82,7 +87,7 @@ export function readHabitLogFromStorage(): HabitLog {
   try {
     const raw = localStorage.getItem(STORAGE_HABIT_LOG_KEY);
     if (!raw) return [];
-    return (safeJsonParse(raw, HabitLogSchema) ?? []).map(normalizeHabitEntry);
+    return safeJsonParse(raw, HabitLogSchema) ?? [];
   } catch {
     return [];
   }
@@ -91,7 +96,7 @@ export function readHabitLogFromStorage(): HabitLog {
 export function writeHabitLogToStorage(log: HabitLog): void {
   const validated = HabitLogSchema.safeParse(log);
   if (!validated.success) return;
-  writeStorageJson(STORAGE_HABIT_LOG_KEY, validated.data.map(normalizeHabitEntry));
+  writeStorageJson(STORAGE_HABIT_LOG_KEY, validated.data);
 }
 
 /**
@@ -104,7 +109,7 @@ export function computeHabitSummary(
   heatmapDays = DEFAULT_HEATMAP_DAYS,
 ): HabitSummary {
   const parsed = HabitLogSchema.safeParse(rawLog);
-  const log = parsed.success ? parsed.data.map(normalizeHabitEntry) : [];
+  const log = parsed.success ? parsed.data : [];
 
   const byDate = new Map<string, HabitDayEntry>();
   for (const entry of log) {
