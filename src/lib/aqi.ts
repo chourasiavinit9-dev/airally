@@ -15,7 +15,7 @@ export interface CategoryMeta {
   isHazardStripe: boolean;
 }
 
-export const CATEGORY_META: Record<TelemetryAqiCategory, CategoryMeta> = {
+export const CATEGORY_META: Readonly<Record<TelemetryAqiCategory, CategoryMeta>> = {
   good: {
     category: 'good',
     label: 'Good',
@@ -66,17 +66,17 @@ export const CATEGORY_META: Record<TelemetryAqiCategory, CategoryMeta> = {
     headline: 'Air is hazardous — stay indoors',
     isHazardStripe: true,
   },
-};
+} as const;
 
 /**
  * Member-profile safe PM2.5 thresholds (ug/m3) reflecting higher sensitivity
  * for children and seniors than healthy adults.
  */
-const MEMBER_SAFE_PM25_THRESHOLD: Record<MemberProfileKind, number> = {
+const MEMBER_SAFE_PM25_THRESHOLD: Readonly<Record<MemberProfileKind, number>> = {
   child: 35,
   senior: 35,
   adult: 55,
-};
+} as const;
 
 export function mapLevelToTelemetryCategory(level: AqiLevel): TelemetryAqiCategory {
   switch (level) {
@@ -125,19 +125,27 @@ export interface TimelineSegment {
   eventTag: 'school_run' | 'cooking' | 'peak_traffic' | null;
 }
 
-export interface SafeWindowCountdown {
-  mode: 'safe_now' | 'upcoming' | 'none_today';
-  label: string;
-  secondsRemaining: number;
-  formattedHms: string;
-  nextBlockSummary: {
-    goodMinutes: number;
-    cautionMinutes: number;
-    poorMinutes: number;
+interface SafeWindowCountdownBase {
+  readonly label: string;
+  readonly secondsRemaining: number;
+  readonly formattedHms: string;
+  readonly nextBlockSummary: {
+    readonly goodMinutes: number;
+    readonly cautionMinutes: number;
+    readonly poorMinutes: number;
   };
-  bestWindowText: string;
-  worstWindowText: string;
+  readonly bestWindowText: string;
+  readonly worstWindowText: string;
 }
+
+export type SafeWindowCountdown =
+  | (SafeWindowCountdownBase & { readonly mode: 'safe_now' })
+  | (SafeWindowCountdownBase & { readonly mode: 'upcoming' })
+  | (SafeWindowCountdownBase & {
+      readonly mode: 'none_today';
+      readonly secondsRemaining: 0;
+      readonly formattedHms: '--:--:--';
+    });
 
 function formatHms(totalSeconds: number): string {
   const safe = Math.max(0, Math.floor(totalSeconds));
@@ -259,11 +267,8 @@ export function computeSafeWindowCountdown(params: {
   const worstStart = params.worstWindow?.startHour ?? 7;
   const worstEnd = params.worstWindow?.endHour ?? 9;
 
-  return {
-    mode,
+  const shared = {
     label,
-    secondsRemaining,
-    formattedHms: mode === 'none_today' ? '--:--:--' : formatHms(secondsRemaining),
     nextBlockSummary: {
       goodMinutes,
       cautionMinutes,
@@ -271,5 +276,20 @@ export function computeSafeWindowCountdown(params: {
     },
     bestWindowText: `${padH(bestStart)} to ${padH(bestEnd)}`,
     worstWindowText: `${padH(worstStart)} to ${padH(worstEnd)}`,
+  };
+
+  if (mode === 'none_today') {
+    return {
+      ...shared,
+      mode: 'none_today',
+      secondsRemaining: 0,
+      formattedHms: '--:--:--',
+    };
+  }
+  return {
+    ...shared,
+    mode,
+    secondsRemaining,
+    formattedHms: formatHms(secondsRemaining),
   };
 }

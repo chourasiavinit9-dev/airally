@@ -1,4 +1,5 @@
 import React, { lazy, Suspense, useCallback, useEffect, useState } from 'react';
+import { z } from 'zod';
 import {
   AlertTriangle,
   Camera,
@@ -19,12 +20,17 @@ import {
   WifiOff,
   Zap,
 } from 'lucide-react';
-import type {
-  AirQualitySnapshot,
-  DailyPlanResponse,
-  HackEntry,
-  HouseholdProfile,
-  Language,
+import {
+  AqiStandardSchema,
+  HouseholdProfileSchema,
+  ThemeModeSchema,
+  type AirQualitySnapshot,
+  type AqiStandard,
+  type DailyPlanResponse,
+  type HackEntry,
+  type HouseholdProfile,
+  type Language,
+  type ThemeMode,
 } from '../lib/types.ts';
 import { AiStatusChip, type AiStatusChipData } from './components/AiStatusChip.tsx';
 import type { CommunityDemoData } from './components/CommunityLedgerView.tsx';
@@ -62,7 +68,6 @@ const AssumptionsDrawer = lazy(() =>
   import('./components/AssumptionsDrawer.tsx').then((m) => ({ default: m.AssumptionsDrawer })),
 );
 import { getDict } from './i18n/index.ts';
-import type { AqiStandard } from './utils/aqiUi.ts';
 import {
   formatIsoDate,
   readHabitLogFromStorage,
@@ -81,7 +86,19 @@ import {
 } from './lib/offlineCache.ts';
 
 type TabId = 'widgets' | 'plan' | 'ask' | 'routes' | 'map' | 'room' | 'hacks' | 'community';
-type ThemeMode = 'light' | 'high-contrast' | 'dark';
+
+const QuickHabitsStorageSchema = z.object({
+  date: z.string(),
+  axes: z
+    .object({
+      commute: z.number(),
+      cooking: z.number(),
+      ventilation: z.number(),
+      mask: z.number(),
+      community: z.number(),
+    })
+    .partial(),
+});
 
 const STORAGE_PROFILE_KEY = 'airally_profile_v1';
 const STORAGE_LIVE_PROFILE_KEY = 'airally_live_profile_v1';
@@ -91,11 +108,13 @@ const STORAGE_THEME_KEY = 'airally_theme_v1';
 const STORAGE_NOCOST_KEY = 'airally_nocost_mode_v1';
 const STORAGE_AQI_STANDARD_KEY = 'airally_aqi_standard_v1';
 
-function readStorage<T>(key: string, fallback: T): T {
+function readStorage<T>(key: string, schema: z.ZodType<T>, fallback: T): T {
   try {
     const raw = localStorage.getItem(key);
     if (!raw) return fallback;
-    return JSON.parse(raw) as T;
+    const rawParsed: unknown = JSON.parse(raw);
+    const parsed = schema.safeParse(rawParsed);
+    return parsed.success ? parsed.data : fallback;
   } catch {
     return fallback;
   }
@@ -103,23 +122,23 @@ function readStorage<T>(key: string, fallback: T): T {
 
 export default function App() {
   const [profile, setProfile] = useState<HouseholdProfile | null>(() =>
-    readStorage<HouseholdProfile | null>(STORAGE_PROFILE_KEY, null),
+    readStorage(STORAGE_PROFILE_KEY, HouseholdProfileSchema.nullable(), null),
   );
   const [activeTab, setActiveTab] = useState<TabId>('widgets');
   const [profileModalOpen, setProfileModalOpen] = useState(false);
   const [assumptionsOpen, setAssumptionsOpen] = useState(false);
   const [schoolModeOpen, setSchoolModeOpen] = useState(false);
   const [themeMode, setThemeMode] = useState<ThemeMode>(() =>
-    readStorage<ThemeMode>(STORAGE_THEME_KEY, 'light'),
+    readStorage(STORAGE_THEME_KEY, ThemeModeSchema, 'light'),
   );
   const [noCostOnly, setNoCostOnly] = useState<boolean>(() =>
-    readStorage<boolean>(STORAGE_NOCOST_KEY, false),
+    readStorage(STORAGE_NOCOST_KEY, z.boolean(), false),
   );
   const [dataSaver, setDataSaver] = useState<boolean>(() =>
-    readStorage<boolean>(DATA_SAVER_KEY, false),
+    readStorage(DATA_SAVER_KEY, z.boolean(), false),
   );
   const [aqiStandard, setAqiStandard] = useState<AqiStandard>(() =>
-    readStorage<AqiStandard>(STORAGE_AQI_STANDARD_KEY, 'india'),
+    readStorage(STORAGE_AQI_STANDARD_KEY, AqiStandardSchema, 'india'),
   );
   const [forceDemo, setForceDemo] = useState(false);
 
@@ -147,16 +166,17 @@ export default function App() {
   const [locatingGps, setLocatingGps] = useState(false);
 
   const [completedIds, setCompletedIds] = useState<string[]>(() =>
-    readStorage<string[]>(STORAGE_COMPLETED_KEY, []),
+    readStorage(STORAGE_COMPLETED_KEY, z.array(z.string()), []),
   );
   const [joinedPledgeIds, setJoinedPledgeIds] = useState<string[]>(() =>
-    readStorage<string[]>(STORAGE_PLEDGES_KEY, ['pledge-no-burning']),
+    readStorage(STORAGE_PLEDGES_KEY, z.array(z.string()), ['pledge-no-burning']),
   );
   const [habitLog, setHabitLog] = useState<HabitLog>(() => readHabitLogFromStorage());
   const [quickHabitAxes, setQuickHabitAxes] = useState<Partial<Record<HabitAxis, number>>>(() => {
     const todayKey = formatIsoDate(new Date());
-    const stored = readStorage<{ date: string; axes: Partial<Record<HabitAxis, number>> } | null>(
+    const stored = readStorage(
       'airally_quick_habits_v1',
+      QuickHabitsStorageSchema.nullable(),
       null,
     );
     return stored && stored.date === todayKey ? stored.axes : {};
@@ -358,7 +378,11 @@ export default function App() {
   // If user still has old Asansol seed (no real live profile saved), auto-detect GPS once per session.
   useEffect(() => {
     if (!profile || typeof navigator === 'undefined' || !('geolocation' in navigator)) return;
-    const savedLive = readStorage<HouseholdProfile | null>(STORAGE_LIVE_PROFILE_KEY, null);
+    const savedLive = readStorage(
+      STORAGE_LIVE_PROFILE_KEY,
+      HouseholdProfileSchema.nullable(),
+      null,
+    );
     if (savedLive) return;
     const tryOnce = () => {
       try {
@@ -385,7 +409,11 @@ export default function App() {
 
   const exitDemoToUserLocation = () => {
     setForceDemo(false);
-    const savedLive = readStorage<HouseholdProfile | null>(STORAGE_LIVE_PROFILE_KEY, null);
+    const savedLive = readStorage(
+      STORAGE_LIVE_PROFILE_KEY,
+      HouseholdProfileSchema.nullable(),
+      null,
+    );
     if (savedLive) {
       setProfile(savedLive);
       localStorage.setItem(STORAGE_PROFILE_KEY, JSON.stringify(savedLive));

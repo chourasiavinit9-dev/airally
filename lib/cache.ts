@@ -1,12 +1,22 @@
+import type { z } from 'zod';
 import { LruCache } from './lruCache.ts';
 
 const DEFAULT_TTL_MS = 12 * 60 * 1000; // 12 minutes
 
 const store = new LruCache<unknown>(500, DEFAULT_TTL_MS);
 
-/** Retrieves a cached value by key; returns `null` on miss or TTL expiry. */
-export function cacheGet<T>(key: string): T | null {
-  return store.get(key) as T | null;
+/**
+ * Retrieves a cached value by key, optionally validating against a Zod schema.
+ * Returns `null` on miss, TTL expiry, or schema mismatch.
+ */
+export function cacheGet<T>(key: string, schema?: z.ZodType<T>): T | null {
+  const raw = store.get(key);
+  if (raw === null) return null;
+  if (schema) {
+    const parsed = schema.safeParse(raw);
+    return parsed.success ? parsed.data : null;
+  }
+  return raw as T;
 }
 
 /** Stores a value in the shared LRU cache with an optional custom TTL (default 12 min). */

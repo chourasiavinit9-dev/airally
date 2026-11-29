@@ -5,6 +5,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { getSpeechLangCode } from '../i18n/index.ts';
 import type { Language } from '../../lib/types.ts';
+import {
+  getSpeechRecognitionConstructor,
+  type BrowserSpeechRecognitionEventLike,
+  type BrowserSpeechRecognitionLike,
+} from './browserApis.ts';
 import type { VoiceStatus } from './conversationReducer.ts';
 
 export interface UseVoiceChatResult {
@@ -24,52 +29,6 @@ export interface UseVoiceChatResult {
   setOnSpeechEnd: (cb: (() => void) | null) => void;
 }
 
-interface BrowserSpeechRecognition extends EventTarget {
-  lang: string;
-  continuous: boolean;
-  interimResults: boolean;
-  maxAlternatives: number;
-  onresult: ((e: SpeechRecognitionEvent) => void) | null;
-  onerror: ((e: { error: string }) => void) | null;
-  onend: (() => void) | null;
-  start: () => void;
-  stop: () => void;
-  abort: () => void;
-}
-
-interface SpeechRecognitionEvent {
-  resultIndex: number;
-  results: SpeechRecognitionResultList;
-}
-
-interface SpeechRecognitionResultList {
-  length: number;
-  item(index: number): SpeechRecognitionResult;
-  [index: number]: SpeechRecognitionResult;
-}
-
-interface SpeechRecognitionResult {
-  isFinal: boolean;
-  length: number;
-  item(index: number): SpeechRecognitionAlternative;
-  [index: number]: SpeechRecognitionAlternative;
-}
-
-interface SpeechRecognitionAlternative {
-  transcript: string;
-  confidence: number;
-}
-
-function getSpeechRecognitionCtor(): (new () => BrowserSpeechRecognition) | null {
-  if (typeof window === 'undefined') return null;
-  const w = window as unknown as Record<string, unknown>;
-  const Ctor =
-    (w['SpeechRecognition'] as new () => BrowserSpeechRecognition) ??
-    (w['webkitSpeechRecognition'] as new () => BrowserSpeechRecognition) ??
-    null;
-  return Ctor;
-}
-
 function findVoice(lang: Language): SpeechSynthesisVoice | null {
   if (typeof speechSynthesis === 'undefined') return null;
   const langCode = getSpeechLangCode(lang).toLowerCase();
@@ -85,13 +44,13 @@ function findVoice(lang: Language): SpeechSynthesisVoice | null {
 export function useVoiceChat(lang: Language): UseVoiceChatResult {
   const [voiceStatus, setVoiceStatus] = useState<VoiceStatus>('idle');
   const [availableVoiceName, setAvailableVoiceName] = useState<string | null>(null);
-  const recRef = useRef<BrowserSpeechRecognition | null>(null);
+  const recRef = useRef<BrowserSpeechRecognitionLike | null>(null);
 
   const onSpeechResultRef = useRef<((transcript: string, isFinal: boolean) => void) | null>(null);
   const onSpeechErrorRef = useRef<((code: string) => void) | null>(null);
   const onSpeechEndRef = useRef<(() => void) | null>(null);
 
-  const isMicAvailable = getSpeechRecognitionCtor() !== null;
+  const isMicAvailable = getSpeechRecognitionConstructor() !== null;
   const isSynthAvailable = typeof speechSynthesis !== 'undefined';
 
   // Load voices asynchronously
@@ -121,7 +80,7 @@ export function useVoiceChat(lang: Language): UseVoiceChatResult {
     // Barge-in: if speaking, stop first
     if (voiceStatus === 'speaking') speechSynthesis.cancel();
 
-    const Ctor = getSpeechRecognitionCtor();
+    const Ctor = getSpeechRecognitionConstructor();
     if (!Ctor) return;
 
     recRef.current?.abort();
@@ -131,16 +90,17 @@ export function useVoiceChat(lang: Language): UseVoiceChatResult {
     rec.continuous = false;
     rec.maxAlternatives = 1;
 
-    rec.onresult = (e: SpeechRecognitionEvent) => {
-      for (let i = e.resultIndex; i < e.results.length; i++) {
+    rec.onresult = (e: BrowserSpeechRecognitionEventLike) => {
+      const startIndex = e.resultIndex ?? 0;
+      for (let i = startIndex; i < e.results.length; i++) {
         const result = e.results[i];
         const transcript = result[0]?.transcript ?? '';
         onSpeechResultRef.current?.(transcript, result.isFinal);
       }
     };
 
-    rec.onerror = (e: { error: string }) => {
-      onSpeechErrorRef.current?.(e.error);
+    rec.onerror = (e: { error?: string }) => {
+      onSpeechErrorRef.current?.(e.error ?? 'error');
       setVoiceStatus('idle');
     };
 

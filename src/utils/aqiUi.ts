@@ -1,12 +1,11 @@
-import type { AqiLevel } from '../../lib/types.ts';
+import type { AqiLevel, AqiStandard } from '../../lib/types.ts';
+export type { AqiStandard };
 import {
   aqiToLevel,
   indiaAqiCategoryLabel,
   indiaAqiToLevel,
   pm25ToIndiaAqi,
 } from '../lib/impactEngine.ts';
-
-export type AqiStandard = 'india' | 'us';
 
 export interface AqiDisplayInfo {
   standard: AqiStandard;
@@ -62,7 +61,7 @@ export interface LevelVisual {
   isSevere: boolean;
 }
 
-export const AQI_LEVEL_VISUALS: Record<AqiLevel, LevelVisual> = {
+export const AQI_LEVEL_VISUALS: Readonly<Record<AqiLevel, LevelVisual>> = {
   good: {
     label: 'Good',
     shortLabel: 'Safe',

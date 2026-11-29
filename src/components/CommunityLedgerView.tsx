@@ -16,34 +16,11 @@ import {
 } from 'lucide-react';
 import type { CommunityActionKey } from '../lib/assumptions.ts';
 import { computeDualLedger } from '../lib/impactEngine.ts';
-import type { CommunityPledge, DailyPlanResponse, HouseholdProfile } from '../../lib/types.ts';
+import type { CommunityDemoData, DailyPlanResponse, HouseholdProfile } from '../../lib/types.ts';
+export type { CommunityDemoData };
 import { getSpeechLangCode, type I18nDict } from '../i18n/index.ts';
 import { filterPrivacySafeBuckets, SEEDED_NEIGHBOURHOOD_BUCKETS } from '../lib/communityBoard.ts';
 import { ConfidenceLineChart, type ConfidencePoint } from './PrecisionCharts.tsx';
-
-export interface CommunityDemoData {
-  simulatedNotice: string;
-  groupName: string;
-  collectiveGoalPledges: number;
-  pledges: CommunityPledge[];
-  leaderboard: Array<{
-    id: string;
-    name: string;
-    type: string;
-    households: number;
-    avgScore: number;
-    weeklyActions: number;
-  }>;
-  challenges: Array<{
-    id: string;
-    title: string;
-    subtitle: string;
-    progress: number;
-    target: number;
-    rewardNote: string;
-    actionKey: string;
-  }>;
-}
 
 interface CommunityLedgerViewProps {
   profile: HouseholdProfile;

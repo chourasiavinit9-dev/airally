@@ -48,6 +48,7 @@ import type {
 } from '../../lib/types.ts';
 import { getSpeechLangCode, type I18nDict } from '../i18n/index.ts';
 import { buildFiveMinuteQuickList, filterZeroCostActions } from '../lib/noCostMode.ts';
+import { getSpeechRecognitionConstructor } from '../lib/browserApis.ts';
 import { detectVoiceAvailability } from '../lib/voiceGuide.ts';
 import {
   AQI_LEVEL_VISUALS,
@@ -75,17 +76,6 @@ interface DailyPlanViewProps {
   isOnline?: boolean;
   aqiStandard?: AqiStandard;
   dict: I18nDict;
-}
-
-interface BrowserSpeechRecognition {
-  lang: string;
-  interimResults: boolean;
-  maxAlternatives: number;
-  onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
-  onerror: (() => void) | null;
-  onend: (() => void) | null;
-  start: () => void;
-  stop: () => void;
 }
 
 function isTierAffordable(tier: CostTier, budget: HouseholdProfile['budgetTier']): boolean {
@@ -248,11 +238,7 @@ export function DailyPlanView({
   };
 
   const handleVoiceAsk = () => {
-    const win = window as unknown as {
-      SpeechRecognition?: new () => BrowserSpeechRecognition;
-      webkitSpeechRecognition?: new () => BrowserSpeechRecognition;
-    };
-    const SpeechRec = win.SpeechRecognition || win.webkitSpeechRecognition;
+    const SpeechRec = getSpeechRecognitionConstructor();
 
     if (!SpeechRec) {
       setVoiceFeedback(dict.voice.notSupportedBrowser);

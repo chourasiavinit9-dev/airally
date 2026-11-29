@@ -268,3 +268,90 @@ export const GeocodeResultSchema = z.object({
   lng: z.number(),
 });
 export type GeocodeResult = z.infer<typeof GeocodeResultSchema>;
+
+export const GuidanceEntrySchema = z.object({
+  id: z.string(),
+  title: z.string(),
+  summary: z.string(),
+  topic: z.string(),
+  source: z.string(),
+  url: z.string(),
+  verified: z.boolean(),
+});
+export type GuidanceEntry = z.infer<typeof GuidanceEntrySchema>;
+
+export const OfflineGuidanceSchema = z.object({
+  version: z.string(),
+  disclaimer: z.string(),
+  quickFiveMinuteActions: z.array(
+    z.object({
+      id: z.string(),
+      title: z.string(),
+      effortMinutes: z.number(),
+      estimatedImpactScore: z.number(),
+      cost_tier: z.literal('free'),
+      why: z.string(),
+    }),
+  ),
+  emergencySigns: z.array(z.string()),
+  offlineNotice: z.string(),
+  entries: z.array(GuidanceEntrySchema).optional(),
+});
+export type OfflineGuidance = z.infer<typeof OfflineGuidanceSchema>;
+
+export const DemoSmogSeedSchema = z.object({
+  city: z.string(),
+  pincode: z.string(),
+  lat: z.number(),
+  lng: z.number(),
+  scenarioNote: z.string(),
+  demoFamily: HouseholdProfileSchema,
+  stations: z.array(StationReadingSchema),
+  hourly: z.array(ForecastHourSchema.omit({ time: true })),
+});
+export type DemoSmogSeed = z.infer<typeof DemoSmogSeedSchema>;
+
+export const CommunityDemoDataSchema = z.object({
+  simulatedNotice: z.string(),
+  groupName: z.string(),
+  collectiveGoalPledges: z.number().int().nonnegative(),
+  pledges: z.array(CommunityPledgeSchema),
+  leaderboard: z.array(
+    z.object({
+      id: z.string(),
+      name: z.string(),
+      type: z.string(),
+      households: z.number().int().nonnegative(),
+      avgScore: z.number(),
+      weeklyActions: z.number().int().nonnegative(),
+    }),
+  ),
+  challenges: z.array(
+    z.object({
+      id: z.string(),
+      title: z.string(),
+      subtitle: z.string(),
+      progress: z.number().nonnegative(),
+      target: z.number().positive(),
+      rewardNote: z.string(),
+      actionKey: z.string(),
+    }),
+  ),
+});
+export type CommunityDemoData = z.infer<typeof CommunityDemoDataSchema>;
+
+export const AqiStandardSchema = z.enum(['india', 'us']);
+export type AqiStandard = z.infer<typeof AqiStandardSchema>;
+
+export const ThemeModeSchema = z.enum(['light', 'high-contrast', 'dark']);
+export type ThemeMode = z.infer<typeof ThemeModeSchema>;
+
+export const OfflineCacheBundleSchema = z.object({
+  airQuality: AirQualitySnapshotSchema.nullable(),
+  plan: DailyPlanResponseSchema.nullable(),
+  hacks: z.array(HackEntrySchema),
+  guidance: OfflineGuidanceSchema.nullable(),
+  savedAtIso: z.string(),
+  locationKey: z.string().optional(),
+});
+export type OfflineCacheBundle = z.infer<typeof OfflineCacheBundleSchema>;

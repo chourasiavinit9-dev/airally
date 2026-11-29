@@ -150,7 +150,7 @@ function TypingDots() {
 }
 
 export function VoiceChatView({ profile, airQuality, dict, isOnline = true }: VoiceChatViewProps) {
-  const lang = profile.language as Language;
+  const lang = profile.language;
   const [state, dispatch] = useReducer(conversationReducer, initialConversationState);
   const [inputText, setInputText] = useState('');
   const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -317,8 +317,8 @@ export function VoiceChatView({ profile, airQuality, dict, isOnline = true }: Vo
   });
 
   voice.setOnSpeechError((code) => {
-    const key = mapSpeechError(code) as keyof typeof dict.voice;
-    const msg = (dict.voice[key] as string | undefined) ?? dict.voice.error;
+    const key = mapSpeechError(code);
+    const msg = dict.voice[key];
     dispatch({ type: 'ADD_SYSTEM_NOTICE', payload: { content: msg } });
     dispatch({ type: 'SET_STATUS', payload: 'idle' });
   });

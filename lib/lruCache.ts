@@ -5,12 +5,19 @@
  * Designed to back AI-plan and air-quality calls so identical inputs cost 0 ms.
  */
 
-interface LruNode<V> {
+interface LruLink<V> {
+  prev: LruNode<V> | LruLink<V> | null;
+  next: LruNode<V> | LruLink<V> | null;
+}
+
+interface LruNode<V> extends LruLink<V> {
   key: string;
   value: V;
   expiresAt: number;
-  prev: LruNode<V> | null;
-  next: LruNode<V> | null;
+}
+
+function isLruNode<V>(link: LruLink<V> | null): link is LruNode<V> {
+  return link !== null && 'key' in link && 'value' in link;
 }
 
 export class LruCache<V> {
@@ -18,14 +25,14 @@ export class LruCache<V> {
   private readonly capacity: number;
   private readonly defaultTtlMs: number;
   /** Sentinel head (most-recently used) and tail (least-recently used). */
-  private readonly head: LruNode<V>;
-  private readonly tail: LruNode<V>;
+  private readonly head: LruLink<V>;
+  private readonly tail: LruLink<V>;
 
   constructor(capacity: number, defaultTtlMs: number) {
     this.capacity = capacity;
     this.defaultTtlMs = defaultTtlMs;
-    this.head = { key: '__head__', value: undefined as V, expiresAt: 0, prev: null, next: null };
-    this.tail = { key: '__tail__', value: undefined as V, expiresAt: 0, prev: null, next: null };
+    this.head = { prev: null, next: null };
+    this.tail = { prev: null, next: null };
     this.head.next = this.tail;
     this.tail.prev = this.head;
   }
@@ -60,7 +67,7 @@ export class LruCache<V> {
     this.insertFront(node);
     if (this.map.size > this.capacity) {
       const lru = this.tail.prev;
-      if (lru && lru !== this.head) this.remove(lru);
+      if (isLruNode(lru)) this.remove(lru);
     }
   }
 

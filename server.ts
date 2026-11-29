@@ -25,7 +25,11 @@ import { guardFreeText } from './lib/inputGuard.ts';
 import { getAiStatus } from './lib/llm/provider.ts';
 import { generateSmartDailyPlan } from './lib/plan-engine.ts';
 import { auditRoomPhoto } from './lib/room-auditor.ts';
-import { HouseholdProfileSchema } from './lib/types.ts';
+import {
+  HouseholdProfileSchema,
+  OfflineGuidanceSchema,
+  type OfflineGuidance,
+} from './lib/types.ts';
 import {
   createDualRateLimiter,
   createRateLimiter,
@@ -80,11 +84,16 @@ const asyncHandler =
     handler(req, res).catch(next);
   };
 
-let guidanceCache: unknown;
-function loadGuidance(): unknown {
+let guidanceCache: OfflineGuidance | undefined;
+function loadGuidance(): OfflineGuidance {
   if (guidanceCache === undefined) {
     const guidancePath = path.resolve(process.cwd(), 'data/guidance.json');
-    guidanceCache = JSON.parse(fs.readFileSync(guidancePath, 'utf-8'));
+    const raw: unknown = JSON.parse(fs.readFileSync(guidancePath, 'utf-8'));
+    const parsed = OfflineGuidanceSchema.safeParse(raw);
+    if (!parsed.success) {
+      throw new Error('Offline guidance file failed schema validation');
+    }
+    guidanceCache = parsed.data;
   }
   return guidanceCache;
 }

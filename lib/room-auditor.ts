@@ -174,9 +174,10 @@ export function parseVisionJson(rawText: string): unknown[] {
   const start = candidate.indexOf('{');
   const end = candidate.lastIndexOf('}');
   if (start === -1 || end === -1) throw new Error('Invalid vision JSON payload');
-  const parsed = JSON.parse(candidate.slice(start, end + 1)) as { features?: unknown[] };
-  if (!Array.isArray(parsed.features)) throw new Error('Missing features array');
-  return parsed.features;
+  const raw: unknown = JSON.parse(candidate.slice(start, end + 1));
+  const parsed = z.object({ features: z.array(z.unknown()) }).safeParse(raw);
+  if (!parsed.success) throw new Error('Missing features array');
+  return parsed.data.features;
 }
 
 /**

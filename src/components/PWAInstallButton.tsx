@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Download } from 'lucide-react';
+import { isIosStandaloneNavigator } from '../lib/browserApis.ts';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -16,7 +17,7 @@ function usePWAInstall() {
     const isStandalone =
       (typeof window.matchMedia === 'function' &&
         window.matchMedia('(display-mode: standalone)').matches) ||
-      (window.navigator as unknown as { standalone?: boolean }).standalone === true;
+      isIosStandaloneNavigator();
     setIsInstalled(isStandalone);
 
     const ua = window.navigator.userAgent.toLowerCase();

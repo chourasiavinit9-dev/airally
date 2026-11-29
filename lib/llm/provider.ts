@@ -12,12 +12,18 @@ import { GoogleGenAI, Type, type FunctionDeclaration } from '@google/genai';
 
 export type LlmProvider = 'anthropic' | 'gemini' | 'none';
 
-export interface LlmResult {
-  ok: boolean;
-  text: string;
-  provider: LlmProvider;
-  error?: string;
-}
+export type LlmResult =
+  | {
+      readonly ok: true;
+      readonly text: string;
+      readonly provider: LlmProvider;
+    }
+  | {
+      readonly ok: false;
+      readonly text: string;
+      readonly provider: LlmProvider;
+      readonly error: string;
+    };
 
 export interface AiStatusPayload {
   enabled: boolean;
@@ -122,6 +128,7 @@ function getCredentialsFor(
 }
 
 function defaultGeminiClient(apiKey: string): GeminiClientLike {
+  // SDK boundary cast: adapts the official @google/genai client class onto GeminiClientLike so tests can inject mocks.
   return new GoogleGenAI({ apiKey }) as unknown as GeminiClientLike;
 }
 

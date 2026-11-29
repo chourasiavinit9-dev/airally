@@ -1,38 +1,13 @@
 import { useEffect, useState } from 'react';
-import type { AirQualitySnapshot, DailyPlanResponse, HackEntry } from '../../lib/types.ts';
+import { z } from 'zod';
+import {
+  OfflineCacheBundleSchema,
+  OfflineGuidanceSchema,
+  type OfflineCacheBundle,
+  type OfflineGuidance,
+} from '../../lib/types.ts';
 
-export interface OfflineGuidance {
-  version: string;
-  disclaimer: string;
-  quickFiveMinuteActions: Array<{
-    id: string;
-    title: string;
-    effortMinutes: number;
-    estimatedImpactScore: number;
-    cost_tier: 'free';
-    why: string;
-  }>;
-  emergencySigns: string[];
-  offlineNotice: string;
-  entries?: Array<{
-    id: string;
-    title: string;
-    summary: string;
-    topic: string;
-    source: string;
-    url: string;
-    verified: boolean;
-  }>;
-}
-
-export interface OfflineCacheBundle {
-  airQuality: AirQualitySnapshot | null;
-  plan: DailyPlanResponse | null;
-  hacks: HackEntry[];
-  guidance: OfflineGuidance | null;
-  savedAtIso: string;
-  locationKey?: string;
-}
+export type { OfflineCacheBundle, OfflineGuidance };
 
 export const OFFLINE_CACHE_KEY = 'airally_offline_cache_v1';
 export const DATA_SAVER_KEY = 'airally_data_saver_v1';
@@ -66,15 +41,28 @@ export function readOfflineCache(): OfflineCacheBundle | null {
   try {
     const raw = localStorage.getItem(OFFLINE_CACHE_KEY);
     if (!raw) return null;
-    const parsed = JSON.parse(raw) as Partial<OfflineCacheBundle>;
-    if (!parsed || typeof parsed.savedAtIso !== 'string') return null;
+    const rawParsed: unknown = JSON.parse(raw);
+    const full = OfflineCacheBundleSchema.safeParse(rawParsed);
+    if (full.success) return full.data;
+    // Graceful field-by-field fallback for older/partial localStorage snapshots
+    const partial = z
+      .object({
+        airQuality: OfflineCacheBundleSchema.shape.airQuality.optional(),
+        plan: OfflineCacheBundleSchema.shape.plan.optional(),
+        hacks: OfflineCacheBundleSchema.shape.hacks.optional(),
+        guidance: OfflineGuidanceSchema.nullable().optional(),
+        savedAtIso: z.string(),
+        locationKey: z.string().optional(),
+      })
+      .safeParse(rawParsed);
+    if (!partial.success) return null;
     return {
-      airQuality: parsed.airQuality ?? null,
-      plan: parsed.plan ?? null,
-      hacks: Array.isArray(parsed.hacks) ? parsed.hacks : [],
-      guidance: parsed.guidance ?? null,
-      savedAtIso: parsed.savedAtIso,
-      locationKey: typeof parsed.locationKey === 'string' ? parsed.locationKey : undefined,
+      airQuality: partial.data.airQuality ?? null,
+      plan: partial.data.plan ?? null,
+      hacks: partial.data.hacks ?? [],
+      guidance: partial.data.guidance ?? null,
+      savedAtIso: partial.data.savedAtIso,
+      locationKey: partial.data.locationKey,
     };
   } catch {
     return null;

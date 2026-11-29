@@ -7,19 +7,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { z } from 'zod';
 import { loadHacksLibrary } from './data-tools.ts';
-import type { HackEntry } from './types.ts';
+import { GuidanceEntrySchema, type GuidanceEntry, type HackEntry } from './types.ts';
 
-export const GuidanceEntrySchema = z.object({
-  id: z.string(),
-  title: z.string(),
-  summary: z.string(),
-  topic: z.string(),
-  source: z.string(),
-  url: z.string(),
-  verified: z.boolean(),
-});
-
-export type GuidanceEntry = z.infer<typeof GuidanceEntrySchema>;
+export { GuidanceEntrySchema, type GuidanceEntry };
 
 const STOPWORDS = new Set([
   'the',
@@ -177,9 +167,11 @@ let cachedGuidanceEntries: GuidanceEntry[] | null = null;
 export function loadGuidanceEntries(): GuidanceEntry[] {
   if (cachedGuidanceEntries) return cachedGuidanceEntries;
   const fullPath = path.resolve(process.cwd(), 'data/guidance.json');
-  const raw = JSON.parse(fs.readFileSync(fullPath, 'utf-8')) as { entries?: unknown[] };
-  const list = Array.isArray(raw.entries) ? raw.entries : [];
-  cachedGuidanceEntries = z.array(GuidanceEntrySchema).parse(list);
+  const raw: unknown = JSON.parse(fs.readFileSync(fullPath, 'utf-8'));
+  const parsed = z.object({ entries: z.array(GuidanceEntrySchema).default([]) }).safeParse(raw);
+  cachedGuidanceEntries = parsed.success
+    ? parsed.data.entries
+    : z.array(GuidanceEntrySchema).parse([]);
   return cachedGuidanceEntries;
 }
 

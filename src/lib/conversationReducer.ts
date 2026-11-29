@@ -197,8 +197,17 @@ export function conversationReducer(
   }
 }
 
+export type VoiceErrorKey =
+  | 'permissionDenied'
+  | 'noSpeechError'
+  | 'networkError'
+  | 'langNotSupported'
+  | 'aborted'
+  | 'audioCaptureError'
+  | 'error';
+
 /** Map SpeechRecognition error codes to dict.voice keys. */
-export function mapSpeechError(code: string): string {
+export function mapSpeechError(code: string): VoiceErrorKey {
   switch (code) {
     case 'not-allowed':
     case 'permission-denied':

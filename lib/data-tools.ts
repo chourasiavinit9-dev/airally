@@ -7,9 +7,14 @@ import { makeCacheKey } from './hash.ts';
 import { withCoalescing } from './lruCache.ts';
 import {
   AirQualitySnapshotSchema,
+  CommunityDemoDataSchema,
+  DemoSmogSeedSchema,
   GeocodeResultSchema,
   HackEntrySchema,
+  StationReadingSchema,
   type AirQualitySnapshot,
+  type CommunityDemoData,
+  type DemoSmogSeed,
   type ForecastHour,
   type GeocodeResult,
   type HackEntry,
@@ -19,48 +24,51 @@ import {
 
 const ROOT_DIR = process.cwd();
 
-function readJsonFile<T>(relPath: string): T {
+function readJsonFile(relPath: string): unknown {
   const fullPath = path.resolve(ROOT_DIR, relPath);
   const raw = fs.readFileSync(fullPath, 'utf-8');
-  return JSON.parse(raw) as T;
+  return JSON.parse(raw);
 }
 
 let cachedHacks: HackEntry[] | null = null;
 /** Loads and parses `data/hacks.json` once; subsequent calls return the cached array. */
 export function loadHacksLibrary(): HackEntry[] {
   if (!cachedHacks) {
-    const raw = readJsonFile<unknown>('data/hacks.json');
-    cachedHacks = z.array(HackEntrySchema).parse(raw);
+    const raw = readJsonFile('data/hacks.json');
+    const parsed = z.array(HackEntrySchema).safeParse(raw);
+    if (!parsed.success) {
+      throw new Error('Invalid hacks library JSON');
+    }
+    cachedHacks = parsed.data;
   }
   return cachedHacks;
-}
-
-interface DemoSmogSeed {
-  city: string;
-  pincode: string;
-  lat: number;
-  lng: number;
-  scenarioNote: string;
-  demoFamily: HouseholdProfile;
-  stations: StationReading[];
-  hourly: Array<Omit<ForecastHour, 'time'>>;
 }
 
 let cachedDemoSeed: DemoSmogSeed | null = null;
 /** Loads the Asansol severe-smog fixture from `data/demo/asansol-smog.json`; cached after first read. */
 export function loadDemoSmogSeed(): DemoSmogSeed {
   if (!cachedDemoSeed) {
-    cachedDemoSeed = readJsonFile<DemoSmogSeed>('data/demo/asansol-smog.json');
+    const raw = readJsonFile('data/demo/asansol-smog.json');
+    const parsed = DemoSmogSeedSchema.safeParse(raw);
+    if (!parsed.success) {
+      throw new Error('Invalid demo smog seed JSON');
+    }
+    cachedDemoSeed = parsed.data;
   }
   return cachedDemoSeed;
 }
 
 /** Loads the community ledger fixture from `data/demo/community.json` for demo/dev mode. */
-export function loadCommunityDemo(): unknown {
-  return readJsonFile<unknown>('data/demo/community.json');
+export function loadCommunityDemo(): CommunityDemoData {
+  const raw = readJsonFile('data/demo/community.json');
+  const parsed = CommunityDemoDataSchema.safeParse(raw);
+  if (!parsed.success) {
+    throw new Error('Invalid community demo JSON');
+  }
+  return parsed.data;
 }
 
-const FALLBACK_CITIES: GeocodeResult[] = [
+const FALLBACK_CITIES: readonly GeocodeResult[] = [
   { name: 'Asansol', admin1: 'West Bengal', country: 'India', lat: 23.6889, lng: 86.9661 },
   { name: 'New Delhi', admin1: 'Delhi', country: 'India', lat: 28.6139, lng: 77.209 },
   { name: 'Kolkata', admin1: 'West Bengal', country: 'India', lat: 22.5726, lng: 88.3639 },
@@ -113,6 +121,14 @@ const NominatimReverseSchema = z.object({
     .optional(),
 });
 
+const ReverseGeocodeSchema = z.object({
+  city: z.string(),
+  admin1: z.string().optional(),
+  pincode: z.string(),
+  lat: z.number(),
+  lng: z.number(),
+});
+
 /**
  * Reverse-geocodes GPS coordinates into a human-readable city, state, and pincode via Nominatim.
  */
@@ -121,13 +137,7 @@ export async function reverseGeocodeCoords(
   lng: number,
 ): Promise<{ city: string; admin1?: string; pincode: string; lat: number; lng: number }> {
   const cacheKey = makeCacheKey('revgeo', { lat: lat.toFixed(3), lng: lng.toFixed(3) });
-  const cached = cacheGet<{
-    city: string;
-    admin1?: string;
-    pincode: string;
-    lat: number;
-    lng: number;
-  }>(cacheKey);
+  const cached = cacheGet(cacheKey, ReverseGeocodeSchema);
   if (cached) return cached;
 
   return withCoalescing(inflightReverseGeocode, cacheKey, async () => {
@@ -181,7 +191,7 @@ export async function searchCities(
 
   const forceDemo = process.env.DEMO_MODE === 'true';
   const cacheKey = makeCacheKey('geocode', clean.toLowerCase());
-  const cached = cacheGet<GeocodeResult[]>(cacheKey);
+  const cached = cacheGet(cacheKey, z.array(GeocodeResultSchema));
   if (cached) return { results: cached, demoMode: false };
 
   return withCoalescing(inflightGeocode, cacheKey, async () => {
@@ -516,7 +526,7 @@ async function fetchNearestOpenAqStations(lat: number, lng: number): Promise<Sta
   if (!apiKey) return [];
 
   const cacheKey = makeCacheKey('openaq', { lat: lat.toFixed(3), lng: lng.toFixed(3) });
-  const cached = cacheGet<StationReading[]>(cacheKey);
+  const cached = cacheGet(cacheKey, z.array(StationReadingSchema));
   if (cached) return cached;
 
   return withCoalescing(inflightStations, cacheKey, async () => {
@@ -601,7 +611,7 @@ export async function getAirQualityAndForecast(
   }
 
   const cacheKey = makeCacheKey('airforecast', { lat: lat.toFixed(3), lng: lng.toFixed(3) });
-  const cached = cacheGet<AirQualitySnapshot>(cacheKey);
+  const cached = cacheGet(cacheKey, AirQualitySnapshotSchema);
   if (cached) return cached;
 
   return withCoalescing(inflightAirForecast, cacheKey, async () => {
