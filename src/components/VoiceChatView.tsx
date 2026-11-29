@@ -166,15 +166,19 @@ export function VoiceChatView({
 
   const sendMessage = useCallback(
     async (rawText: string, source: 'text' | 'voice' = 'text') => {
-      const text = rawText.trim();
+      const text = rawText.trim().slice(0, 500);
       if (!text) return;
 
       const historySnapshot = state.messages
         .filter((m): m is ChatMessage & { role: 'user' | 'assistant' } =>
-          (m.role === 'user' || m.role === 'assistant') && !m.isInterim && !m.isTyping && Boolean(m.content)
+          (m.role === 'user' || m.role === 'assistant') &&
+          !m.isInterim &&
+          !m.isTyping &&
+          !m.meta?.isError &&
+          Boolean(m.content.trim())
         )
         .slice(-6)
-        .map((m) => ({ role: m.role, content: m.content }));
+        .map((m) => ({ role: m.role, content: m.content.trim().slice(0, 1800) }));
 
       dispatch({ type: 'ADD_USER_MESSAGE', payload: { content: text, source } });
       dispatch({ type: 'SET_STATUS', payload: 'processing' });
@@ -616,6 +620,7 @@ export function VoiceChatView({
         <textarea
           id="airally-ask-input"
           rows={1}
+          maxLength={500}
           value={inputText}
           onChange={(e) => setInputText(e.target.value)}
           onKeyDown={handleKeyDown}

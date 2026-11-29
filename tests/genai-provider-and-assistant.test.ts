@@ -443,11 +443,34 @@ describe('HTTP routes: /api/ai-status and /api/assistant (no keys, validation, 4
     });
     expect(badRes.status).toBe(400);
 
+    // Follow-up with 1200-char previous assistant reply + legacy/quirky profile fields -> 200 (not 400 Invalid request)
+    const resilientRes = await fetch(`${baseUrl}/api/assistant`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        message: 'Should we wear N95 masks today?',
+        history: [
+          { role: 'user', content: 'When should we go out?' },
+          { role: 'assistant', content: 'In Asansol, PM2.5 is high. '.repeat(45) },
+        ],
+        profile: {
+          ...SAMPLE_PROFILE,
+          city: 'A'.repeat(130),
+          pincode: null,
+          schoolRunHour: undefined,
+          hasPurifier: null,
+          members: [{ id: 'm1', label: '', ageGroup: 'child', conditions: ['asthma'] }],
+        },
+        forceDemo: true,
+      }),
+    });
+    expect(resilientRes.status).toBe(200);
+
     // Build demo AQ snapshot works cleanly inside request
     const aq = buildDemoAirQualitySnapshot('route-test');
     expect(aq.pm25).toBeGreaterThan(0);
 
-    // 10 valid requests should succeed; 11th from same IP must return 429
+    // Remaining requests up to 10/min limit; hitting >10 from same IP must return 429
     let hit429 = false;
     for (let i = 0; i < 12; i++) {
       const r = await fetch(`${baseUrl}/api/assistant`, {

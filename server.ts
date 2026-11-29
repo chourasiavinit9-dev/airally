@@ -318,7 +318,21 @@ export async function createApp({ serveClient = true }: CreateAppOptions = {}) {
     asyncHandler(async (req, res) => {
       const parsed = AssistantRequestSchema.safeParse(req.body);
       if (!parsed.success) {
-        return res.status(400).json({ error: 'Invalid request.' });
+        const firstPath = parsed.error.issues[0]?.path.join('.') ?? '';
+        const firstCode = parsed.error.issues[0]?.code;
+        if (!process.env.VITEST) {
+          console.warn('[assistant] validation rejected:', firstPath, firstCode);
+        }
+        const rawMsg = typeof req.body?.message === 'string' ? req.body.message.trim() : '';
+        const friendlyError =
+          rawMsg.length === 0
+            ? 'Please enter a question first.'
+            : rawMsg.length > 500
+              ? 'Please keep your question under 500 characters.'
+              : firstPath.includes('lat') || firstPath.includes('lng')
+                ? 'Location coordinates look invalid. Please re-select your city.'
+                : 'Invalid question payload. Please try again.';
+        return res.status(400).json({ error: friendlyError });
       }
       try {
         const result = await answerWithAssistant(parsed.data);

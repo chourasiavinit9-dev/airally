@@ -258,8 +258,13 @@ export function OnboardingModal({
                 }
                 if (candidate) {
                   const label = [candidate.name, candidate.admin1].filter(Boolean).join(', ');
+                  const cleanMembers = profile.members.map((m, idx) => ({
+                    ...m,
+                    label: m.label.trim().slice(0, 40) || `Member ${idx + 1}`,
+                  }));
                   const nextProfile: HouseholdProfile = {
                     ...profile,
+                    members: cleanMembers,
                     city: label,
                     pincode:
                       profile.pincode === '713301' && !label.toLowerCase().includes('asansol')
@@ -283,7 +288,16 @@ export function OnboardingModal({
               return;
             }
 
-            onSave(profile, false);
+            onSave(
+              {
+                ...profile,
+                members: profile.members.map((m, idx) => ({
+                  ...m,
+                  label: m.label.trim().slice(0, 40) || `Member ${idx + 1}`,
+                })),
+              },
+              false
+            );
           }}
         >
           {/* STEP 1: LOCATION & LANGUAGE */}

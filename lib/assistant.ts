@@ -24,28 +24,90 @@ import { buildRuleBasedPlan } from './plan-engine.ts';
 import { verifyNumericGrounding } from './prompts/system.ts';
 import { retrieveContextMatches, loadGuidanceEntries, type GuidanceEntry } from './retrieval.ts';
 import {
-  HouseholdProfileSchema,
+  AgeGroupSchema,
+  BudgetTierSchema,
+  CommuteModeSchema,
+  CookingFuelSchema,
+  HealthConditionSchema,
+  HomeTypeSchema,
   LanguageSchema,
+  WindowSealSchema,
   type AirQualitySnapshot,
   type DailyPlanResponse,
   type HackEntry,
+  type HouseholdProfile,
   type Language,
 } from './types.ts';
 import { stripControlChars } from '../server/security.ts';
 
 export const AssistantTurnSchema = z.object({
   role: z.enum(['user', 'assistant']),
-  content: z.string().transform(stripControlChars).pipe(z.string().min(1).max(600)),
+  // Assistant replies can be up to 1600 chars; accept and normalize cleanly on follow-up turns.
+  content: z
+    .string()
+    .transform((s) => stripControlChars(s).slice(0, 2000)),
 });
+
+const AssistantMemberSchema = z.object({
+  id: z.string().min(1).catch('m1'),
+  label: z
+    .string()
+    .nullish()
+    .transform((v) => (v ?? '').trim().slice(0, 40) || 'Family member'),
+  ageGroup: AgeGroupSchema.catch('adult'),
+  conditions: z.array(HealthConditionSchema).catch(['none']),
+});
+
+const AssistantProfileSchema: z.ZodType<HouseholdProfile> = z.object({
+  city: z
+    .string()
+    .nullish()
+    .transform((v) => (v ?? '').trim().slice(0, 100) || 'Local Area'),
+  pincode: z
+    .string()
+    .nullish()
+    .transform((v) => String(v ?? '').trim().slice(0, 12)),
+  lat: z.coerce.number().min(-90).max(90),
+  lng: z.coerce.number().min(-180).max(180),
+  members: z
+    .array(AssistantMemberSchema)
+    .max(12)
+    .transform((arr) =>
+      arr.length > 0 ? arr : [{ id: 'm1', label: 'Family member', ageGroup: 'adult' as const, conditions: ['none' as const] }]
+    ),
+  homeType: HomeTypeSchema.catch('apartment'),
+  windows: WindowSealSchema.catch('leaky'),
+  cookingFuel: CookingFuelSchema.catch('lpg'),
+  commuteMode: CommuteModeSchema.catch('two_wheeler'),
+  schoolRunHour: z.number().int().min(5).max(11).nullish().catch(null).transform((v) => v ?? null),
+  outdoorWork: z.boolean().nullish().transform(Boolean),
+  budgetTier: BudgetTierSchema.catch('500'),
+  language: LanguageSchema.catch('en'),
+  hasPurifier: z.boolean().nullish().transform(Boolean),
+  usesIncenseOrCoil: z.boolean().nullish().transform(Boolean),
+});
+
+const OptionalLatSchema = z.preprocess(
+  (v) => (v === null || v === undefined || v === '' ? undefined : v),
+  z.coerce.number().min(-90).max(90).optional()
+);
+const OptionalLngSchema = z.preprocess(
+  (v) => (v === null || v === undefined || v === '' ? undefined : v),
+  z.coerce.number().min(-180).max(180).optional()
+);
 
 export const AssistantRequestSchema = z.object({
   message: z.string().transform(stripControlChars).pipe(z.string().min(1).max(500)),
-  history: z.array(AssistantTurnSchema).max(6).optional().default([]),
-  profile: HouseholdProfileSchema,
-  lang: LanguageSchema.optional(),
-  lat: z.number().min(-90).max(90).optional(),
-  lng: z.number().min(-180).max(180).optional(),
-  forceDemo: z.boolean().optional().default(false),
+  history: z
+    .array(AssistantTurnSchema)
+    .optional()
+    .default([])
+    .transform((turns) => turns.filter((t) => t.content.length > 0).slice(-6)),
+  profile: AssistantProfileSchema,
+  lang: LanguageSchema.optional().catch(undefined),
+  lat: OptionalLatSchema,
+  lng: OptionalLngSchema,
+  forceDemo: z.boolean().nullish().transform(Boolean),
 });
 
 export interface AssistantWhyItem {
