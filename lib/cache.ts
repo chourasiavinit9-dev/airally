@@ -4,10 +4,12 @@ const DEFAULT_TTL_MS = 12 * 60 * 1000; // 12 minutes
 
 const store = new LruCache<unknown>(500, DEFAULT_TTL_MS);
 
+/** Retrieves a cached value by key; returns `null` on miss or TTL expiry. */
 export function cacheGet<T>(key: string): T | null {
   return store.get(key) as T | null;
 }
 
+/** Stores a value in the shared LRU cache with an optional custom TTL (default 12 min). */
 export function cacheSet<T>(key: string, value: T, ttlMs = DEFAULT_TTL_MS): void {
   store.set(key, value, ttlMs);
 }

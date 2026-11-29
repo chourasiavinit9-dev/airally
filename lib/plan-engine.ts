@@ -577,6 +577,16 @@ async function runProviderPlan(
 const planCache = new LruCache<{ plan: DailyPlanResponse; airQuality: AirQualitySnapshot }>(100, 10 * 60 * 1000);
 const inflightPlans = new Map<string, Promise<{ plan: DailyPlanResponse; airQuality: AirQualitySnapshot }>>();
 
+/**
+ * Orchestrates the full plan generation pipeline:
+ * 1. Zero-trust input sanitisation via `guardFreeText`.
+ * 2. Live AQ + forecast fetch (or demo seed).
+ * 3. Deterministic exposure receipt via `computeExposureReceipt`.
+ * 4. LLM tool-use plan if provider is configured; falls back to `buildRuleBasedPlan`.
+ * 5. `verifyNumericGrounding` guard before returning AI-authored numbers.
+ *
+ * Results are LRU-cached (100 entries, 10 min) and in-flight requests are coalesced.
+ */
 export async function generateSmartDailyPlan(
   profile: HouseholdProfile,
   options?: {

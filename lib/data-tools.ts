@@ -26,6 +26,7 @@ function readJsonFile<T>(relPath: string): T {
 }
 
 let cachedHacks: HackEntry[] | null = null;
+/** Loads and parses `data/hacks.json` once; subsequent calls return the cached array. */
 export function loadHacksLibrary(): HackEntry[] {
   if (!cachedHacks) {
     const raw = readJsonFile<unknown>('data/hacks.json');
@@ -46,6 +47,7 @@ interface DemoSmogSeed {
 }
 
 let cachedDemoSeed: DemoSmogSeed | null = null;
+/** Loads the Asansol severe-smog fixture from `data/demo/asansol-smog.json`; cached after first read. */
 export function loadDemoSmogSeed(): DemoSmogSeed {
   if (!cachedDemoSeed) {
     cachedDemoSeed = readJsonFile<DemoSmogSeed>('data/demo/asansol-smog.json');
@@ -53,6 +55,7 @@ export function loadDemoSmogSeed(): DemoSmogSeed {
   return cachedDemoSeed;
 }
 
+/** Loads the community ledger fixture from `data/demo/community.json` for demo/dev mode. */
 export function loadCommunityDemo(): unknown {
   return readJsonFile<unknown>('data/demo/community.json');
 }
@@ -151,6 +154,11 @@ export async function reverseGeocodeCoords(
   });
 }
 
+/**
+ * Geocodes a city name query against the Nominatim API.
+ * Returns static fallback cities on empty query or when DEMO_MODE is active.
+ * Results are cached (LRU) and coalesced across concurrent identical queries.
+ */
 export async function searchCities(query: string): Promise<{ results: GeocodeResult[]; demoMode: boolean }> {
   const clean = query.trim();
   if (!clean) {
@@ -277,6 +285,11 @@ function findBestAndWorstWindows(hourly: ForecastHour[]) {
   };
 }
 
+/**
+ * Builds a fully-populated `AirQualitySnapshot` from the Asansol demo seed,
+ * used when real API keys are absent or `forceDemo` is set.
+ * @param reason - Human-readable explanation injected into the snapshot's `demoReason` field.
+ */
 export function buildDemoAirQualitySnapshot(reason: string): AirQualitySnapshot {
   const seed = loadDemoSmogSeed();
   const todayStr = new Date().toISOString().slice(0, 10);
@@ -409,6 +422,10 @@ const MAX_OPENAQ_STATION_AGE_MS = 24 * 60 * 60 * 1000;
 const MAX_LIVE_MEASURED_AGE_MS = 3 * 60 * 60 * 1000;
 const MAX_PLAUSIBLE_PM25 = 2000;
 
+/**
+ * Returns `true` if a station reading is fresh enough to be shown as the live current value.
+ * Freshness threshold: {@link MAX_LIVE_MEASURED_AGE_MS} (3 hours).
+ */
 export function isStationFreshForLiveCurrent(
   station: { timestamp?: string | null } | null | undefined,
   nowMs = Date.now()
@@ -418,6 +435,10 @@ export function isStationFreshForLiveCurrent(
   return Number.isFinite(ts) && nowMs - ts <= MAX_LIVE_MEASURED_AGE_MS;
 }
 
+/**
+ * Filters OpenAQ locations to those with a fresh `datetimeLast` timestamp (≤24 h),
+ * then sorts them by ascending Haversine distance from `(lat, lng)`.
+ */
 export function selectFreshOpenAqLocations<
   T extends {
     id: number;
@@ -442,6 +463,11 @@ export function selectFreshOpenAqLocations<
     });
 }
 
+/**
+ * Selects the most-recent valid PM2.5 measurement from an OpenAQ `/latest` response.
+ * Filters out negative values, implausible spikes (>2000 µg/m³), and stale readings (>24 h).
+ * @returns The freshest matching result, or `null` if none qualify.
+ */
 export function selectNewestValidPm25Reading<
   T extends {
     sensorsId?: number;
@@ -532,6 +558,12 @@ async function fetchNearestOpenAqStations(lat: number, lng: number): Promise<Sta
   });
 }
 
+/**
+ * Primary data-fetching entry point: retrieves live PM2.5 from OpenAQ, Open-Meteo forecast,
+ * and reverse-geocodes the city name. Falls back to the demo smog seed when API keys are
+ * absent or `forceDemo` / `DEMO_MODE` is active.
+ * Results are LRU-cached (15 min) and in-flight requests are coalesced.
+ */
 export async function getAirQualityAndForecast(
   lat: number,
   lng: number,
@@ -715,6 +747,11 @@ export async function getAirQualityAndForecast(
   });
 }
 
+/**
+ * Returns hacks from `hacks.json` whose cost tier is within the household's budget
+ * and that are relevant to at least one member's age group or health conditions.
+ * Results are sorted: free first, then low, then medium cost.
+ */
 export function getFilteredHacks(profile: HouseholdProfile): HackEntry[] {
   const all = loadHacksLibrary();
   const budgetRank: Record<HouseholdProfile['budgetTier'], number> = {

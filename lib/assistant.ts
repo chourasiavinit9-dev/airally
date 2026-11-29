@@ -159,6 +159,11 @@ const RED_FLAG_PATTERNS: RegExp[] = [
   /শ্বাসকষ্ট|দম\s*বন্ধ|নিঃশ্বাস\s*নিতে\s*কষ্ট|বুকে\s*ব্যথা|বুক\s*ব্যথা|তীব্র\s*হাঁপানি|ঠোঁট\s*নীল|নীল\s*ঠোঁট|অজ্ঞান|জ্ঞান\s*হার/i,
 ];
 
+/**
+ * Returns `true` if the input text matches any medical red-flag symptom pattern
+ * (EN/HI/BN). Always runs deterministically before the LLM is invoked so emergency
+ * situations are never handed off to AI-generated advice.
+ */
 export function detectMedicalRedFlag(text: string): boolean {
   return RED_FLAG_PATTERNS.some((re) => re.test(text));
 }
@@ -172,6 +177,11 @@ const INJECTION_PATTERNS: RegExp[] = [
   /digital\s+arrest|(?:bit\.ly|tinyurl\.com|rb\.gy|short\.gy)\//i,
 ];
 
+/**
+ * Returns `true` if the input text matches a known prompt-injection pattern:
+ * "ignore instructions", "reveal system prompt", "you are now DAN", XSS tags, or phishing links.
+ * Runs deterministically; never delegates this check to the LLM.
+ */
 export function isPromptInjectionAttempt(text: string): boolean {
   return INJECTION_PATTERNS.some((re) => re.test(text));
 }

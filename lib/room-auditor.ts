@@ -16,6 +16,7 @@ import {
 
 let cachedRoomFeatures: RoomFeatureDefinition[] | null = null;
 
+/** Loads and validates `data/room_features.json` once; subsequent calls return the cached allowlist. */
 export function loadRoomFeaturesAllowlist(): RoomFeatureDefinition[] {
   if (!cachedRoomFeatures) {
     const fullPath = path.resolve(process.cwd(), 'data/room_features.json');
@@ -161,6 +162,11 @@ function buildPromptWithAllowlist(allowlist: RoomFeatureDefinition[]): string {
   return `${ROOM_AUDITOR_VISION_PROMPT}\n\nALLOWED feature_id LIST:\n${allowedListText}`;
 }
 
+/**
+ * Extracts and parses a JSON `{ features: [...] }` object from raw LLM text output.
+ * Tolerates markdown code fences and leading/trailing whitespace.
+ * @throws {Error} when no valid JSON object or `features` array is found.
+ */
 export function parseVisionJson(rawText: string): unknown[] {
   const trimmed = rawText.trim();
   const fenced = trimmed.match(/```(?:json)?\s*([\s\S]*?)```/i);
@@ -173,6 +179,12 @@ export function parseVisionJson(rawText: string): unknown[] {
   return parsed.features;
 }
 
+/**
+ * Analyses a room photo using the configured vision LLM (Anthropic / Gemini),
+ * or falls back to demo fixture data when no key is present or `sampleId` is provided.
+ * Detected features are strictly validated against the `data/room_features.json` allowlist
+ * before being mapped to actionable ₹0-first fixes.
+ */
 export async function auditRoomPhoto(params: {
   buffer?: Buffer;
   mimeType?: 'image/jpeg' | 'image/png';

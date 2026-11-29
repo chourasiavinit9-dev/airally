@@ -45,6 +45,12 @@ const CROSS_LINGUAL_TERMS: Array<[RegExp, string]> = [
   [/यात्रा|सफर|बस|स्कूटर|বাড়ি|যাতায়াত|বাস|স্কুটার/g, 'commute transit bus car'],
 ];
 
+/**
+ * Tokenizes free text for TF-IDF retrieval.
+ * - Lowercases and applies cross-lingual synonym expansion (EN/HI/BN air-quality terms).
+ * - Normalises "pm 2.5" / "pm2.5" variants to `pm25`.
+ * - Strips punctuation and removes stopwords; min token length 2.
+ */
 export function tokenizeForRetrieval(text: string): string[] {
   let enriched = text.toLowerCase();
   for (const [regex, mapped] of CROSS_LINGUAL_TERMS) {
@@ -127,6 +133,7 @@ export function scoreTfIdf<T>(
 
 let cachedGuidanceEntries: GuidanceEntry[] | null = null;
 
+/** Loads and validates `data/guidance.json` once; subsequent calls return the cached array. */
 export function loadGuidanceEntries(): GuidanceEntry[] {
   if (cachedGuidanceEntries) return cachedGuidanceEntries;
   const fullPath = path.resolve(process.cwd(), 'data/guidance.json');
@@ -136,10 +143,18 @@ export function loadGuidanceEntries(): GuidanceEntry[] {
   return cachedGuidanceEntries;
 }
 
+/** Clears the in-memory guidance cache (intended for unit tests that reload fixtures). */
 export function clearGuidanceCache(): void {
   cachedGuidanceEntries = null;
 }
 
+/**
+ * Top-level retrieval entry point for the Ask assistant.
+ * Runs TF-IDF over both `data/guidance.json` and `hacks.json`,
+ * returning the top-K matches from each corpus for context injection.
+ * @param query - Raw user question (EN/HI/BN supported).
+ * @param options - `guidanceTopK` (default 3) and `hacksTopK` (default 2).
+ */
 export function retrieveContextMatches(
   query: string,
   options?: { guidanceTopK?: number; hacksTopK?: number }
