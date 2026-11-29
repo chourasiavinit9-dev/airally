@@ -24,9 +24,14 @@ import { roundCoordinate } from '../lib/constants.ts';
 import { safeJsonParse } from '../lib/json.ts';
 import {
   AirQualitySnapshotSchema,
+  AiStatusPayloadSchema,
   AqiStandardSchema,
+  CommunityDemoDataSchema,
   DailyPlanResponseSchema,
+  HackEntrySchema,
   HouseholdProfileSchema,
+  OfflineGuidanceSchema,
+  ReverseGeocodeSchema,
   ThemeModeSchema,
   type AirQualitySnapshot,
   type AqiStandard,
@@ -42,6 +47,7 @@ import { OnboardingModal } from './components/OnboardingModal.tsx';
 import { OfflineBanner } from './components/OfflineBanner.tsx';
 import { PWAInstallButton } from './components/PWAInstallButton.tsx';
 import { TelemetryBentoGrid } from './components/widgets/TelemetryBentoGrid.tsx';
+import { fetchValidatedJson, writeStorageJson } from './lib/browserApis.ts';
 
 // Code-split secondary views & modals so First Load JS stays lean and Leaflet/Room assets defer until opened.
 const DailyPlanView = lazy(() =>
@@ -86,7 +92,6 @@ import {
   readOfflineCache,
   useOnlineStatus,
   writeOfflineCache,
-  type OfflineGuidance,
 } from './lib/offlineCache.ts';
 
 type TabId = 'widgets' | 'plan' | 'ask' | 'routes' | 'map' | 'room' | 'hacks' | 'community';
@@ -186,13 +191,9 @@ export default function App() {
 
   // Persist No-Cost, Data-Saver & AQI-Standard toggles
   useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_NOCOST_KEY, JSON.stringify(noCostOnly));
-      localStorage.setItem(DATA_SAVER_KEY, JSON.stringify(dataSaver));
-      localStorage.setItem(STORAGE_AQI_STANDARD_KEY, JSON.stringify(aqiStandard));
-    } catch {
-      // ignore storage quota
-    }
+    writeStorageJson(STORAGE_NOCOST_KEY, noCostOnly);
+    writeStorageJson(DATA_SAVER_KEY, dataSaver);
+    writeStorageJson(STORAGE_AQI_STANDARD_KEY, aqiStandard);
   }, [noCostOnly, dataSaver, aqiStandard]);
 
   // Keep today's habit entry synchronized with completed plan actions, quick-logged habits, and active pledges
@@ -220,44 +221,32 @@ export default function App() {
     root.classList.remove('dark', 'high-contrast');
     if (themeMode === 'dark') root.classList.add('dark');
     if (themeMode === 'high-contrast') root.classList.add('high-contrast');
-    try {
-      localStorage.setItem(STORAGE_THEME_KEY, JSON.stringify(themeMode));
-    } catch {
-      // ignore storage quota
-    }
+    writeStorageJson(STORAGE_THEME_KEY, themeMode);
   }, [themeMode]);
 
   useEffect(() => {
-    fetch('/api/hacks')
-      .then((r) => r.json())
-      .then((d: { hacks?: HackEntry[] }) => {
-        if (Array.isArray(d.hacks)) {
-          setHacks(d.hacks);
-          writeOfflineCache({ hacks: d.hacks });
+    void fetchValidatedJson('/api/hacks', z.object({ hacks: z.array(HackEntrySchema) })).then(
+      (data) => {
+        if (data) {
+          setHacks(data.hacks);
+          writeOfflineCache({ hacks: data.hacks });
         }
-      })
-      .catch(() => {});
+      },
+    );
 
-    fetch('/api/guidance')
-      .then((r) => r.json())
-      .then((g: OfflineGuidance) => {
-        if (g && g.version) {
-          writeOfflineCache({ guidance: g });
-        }
-      })
-      .catch(() => {});
+    void fetchValidatedJson('/api/guidance', OfflineGuidanceSchema).then((guidance) => {
+      if (guidance) {
+        writeOfflineCache({ guidance });
+      }
+    });
 
-    fetch('/api/community')
-      .then((r) => r.json())
-      .then((d: CommunityDemoData) => setCommunity(d))
-      .catch(() => {});
+    void fetchValidatedJson('/api/community', CommunityDemoDataSchema).then((data) => {
+      if (data) setCommunity(data);
+    });
 
-    fetch('/api/ai-status')
-      .then((r) => (r.ok ? r.json() : null))
-      .then((s: AiStatusChipData | null) => {
-        if (s && typeof s.enabled === 'boolean') setAiStatus(s);
-      })
-      .catch(() => {});
+    void fetchValidatedJson('/api/ai-status', AiStatusPayloadSchema).then((status) => {
+      if (status) setAiStatus(status);
+    });
   }, []);
 
   const fetchPlanAndAir = useCallback(
@@ -357,16 +346,12 @@ export default function App() {
           const lng = roundCoordinate(pos.coords.longitude);
           let city = `My Location (${lat.toFixed(2)}, ${lng.toFixed(2)})`;
           let pincode = profile.pincode === '713301' ? '' : profile.pincode;
-          try {
-            const resp = await fetch(`/api/reverse-geocode?lat=${lat}&lng=${lng}`);
-            if (resp.ok) {
-              const rev = (await resp.json()) as { city?: string; pincode?: string };
-              if (rev.city) city = rev.city;
-              if (rev.pincode) pincode = rev.pincode;
-            }
-          } catch {
-            // keep coordinate label fallback
-          }
+          const rev = await fetchValidatedJson(
+            `/api/reverse-geocode?lat=${lat}&lng=${lng}`,
+            ReverseGeocodeSchema.pick({ city: true, pincode: true }).partial(),
+          );
+          if (rev?.city) city = rev.city;
+          if (rev?.pincode) pincode = rev.pincode;
           const updated: HouseholdProfile = { ...profile, city, pincode, lat, lng };
           setForceDemo(false);
           applySavedLiveProfile(updated);
@@ -476,14 +461,10 @@ export default function App() {
         ...prev,
         [axis]: Math.min(5, (prev[axis] ?? 0) + 1),
       };
-      try {
-        localStorage.setItem(
-          'airally_quick_habits_v1',
-          JSON.stringify({ date: formatIsoDate(new Date()), axes: next }),
-        );
-      } catch {
-        // ignore storage quota
-      }
+      writeStorageJson('airally_quick_habits_v1', {
+        date: formatIsoDate(new Date()),
+        axes: next,
+      });
       return next;
     });
   }, []);

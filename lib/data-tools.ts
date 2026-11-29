@@ -22,6 +22,7 @@ import {
 } from './constants.ts';
 import { aqiToLevel, pm25ToUsAqi } from './exposure.ts';
 import { makeCacheKey } from './hash.ts';
+import { logger, summarizeError } from './logger.ts';
 import { withCoalescing } from './lruCache.ts';
 import {
   AirQualitySnapshotSchema,
@@ -29,6 +30,7 @@ import {
   DemoSmogSeedSchema,
   GeocodeResultSchema,
   HackEntrySchema,
+  ReverseGeocodeSchema,
   StationReadingSchema,
   type AirQualitySnapshot,
   type CommunityDemoData,
@@ -139,14 +141,6 @@ const NominatimReverseSchema = z.object({
     .optional(),
 });
 
-const ReverseGeocodeSchema = z.object({
-  city: z.string(),
-  admin1: z.string().optional(),
-  pincode: z.string(),
-  lat: z.number(),
-  lng: z.number(),
-});
-
 /**
  * Reverse-geocodes GPS coordinates into a human-readable city, state, and pincode via Nominatim.
  */
@@ -183,7 +177,13 @@ export async function reverseGeocodeCoords(
       const out = { city, admin1, pincode, lat, lng };
       cacheSet(cacheKey, out, REVGEO_CACHE_TTL_MS);
       return out;
-    } catch {
+    } catch (err: unknown) {
+      if (!process.env.VITEST) {
+        logger.warn(
+          '[revgeo] Nominatim lookup failed, using coordinate label:',
+          summarizeError(err),
+        );
+      }
       return {
         city: `My Location (${lat.toFixed(2)}, ${lng.toFixed(2)})`,
         pincode: '',
@@ -231,8 +231,13 @@ export async function searchCities(
           cacheSet(cacheKey, mapped, GEOCODE_CACHE_TTL_MS);
           return { results: mapped, demoMode: false };
         }
-      } catch {
-        // Fall back to curated city list below
+      } catch (err: unknown) {
+        if (!process.env.VITEST) {
+          logger.warn(
+            '[geocode] upstream search failed, using curated cities:',
+            summarizeError(err),
+          );
+        }
       }
     }
 
@@ -589,8 +594,10 @@ async function fetchNearestOpenAqStations(lat: number, lng: number): Promise<Sta
                 timestamp: match.datetime?.utc ?? new Date().toISOString(),
               };
             }
-          } catch {
-            // Skip single station timeout cleanly
+          } catch (err: unknown) {
+            if (!process.env.VITEST) {
+              logger.warn('[openaq] station /latest skipped:', summarizeError(err));
+            }
           }
           return null;
         }),
@@ -600,7 +607,10 @@ async function fetchNearestOpenAqStations(lat: number, lng: number): Promise<Sta
       readings.sort((a, b) => a.distanceKm - b.distanceKm);
       cacheSet(cacheKey, readings, OPENAQ_CACHE_TTL_MS);
       return readings;
-    } catch {
+    } catch (err: unknown) {
+      if (!process.env.VITEST) {
+        logger.warn('[openaq] station discovery failed:', summarizeError(err));
+      }
       return [];
     }
   });
@@ -653,7 +663,13 @@ export async function getAirQualityAndForecast(
             weatherData: parsed,
             inversionProxyUsed: hasAnyBlh ? 'boundary_layer_height' : 'temp_wind_proxy',
           };
-        } catch {
+        } catch (blhErr: unknown) {
+          if (!process.env.VITEST) {
+            logger.warn(
+              '[weather] BLH fetch failed, retrying without BLH:',
+              summarizeError(blhErr),
+            );
+          }
           try {
             const rawW = await fetchJsonWithTimeoutRetry(
               `${baseWeatherUrl}&hourly=${weatherVarsFallback}`,
@@ -665,8 +681,11 @@ export async function getAirQualityAndForecast(
               weatherData: OpenMeteoForecastSchema.parse(rawW),
               inversionProxyUsed: 'temp_wind_proxy',
             };
-          } catch {
+          } catch (fallbackErr: unknown) {
             // Do not discard live air-quality readings when weather endpoint returns transient 503.
+            if (!process.env.VITEST) {
+              logger.warn('[weather] fallback fetch unavailable:', summarizeError(fallbackErr));
+            }
             return { weatherData: null, inversionProxyUsed: 'temp_wind_proxy' };
           }
         }

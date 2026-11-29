@@ -1,7 +1,8 @@
 /**
- * Small typed runtime guards for non-standard / browser-prefixed DOM APIs
- * (Web Speech API, iOS PWA standalone flag) so view components avoid scattered `as unknown as` casts.
+ * Small typed runtime guards for non-standard / browser-prefixed DOM APIs,
+ * localStorage safe writes, clipboard fallback, and schema-validated client fetches.
  */
+import type { z } from 'zod';
 
 export interface BrowserSpeechRecognitionEventLike {
   resultIndex?: number;
@@ -64,4 +65,31 @@ export async function copyTextToClipboard(text: string): Promise<boolean> {
   const copied = document.execCommand('copy');
   document.body.removeChild(textarea);
   return copied;
+}
+
+/** Writes JSON to `localStorage`, returning `false` cleanly if storage quota/sandbox forbids writes. */
+export function writeStorageJson(key: string, value: unknown): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Fetches a JSON endpoint and validates it against a Zod schema.
+ * Returns `null` on network errors, non-OK HTTP responses, or schema mismatch.
+ */
+export async function fetchValidatedJson<T>(url: string, schema: z.ZodType<T>): Promise<T | null> {
+  try {
+    const resp = await fetch(url);
+    if (!resp.ok) return null;
+    const raw: unknown = await resp.json();
+    const parsed = schema.safeParse(raw);
+    return parsed.success ? parsed.data : null;
+  } catch {
+    return null;
+  }
 }

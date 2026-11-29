@@ -356,3 +356,49 @@ export const OfflineCacheBundleSchema = z.object({
   locationKey: z.string().optional(),
 });
 export type OfflineCacheBundle = z.infer<typeof OfflineCacheBundleSchema>;
+
+export const ReverseGeocodeSchema = z.object({
+  city: z.string(),
+  admin1: z.string().optional(),
+  pincode: z.string(),
+  lat: z.number(),
+  lng: z.number(),
+});
+export type ReverseGeocodeResult = z.infer<typeof ReverseGeocodeSchema>;
+
+export const AiStatusPayloadSchema = z.object({
+  enabled: z.boolean(),
+  provider: z.enum(['anthropic', 'gemini', 'none']),
+  features: z.object({
+    planExplainer: z.boolean(),
+    roomVision: z.boolean(),
+    assistant: z.boolean(),
+  }),
+});
+export type AiStatusPayload = z.infer<typeof AiStatusPayloadSchema>;
+
+export const AssistantWhyItemSchema = z.object({
+  kind: z.enum(['data', 'rule', 'guidance', 'hack']),
+  ref: z.string(),
+});
+export type AssistantWhyItem = z.infer<typeof AssistantWhyItemSchema>;
+
+export const AssistantSourceItemSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  url: z.string(),
+  verified: z.boolean(),
+});
+export type AssistantSourceItem = z.infer<typeof AssistantSourceItemSchema>;
+
+export const AssistantResponsePayloadSchema = z.object({
+  answer: z.string(),
+  reply: z.string(),
+  why: z.array(AssistantWhyItemSchema),
+  sources: z.array(AssistantSourceItemSchema),
+  mode: z.enum(['llm', 'retrieval']),
+  isLive: z.boolean(),
+  updatedAt: z.string(),
+  disclaimer: z.string(),
+});
+export type AssistantResponsePayload = z.infer<typeof AssistantResponsePayloadSchema>;

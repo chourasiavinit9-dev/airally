@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { loadHacksLibrary } from './data-tools.ts';
 import { extractJsonObject } from './json.ts';
 import { generateLlmVision, type ProviderOptions } from './llm/provider.ts';
+import { logger, summarizeError } from './logger.ts';
 import { ROOM_AUDITOR_VISION_PROMPT, verifyNumericGrounding } from './prompts/system.ts';
 import {
   DetectedRoomFeatureSchema,
@@ -227,7 +228,10 @@ export async function auditRoomPhoto(params: {
             detected = filtered;
             provider = visionResult.provider;
           }
-        } catch {
+        } catch (err: unknown) {
+          if (!process.env.VITEST) {
+            logger.warn('[room-audit] Vision JSON fallback:', summarizeError(err));
+          }
           detected = [];
         }
       }

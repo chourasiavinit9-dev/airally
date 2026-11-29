@@ -16,6 +16,7 @@ import { getAirQualityAndForecast, getFilteredHacks } from './data-tools.ts';
 import { calculateExposureReceipt, indiaAqiCategoryLabel, pm25ToIndiaAqi } from './exposure.ts';
 import { extractJsonObject } from './json.ts';
 import { generateLlmText, selectLlmProvider, type ProviderOptions } from './llm/provider.ts';
+import { logger, summarizeError } from './logger.ts';
 import { makeCacheKey } from './hash.ts';
 import { LruCache, withCoalescing } from './lruCache.ts';
 import { buildRuleBasedPlan } from './plan-engine.ts';
@@ -35,11 +36,15 @@ import {
   LanguageSchema,
   WindowSealSchema,
   type AirQualitySnapshot,
+  type AssistantResponsePayload,
+  type AssistantSourceItem,
+  type AssistantWhyItem,
   type DailyPlanResponse,
   type HackEntry,
   type HouseholdProfile,
   type Language,
 } from './types.ts';
+export type { AssistantResponsePayload, AssistantSourceItem, AssistantWhyItem };
 import { stripControlChars } from '../server/security.ts';
 
 export const AssistantTurnSchema = z.object({
@@ -129,29 +134,6 @@ export const AssistantRequestSchema = z.object({
   lng: OptionalLngSchema,
   forceDemo: z.boolean().nullish().transform(Boolean),
 });
-
-export interface AssistantWhyItem {
-  kind: 'data' | 'rule' | 'guidance' | 'hack';
-  ref: string;
-}
-
-export interface AssistantSourceItem {
-  id: string;
-  name: string;
-  url: string;
-  verified: boolean;
-}
-
-export interface AssistantResponsePayload {
-  answer: string;
-  reply: string;
-  why: AssistantWhyItem[];
-  sources: AssistantSourceItem[];
-  mode: 'llm' | 'retrieval';
-  isLive: boolean;
-  updatedAt: string;
-  disclaimer: string;
-}
 
 const LlmAssistantJsonSchema = z.object({
   answer: z.string().min(3).max(1600),
@@ -582,8 +564,10 @@ STRICT RULES:
           if (useCache) assistantCache.set(cacheKey, payload);
           return payload;
         }
-      } catch {
-        // Fall through cleanly to retrieval template
+      } catch (err: unknown) {
+        if (!process.env.VITEST) {
+          logger.warn('[assistant] LLM JSON/grounding fallback:', summarizeError(err));
+        }
       }
     }
 

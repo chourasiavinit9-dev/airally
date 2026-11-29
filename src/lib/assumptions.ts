@@ -455,6 +455,11 @@ export const COMMUNITY_ACTION_FACTORS: Record<
 
 export type CommunityActionKey = keyof typeof COMMUNITY_ACTION_FACTORS;
 
+/** Runtime type guard verifying whether a pledge actionKey maps to a defined community factor. */
+export function isCommunityActionKey(key: string): key is CommunityActionKey {
+  return Object.hasOwn(COMMUNITY_ACTION_FACTORS, key);
+}
+
 export const ASSUMPTION_ROWS: AssumptionDisplayRow[] = [
   {
     id: 'who_2021_pm25',

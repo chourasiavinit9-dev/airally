@@ -6,6 +6,7 @@ import {
   type OfflineCacheBundle,
   type OfflineGuidance,
 } from '../../lib/types.ts';
+import { writeStorageJson } from './browserApis.ts';
 
 export type { OfflineCacheBundle, OfflineGuidance };
 
@@ -29,7 +30,7 @@ export function writeOfflineCache(partial: Partial<OfflineCacheBundle>): Offline
       savedAtIso: partial.savedAtIso ?? new Date().toISOString(),
       locationKey: partial.locationKey !== undefined ? partial.locationKey : existing?.locationKey,
     };
-    localStorage.setItem(OFFLINE_CACHE_KEY, JSON.stringify(next));
+    if (!writeStorageJson(OFFLINE_CACHE_KEY, next)) return null;
     return next;
   } catch {
     return null;

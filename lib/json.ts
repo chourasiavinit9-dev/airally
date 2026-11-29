@@ -31,6 +31,7 @@ export function safeJsonParse<T>(raw: string, schema: z.ZodType<T>): T | null {
     const parsed = schema.safeParse(rawParsed);
     return parsed.success ? parsed.data : null;
   } catch {
+    // Malformed JSON is converted into a typed `null` fallback for safe storage readers.
     return null;
   }
 }

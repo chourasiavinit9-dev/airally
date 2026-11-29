@@ -1,13 +1,18 @@
 import { useEffect, useState } from 'react';
 import { Crosshair, MapPin, Plus, Search, Sparkles, Trash2, X } from 'lucide-react';
+import { z } from 'zod';
 import { roundCoordinate } from '../../lib/constants.ts';
-import type {
-  GeocodeResult,
-  HouseholdMember,
-  HouseholdProfile,
-  Language,
+import {
+  GeocodeResultSchema,
+  HouseholdProfileSchema,
+  ReverseGeocodeSchema,
+  type GeocodeResult,
+  type HouseholdMember,
+  type HouseholdProfile,
+  type Language,
 } from '../../lib/types.ts';
 import type { I18nDict } from '../i18n/index.ts';
+import { fetchValidatedJson } from '../lib/browserApis.ts';
 
 interface OnboardingModalProps {
   initialProfile: HouseholdProfile | null;
@@ -65,13 +70,11 @@ export function OnboardingModal({
     }
     setSearching(true);
     try {
-      const resp = await fetch(`/api/geocode?q=${encodeURIComponent(query.trim())}`);
-      if (resp.ok) {
-        const data = (await resp.json()) as { results: GeocodeResult[] };
-        setSearchResults(data.results ?? []);
-      }
-    } catch {
-      setSearchResults([]);
+      const data = await fetchValidatedJson(
+        `/api/geocode?q=${encodeURIComponent(query.trim())}`,
+        z.object({ results: z.array(GeocodeResultSchema) }),
+      );
+      setSearchResults(data?.results ?? []);
     } finally {
       setSearching(false);
     }
@@ -82,16 +85,12 @@ export function OnboardingModal({
     const lng = roundCoordinate(rawLng);
     let resolvedLabel = `My Location (${lat.toFixed(2)}, ${lng.toFixed(2)})`;
     let resolvedPin = '';
-    try {
-      const revResp = await fetch(`/api/reverse-geocode?lat=${lat}&lng=${lng}`);
-      if (revResp.ok) {
-        const rev = (await revResp.json()) as { city?: string; pincode?: string };
-        if (rev.city) resolvedLabel = rev.city;
-        if (rev.pincode) resolvedPin = rev.pincode;
-      }
-    } catch {
-      // fall back cleanly to coordinates label
-    }
+    const rev = await fetchValidatedJson(
+      `/api/reverse-geocode?lat=${lat}&lng=${lng}`,
+      ReverseGeocodeSchema.pick({ city: true, pincode: true }).partial(),
+    );
+    if (rev?.city) resolvedLabel = rev.city;
+    if (rev?.pincode) resolvedPin = rev.pincode;
     setProfile((p) => ({
       ...p,
       city: resolvedLabel,
@@ -151,14 +150,14 @@ export function OnboardingModal({
   const handleLoadDemoFamily = async () => {
     setLoadingDemo(true);
     try {
-      const resp = await fetch('/api/demo-family');
-      if (resp.ok) {
-        const data = (await resp.json()) as { profile: HouseholdProfile };
+      const data = await fetchValidatedJson(
+        '/api/demo-family',
+        z.object({ profile: HouseholdProfileSchema }),
+      );
+      if (data) {
         onSave({ ...data.profile, language: profile.language }, true);
         return;
       }
-    } catch {
-      // fallback to local default
     } finally {
       setLoadingDemo(false);
     }

@@ -4,17 +4,10 @@
  * Never displays model names or API key details.
  */
 import { Sparkles, ShieldCheck } from 'lucide-react';
+import type { AiStatusPayload } from '../../lib/types.ts';
 import type { I18nDict } from '../i18n/index.ts';
 
-export interface AiStatusChipData {
-  enabled: boolean;
-  provider: 'anthropic' | 'gemini' | 'none';
-  features: {
-    planExplainer: boolean;
-    roomVision: boolean;
-    assistant: boolean;
-  };
-}
+export type AiStatusChipData = AiStatusPayload;
 
 interface AiStatusChipProps {
   status: AiStatusChipData | null;

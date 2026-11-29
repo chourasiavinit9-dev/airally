@@ -15,7 +15,7 @@ import {
   X,
 } from 'lucide-react';
 import { COPY_FEEDBACK_MS } from '../../lib/constants.ts';
-import type { CommunityActionKey } from '../lib/assumptions.ts';
+import { isCommunityActionKey } from '../lib/assumptions.ts';
 import { copyTextToClipboard } from '../lib/browserApis.ts';
 import { computeDualLedger } from '../lib/impactEngine.ts';
 import type { CommunityDemoData, DailyPlanResponse, HouseholdProfile } from '../../lib/types.ts';
@@ -62,12 +62,15 @@ export function CommunityLedgerView({
 
   const ledger = useMemo(() => {
     const pledges = community?.pledges ?? [];
-    const actionsForLedger = pledges.map((p) => {
+    const actionsForLedger = pledges.flatMap((p) => {
+      if (!isCommunityActionKey(p.actionKey)) return [];
       const joined = joinedPledgeIds.includes(p.id);
-      return {
-        actionKey: p.actionKey as CommunityActionKey,
-        count: p.participants + (joined ? 1 : 0),
-      };
+      return [
+        {
+          actionKey: p.actionKey,
+          count: p.participants + (joined ? 1 : 0),
+        },
+      ];
     });
 
     return computeDualLedger({

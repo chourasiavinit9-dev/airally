@@ -61,3 +61,56 @@ export class LlmGroundingError extends AirAllyError {
     this.name = 'LlmGroundingError';
   }
 }
+
+export interface HttpErrorMapping {
+  status: number;
+  body: { error: string; rule?: string };
+  headers?: Record<string, string>;
+  shouldLogUnhandled: boolean;
+}
+
+/**
+ * Maps typed domain errors (`AirAllyError` subclasses) and Express 4xx parse errors
+ * onto uniform HTTP status codes, safe JSON bodies, and headers in one place.
+ */
+export function toHttpErrorResponse(err: unknown): HttpErrorMapping {
+  if (err instanceof SecurityViolationError) {
+    return {
+      status: err.status,
+      body: { error: err.message, rule: err.rule },
+      shouldLogUnhandled: false,
+    };
+  }
+  if (err instanceof RateLimitError) {
+    return {
+      status: err.status,
+      headers: { 'Retry-After': String(err.retryAfterSecs) },
+      body: { error: err.message },
+      shouldLogUnhandled: false,
+    };
+  }
+  if (err instanceof AirAllyError) {
+    return {
+      status: err.status,
+      body: { error: err.message },
+      shouldLogUnhandled: false,
+    };
+  }
+
+  const candidateStatus =
+    err && typeof err === 'object' && 'status' in err
+      ? (err as { status?: unknown }).status
+      : undefined;
+  const status =
+    typeof candidateStatus === 'number' && candidateStatus >= 400 && candidateStatus < 500
+      ? candidateStatus
+      : 500;
+
+  return {
+    status,
+    body: {
+      error: status === 500 ? 'Something went wrong. Please try again.' : 'Invalid request.',
+    },
+    shouldLogUnhandled: status === 500,
+  };
+}

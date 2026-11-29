@@ -20,14 +20,20 @@ import {
   Volume2,
   VolumeX,
 } from 'lucide-react';
+import { z } from 'zod';
 import type { I18nDict } from '../i18n/index.ts';
 import { copyTextToClipboard } from '../lib/browserApis.ts';
-import type {
-  AirQualitySnapshot,
-  DailyPlanResponse,
-  HouseholdProfile,
-  Language,
+import {
+  AssistantResponsePayloadSchema,
+  type AirQualitySnapshot,
+  type DailyPlanResponse,
+  type HouseholdProfile,
+  type Language,
 } from '../../lib/types.ts';
+
+const AssistantApiJsonSchema = AssistantResponsePayloadSchema.partial().extend({
+  error: z.string().optional(),
+});
 import {
   conversationReducer,
   initialConversationState,
@@ -245,17 +251,9 @@ export function VoiceChatView({ profile, airQuality, dict, isOnline = true }: Vo
           return;
         }
 
-        const data = (await res.json()) as {
-          answer?: string;
-          reply?: string;
-          why?: Array<{ kind: string; ref: string }>;
-          sources?: Array<{ id: string; name: string; url: string; verified: boolean }>;
-          mode?: 'llm' | 'retrieval';
-          isLive?: boolean;
-          updatedAt?: string;
-          disclaimer?: string;
-          error?: string;
-        };
+        const rawJson: unknown = await res.json();
+        const parsedResp = AssistantApiJsonSchema.safeParse(rawJson);
+        const data = parsedResp.success ? parsedResp.data : {};
 
         if (!res.ok) {
           dispatch({

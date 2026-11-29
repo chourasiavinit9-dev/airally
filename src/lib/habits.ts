@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { MS_PER_DAY } from '../../lib/constants.ts';
 import { safeJsonParse } from '../../lib/json.ts';
+import { writeStorageJson } from './browserApis.ts';
 
 const DEFAULT_HEATMAP_DAYS = 35;
 const MAX_STREAK_LOOKBACK_DAYS = 365;
@@ -68,14 +69,9 @@ export function readHabitLogFromStorage(): HabitLog {
 }
 
 export function writeHabitLogToStorage(log: HabitLog): void {
-  if (typeof window === 'undefined') return;
   const validated = HabitLogSchema.safeParse(log);
   if (!validated.success) return;
-  try {
-    localStorage.setItem(STORAGE_HABIT_LOG_KEY, JSON.stringify(validated.data));
-  } catch {
-    // ignore storage quota errors
-  }
+  writeStorageJson(STORAGE_HABIT_LOG_KEY, validated.data);
 }
 
 /**

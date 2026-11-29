@@ -10,7 +10,10 @@
  */
 import { GoogleGenAI, Type, type FunctionDeclaration } from '@google/genai';
 import { withTimeoutAndRetry } from '../async.ts';
+import { logger, summarizeError } from '../logger.ts';
+import type { AiStatusPayload } from '../types.ts';
 
+export type { AiStatusPayload };
 export type LlmProvider = 'anthropic' | 'gemini' | 'none';
 
 export type LlmResult =
@@ -25,16 +28,6 @@ export type LlmResult =
       readonly provider: LlmProvider;
       readonly error: string;
     };
-
-export interface AiStatusPayload {
-  enabled: boolean;
-  provider: LlmProvider;
-  features: {
-    planExplainer: boolean;
-    roomVision: boolean;
-    assistant: boolean;
-  };
-}
 
 export interface ToolSpec {
   name: string;
@@ -257,8 +250,12 @@ export async function generateLlmText(
       retryDelayMs,
     );
     return { ok: true, text, provider };
-  } catch {
-    return { ok: false, text: '', provider, error: 'LLM request failed' };
+  } catch (err: unknown) {
+    const detail = summarizeError(err);
+    if (!process.env.VITEST) {
+      logger.warn(`[llm:${provider}] text generation fallback:`, detail);
+    }
+    return { ok: false, text: '', provider, error: detail };
   }
 }
 
@@ -405,8 +402,12 @@ export async function generateLlmWithTools(
     }
 
     return { ok: false, text: '', provider, error: 'Max tool rounds exceeded' };
-  } catch {
-    return { ok: false, text: '', provider, error: 'LLM tool call failed' };
+  } catch (err: unknown) {
+    const detail = summarizeError(err);
+    if (!process.env.VITEST) {
+      logger.warn(`[llm:${provider}] tool-calling fallback:`, detail);
+    }
+    return { ok: false, text: '', provider, error: detail };
   }
 }
 
@@ -510,7 +511,11 @@ export async function generateLlmVision(
       retryDelayMs,
     );
     return { ok: true, text, provider };
-  } catch {
-    return { ok: false, text: '', provider, error: 'Vision request failed' };
+  } catch (err: unknown) {
+    const detail = summarizeError(err);
+    if (!process.env.VITEST) {
+      logger.warn(`[llm:${provider}] vision analysis fallback:`, detail);
+    }
+    return { ok: false, text: '', provider, error: detail };
   }
 }

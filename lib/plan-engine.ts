@@ -17,6 +17,7 @@ import {
   type ProviderOptions,
   type ToolSpec,
 } from './llm/provider.ts';
+import { logger, summarizeError } from './logger.ts';
 import { LruCache, withCoalescing } from './lruCache.ts';
 import {
   AIRALLY_SYSTEM_PROMPT,
@@ -526,7 +527,10 @@ async function runProviderPlan(
   try {
     const parsed = parseStrictLlmPayload(extractJsonObject(res.text));
     return { payload: parsed, provider: res.provider };
-  } catch {
+  } catch (err: unknown) {
+    if (!process.env.VITEST) {
+      logger.warn('[plan] LLM JSON fallback:', summarizeError(err));
+    }
     return { payload: null, provider: res.provider };
   }
 }

@@ -18,8 +18,8 @@ import {
   reverseGeocodeCoords,
   searchCities,
 } from './lib/data-tools.ts';
-import { AirAllyError, SecurityViolationError } from './lib/errors.ts';
-import { logger } from './lib/logger.ts';
+import { AirAllyError, toHttpErrorResponse, ValidationError } from './lib/errors.ts';
+import { logger, summarizeError } from './lib/logger.ts';
 import { answerWithAssistant, AssistantRequestSchema } from './lib/assistant.ts';
 import { guardFreeText } from './lib/inputGuard.ts';
 import { getAiStatus } from './lib/llm/provider.ts';
@@ -76,6 +76,22 @@ const SampleIdSchema = z
   .regex(/^[a-z0-9_-]{1,40}$/i)
   .optional();
 
+const RouteModeSchema = z.enum(['car', 'cycle', 'walk']).catch('car');
+
+const OpenRouteResponseSchema = z.object({
+  features: z
+    .array(
+      z.object({
+        properties: z
+          .object({
+            summary: z.object({ distance: z.number().optional() }).optional(),
+          })
+          .optional(),
+      }),
+    )
+    .optional(),
+});
+
 const ROUTE_PROFILES = {
   car: 'driving-car',
   cycle: 'cycling-regular',
@@ -120,20 +136,16 @@ const handlePhotoUpload: RequestHandler = (req, res, next) => {
 
 const errorHandler: ErrorRequestHandler = (err, _req, res, next) => {
   if (res.headersSent) return next(err);
-  if (err instanceof SecurityViolationError) {
-    return res.status(err.status).json({ error: err.message, rule: err.rule });
+  const mapped = toHttpErrorResponse(err);
+  if (mapped.shouldLogUnhandled) {
+    logger.error('[server] Unhandled error:', summarizeError(err));
   }
-  if (err instanceof AirAllyError) {
-    return res.status(err.status).json({ error: err.message });
+  if (mapped.headers) {
+    for (const [header, value] of Object.entries(mapped.headers)) {
+      res.setHeader(header, value);
+    }
   }
-  const status =
-    typeof err?.status === 'number' && err.status >= 400 && err.status < 500 ? err.status : 500;
-  if (status === 500) {
-    console.error('[server] Unhandled error:', err);
-  }
-  res.status(status).json({
-    error: status === 500 ? 'Something went wrong. Please try again.' : 'Invalid request.',
-  });
+  res.status(mapped.status).json(mapped.body);
 };
 
 export interface CreateAppOptions {
@@ -223,7 +235,8 @@ export async function createApp({ serveClient = true }: CreateAppOptions = {}) {
     try {
       res.setHeader('Cache-Control', `public, max-age=${GUIDANCE_CACHE_MAX_AGE_SECONDS}`);
       return res.json(loadGuidance());
-    } catch {
+    } catch (err: unknown) {
+      logger.warn('[guidance] unavailable:', summarizeError(err));
       return res.status(404).json({ error: 'Offline guidance file missing.' });
     }
   });
@@ -246,15 +259,10 @@ export async function createApp({ serveClient = true }: CreateAppOptions = {}) {
       const endLat = parseCoordinate(req.query.endLat, -90, 90);
       const endLng = parseCoordinate(req.query.endLng, -180, 180);
       if (startLat === null || startLng === null || endLat === null || endLng === null) {
-        return res
-          .status(400)
-          .json({ error: 'Valid startLat, startLng, endLat, endLng required.' });
+        throw new ValidationError('Valid startLat, startLng, endLat, endLng required.');
       }
 
-      const mode =
-        typeof req.query.mode === 'string' && Object.hasOwn(ROUTE_PROFILES, req.query.mode)
-          ? (req.query.mode as keyof typeof ROUTE_PROFILES)
-          : 'car';
+      const mode = RouteModeSchema.parse(req.query.mode);
 
       try {
         const url = `https://api.heigit.org/openrouteservice/v2/directions/${ROUTE_PROFILES[mode]}?start=${startLng},${startLat}&end=${endLng},${endLat}`;
@@ -265,15 +273,16 @@ export async function createApp({ serveClient = true }: CreateAppOptions = {}) {
         if (!resp.ok) {
           return res.json({ available: false, reason: 'Routing provider returned non-OK status.' });
         }
-        const data = (await resp.json()) as {
-          features?: Array<{ properties?: { summary?: { distance?: number } } }>;
-        };
-        const meters = data.features?.[0]?.properties?.summary?.distance;
+        const parsed = OpenRouteResponseSchema.safeParse(await resp.json());
+        const meters = parsed.success
+          ? parsed.data.features?.[0]?.properties?.summary?.distance
+          : undefined;
         if (typeof meters === 'number' && Number.isFinite(meters)) {
           return res.json({ available: true, distanceKm: Math.round((meters / 1000) * 10) / 10 });
         }
         return res.json({ available: false, reason: 'No route summary returned.' });
-      } catch {
+      } catch (err: unknown) {
+        logger.warn('[route-distance] upstream lookup failed:', summarizeError(err));
         return res.json({ available: false, reason: 'Routing request timed out.' });
       }
     }),
@@ -347,7 +356,7 @@ export async function createApp({ serveClient = true }: CreateAppOptions = {}) {
         const firstPath = parsed.error.issues[0]?.path.join('.') ?? '';
         const firstCode = parsed.error.issues[0]?.code;
         if (!process.env.VITEST) {
-          console.warn('[assistant] validation rejected:', firstPath, firstCode);
+          logger.warn('[assistant] validation rejected:', firstPath, firstCode ?? 'invalid');
         }
         const rawMsg = typeof req.body?.message === 'string' ? req.body.message.trim() : '';
         const friendlyError =
@@ -363,7 +372,9 @@ export async function createApp({ serveClient = true }: CreateAppOptions = {}) {
       try {
         const result = await answerWithAssistant(parsed.data);
         return res.json(result);
-      } catch {
+      } catch (err: unknown) {
+        if (err instanceof AirAllyError) throw err;
+        logger.error('[assistant] request failed:', summarizeError(err));
         return res.status(500).json({ error: 'Assistant request failed. Please try again.' });
       }
     }),
@@ -423,7 +434,7 @@ if (isEntryPoint) {
       });
     })
     .catch((err: unknown) => {
-      console.error('Failed to start server:', err);
+      logger.error('Failed to start server:', summarizeError(err));
       process.exit(1);
     });
 }

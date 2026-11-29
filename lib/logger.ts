@@ -1,8 +1,26 @@
 /**
  * Minimal structured logger helper for server-side diagnostics.
  * Routes output through allowed console levels (`info`, `warn`, `error`) so `no-console`
- * prohibits stray `console.log` calls in production code while preserving exact log formatting.
+ * prohibits stray `console.log` calls in production code while stripping URL query secrets
+ * and capping lengths so sensitive user data or credentials never reach logs.
  */
+
+const MAX_LOG_ERROR_CHARS = 160;
+
+/**
+ * Formats an unknown thrown value into a short, single-line string safe for logs
+ * (no stack traces, no URL query strings, no multi-line user inputs).
+ */
+export function summarizeError(err: unknown): string {
+  const raw = err instanceof Error ? `${err.name}: ${err.message}` : String(err);
+  const redacted = raw
+    .replace(/\?[^\s)]+/g, '?[redacted]')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return redacted.length > MAX_LOG_ERROR_CHARS
+    ? `${redacted.slice(0, MAX_LOG_ERROR_CHARS)}…`
+    : redacted;
+}
 
 export const logger = {
   /** Logs informational lifecycle messages (such as server startup). */
