@@ -1,6 +1,6 @@
 /**
- * Intl helpers for locale-aware number, date, and plural formatting.
- * AQI / PM2.5 metrics always use Latin digits for data comparability.
+ * Intl helpers for locale-aware metric and plural formatting.
+ * AQI / PM2.5 metrics always use Latin digits for cross-language data comparability.
  */
 import type { Language } from '../../lib/types.ts';
 
@@ -9,11 +9,6 @@ const LOCALE_MAP: Record<Language, string> = {
   hi: 'hi-IN',
   bn: 'bn-IN',
 };
-
-/** Format a general number in the user's locale (e.g. 1,23,456). */
-export function formatNumber(n: number, lang: Language, opts?: Intl.NumberFormatOptions): string {
-  return new Intl.NumberFormat(LOCALE_MAP[lang], opts).format(n);
-}
 
 /**
  * Format an air-quality metric (PM2.5, AQI) always using Latin digits
@@ -33,19 +28,6 @@ export function formatAqiInt(n: number): string {
     maximumFractionDigits: 0,
     numberingSystem: 'latn',
   }).format(n);
-}
-
-/** Format a date in the user's locale. */
-export function formatDate(d: Date, lang: Language, opts?: Intl.DateTimeFormatOptions): string {
-  return new Intl.DateTimeFormat(LOCALE_MAP[lang], opts).format(d);
-}
-
-/** Format a time (hours + minutes) in the user's locale. */
-export function formatTime(d: Date, lang: Language): string {
-  return new Intl.DateTimeFormat(LOCALE_MAP[lang], {
-    hour: 'numeric',
-    minute: '2-digit',
-  }).format(d);
 }
 
 /** Plural form for a count using Intl.PluralRules. */

@@ -1,22 +1,28 @@
 {
   "name": "airally",
-  "private": true,
   "version": "1.0.0",
+  "description": "AirAlly: GenAI winter smog decision engine for families (timed plans, impact receipt, route trade-offs, offline PWA).",
+  "license": "MIT",
+  "private": true,
   "type": "module",
+  "engines": {
+    "node": ">=22.0.0",
+    "npm": ">=10.0.0"
+  },
   "scripts": {
     "dev": "tsx server.ts",
     "start": "NODE_ENV=production tsx server.ts",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "vitest run",
-    "test:watch": "vitest",
-    "clean": "rm -rf dist server.js",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "check": "npm run typecheck && npm run lint && npm run format:check && npm run test"
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "check": "npm run typecheck && npm run lint && npm run format:check && npm run test",
+    "clean": "rm -rf dist server.js"
   },
   "dependencies": {
     "@google/genai": "^3.6.1",
@@ -48,8 +54,6 @@
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "@typescript/native": "npm:typescript@^7.0.2",
-    "autoprefixer": "^10.4.21",
-    "esbuild": "^0.25.0",
     "eslint": "^9.0.0",
     "eslint-plugin-jsx-a11y": "^6.10.2",
     "eslint-plugin-react-hooks": "^7.1.1",
@@ -60,10 +64,5 @@
     "typescript-eslint": "^8.74.0",
     "vite-plugin-pwa": "^2.0.0",
     "vitest": "^5.1.2"
-  },
-  "description": "AirAlly: GenAI winter smog decision engine for families (timed plans, impact receipt, route trade-offs, offline PWA).",
-  "engines": {
-    "node": ">=22.0.0",
-    "npm": ">=10.0.0"
   }
 }
