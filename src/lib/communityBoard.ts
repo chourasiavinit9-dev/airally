@@ -1,3 +1,7 @@
+/**
+ * Community action board aggregation and privacy threshold enforcement (`k >= 5` households).
+ */
+/** Publicly safe neighbourhood bucket count input (never contains PII or street addresses). */
 export interface NeighbourhoodGoalBucket {
   id: string;
   bucketLabel: string; // e.g., "PIN 713301 · North Sector" (no precise address or personal names)
@@ -7,6 +11,7 @@ export interface NeighbourhoodGoalBucket {
   aggregateActionsCompleted: number;
 }
 
+/** Aggregated neighbourhood bucket output with suppression metadata when `< minThreshold`. */
 export interface PrivacyFilteredBucket {
   id: string;
   bucketLabel: string;
@@ -18,8 +23,10 @@ export interface PrivacyFilteredBucket {
   displayActionsText: string;
 }
 
+/** Minimum participating households required before showing aggregate community metrics. */
 export const MIN_PRIVACY_HOUSEHOLDS = 5;
 
+/** Curated demo neighbourhood buckets covering Pin 713301 (including one <5 suppressed group). */
 export const SEEDED_NEIGHBOURHOOD_BUCKETS: NeighbourhoodGoalBucket[] = [
   {
     id: 'bucket-713301-north',

@@ -8,11 +8,9 @@
  *      invalid /api/room-audit, and unknown /api paths).
  */
 import fs from 'node:fs';
-import type { Server } from 'node:http';
-import type { AddressInfo } from 'node:net';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { createApp } from '../server.ts';
+import { startTestServer, type TestServerHandle } from './helpers/testServer.ts';
 import {
   aqiToLevel,
   indiaAqiCategoryLabel,
@@ -145,23 +143,15 @@ describe('Differential regression parity vs baseline e18f73e', () => {
   });
 
   describe('API payload & error shape parity', () => {
-    let server: Server;
+    let handle: TestServerHandle;
     let baseUrl = '';
 
     beforeAll(async () => {
-      const app = await createApp({ serveClient: false });
-      await new Promise<void>((resolve) => {
-        server = app.listen(0, '127.0.0.1', resolve);
-      });
-      baseUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+      handle = await startTestServer({ serveClient: false });
+      baseUrl = handle.baseUrl;
     });
 
-    afterAll(
-      () =>
-        new Promise<void>((resolve) => {
-          server.close(() => resolve());
-        }),
-    );
+    afterAll(() => handle.close());
 
     it('matches GET /api/guidance, /api/hacks, /api/community, /api/demo-family verbatim', async () => {
       const guidanceRes = await fetch(`${baseUrl}/api/guidance`);

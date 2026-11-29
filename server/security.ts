@@ -1,3 +1,8 @@
+/**
+ * Express security middleware and primitive validators: strict production CSP headers,
+ * in-memory IP burst/sliding rate limiters, JPEG/PNG magic-byte signature verification,
+ * coordinate range parsing, and control-character stripping.
+ */
 import type { Request, Response, RequestHandler } from 'express';
 
 /**

@@ -1,12 +1,17 @@
+/**
+ * Privacy-first School Mode caregiver brief builder (health notes omitted unless explicitly opted in).
+ */
 import type { AirQualitySnapshot, HouseholdProfile, Language } from '../../lib/types.ts';
 import type { I18nDict } from '../i18n/index.ts';
 
+/** Opt-in formatting options for generating a shareable school-day air brief. */
 export interface SchoolModeOptions {
   includeHealthNotes?: boolean; // MUST default to false (privacy by default)
   caregiverContact?: string;
   childLabel?: string;
 }
 
+/** Structured lines and plain-text output for caregiver/teacher sharing. */
 export interface SchoolDailyBrief {
   dateLabel: string;
   city: string;

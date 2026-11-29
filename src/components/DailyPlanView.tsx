@@ -1,3 +1,8 @@
+/**
+ * Daily Clean-Air Plan tab: displays right-now status, protective action checklist,
+ * deterministic 24-hour exposure receipt & confidence chart, micro-station mini map,
+ * zero-cost 5-minute emergency actions, School Mode trigger, and offline cache/read-aloud controls.
+ */
 import { useEffect, useMemo, useState } from 'react';
 import {
   Activity,
@@ -84,6 +89,7 @@ function isTierAffordable(tier: CostTier, budget: HouseholdProfile['budgetTier']
   return budget === '5000';
 }
 
+/** Renders the household Daily Plan view with action completion toggles and exposure accounting. */
 export function DailyPlanView({
   profile,
   airQuality,

@@ -12,6 +12,7 @@ import {
 } from './browserApis.ts';
 import type { VoiceStatus } from './conversationReducer.ts';
 
+/** Public handle returned by `useVoiceChat` for voice capture, TTS playback, and callbacks. */
 export interface UseVoiceChatResult {
   startListening: () => void;
   stopListening: () => void;
@@ -41,6 +42,10 @@ function findVoice(lang: Language): SpeechSynthesisVoice | null {
   );
 }
 
+/**
+ * React hook managing SpeechRecognition capture and SpeechSynthesis read-aloud state cleanly,
+ * automatically disabling mic controls on browsers without SpeechRecognition.
+ */
 export function useVoiceChat(lang: Language): UseVoiceChatResult {
   const [voiceStatus, setVoiceStatus] = useState<VoiceStatus>('idle');
   const [availableVoiceName, setAvailableVoiceName] = useState<string | null>(null);

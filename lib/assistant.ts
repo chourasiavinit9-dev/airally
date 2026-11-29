@@ -47,6 +47,7 @@ import {
 export type { AssistantResponsePayload, AssistantSourceItem, AssistantWhyItem };
 import { stripControlChars } from '../server/security.ts';
 
+/** Validated single chat turn sanitized against control characters. */
 export const AssistantTurnSchema = z.object({
   role: z.enum(['user', 'assistant']),
   // Assistant replies can be up to 1600 chars; accept and normalize cleanly on follow-up turns.
@@ -121,6 +122,7 @@ const OptionalLngSchema = z.preprocess(
   z.coerce.number().min(-180).max(180).optional(),
 );
 
+/** Zod validation schema for incoming `POST /api/assistant` request payloads. */
 export const AssistantRequestSchema = z.object({
   message: z.string().transform(stripControlChars).pipe(z.string().min(1).max(500)),
   history: z
@@ -321,6 +323,7 @@ function composeRetrievalResponse(params: {
   };
 }
 
+/** Optional dependency overrides for injecting mock LLM/air-quality fetchers in tests. */
 export interface AssistantDependencies {
   providerOptions?: ProviderOptions;
   fetchAirQuality?: (

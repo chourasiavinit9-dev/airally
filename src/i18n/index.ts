@@ -1,15 +1,22 @@
+/**
+ * Multilingual dictionary loader (`en`, `hi`, `bn`), Web Speech BCP-47 locale mapper,
+ * and typed dot-path translation helper `t()` with English fallback.
+ */
 import en from './en.json';
 import hi from './hi.json';
 import bn from './bn.json';
 import type { Language } from '../../lib/types.ts';
 
 const dicts = { en, hi, bn } as const;
+/** Structural type derived from the canonical English dictionary (`en.json`). */
 export type I18nDict = typeof en;
 
+/** Returns the translation dictionary for `lang`, falling back to English. */
 export function getDict(lang: Language): I18nDict {
   return dicts[lang] ?? dicts.en;
 }
 
+/** Maps a UI `Language` code to its Indian BCP-47 speech locale string. */
 export function getSpeechLangCode(lang: Language): string {
   if (lang === 'hi') return 'hi-IN';
   if (lang === 'bn') return 'bn-IN';

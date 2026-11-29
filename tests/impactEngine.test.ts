@@ -1,3 +1,7 @@
+/**
+ * Unit tests for `src/lib/assumptions.ts` verification flags and `src/lib/impactEngine.ts`
+ * receipt ranges, cigarette-equivalent helpers, and dual-ledger accounting.
+ */
 import { describe, expect, it } from 'vitest';
 import {
   ASSUMPTION_ROWS,
@@ -9,48 +13,13 @@ import {
   calculateExposureReceipt,
   computeCigaretteEquivalentAid,
   computeDualLedger,
-  pm25ToUsAqi,
 } from '../src/lib/impactEngine.ts';
-import type { ForecastHour, HouseholdProfile } from '../lib/types.ts';
+import { createTestForecastHourly, createTestProfile } from './helpers/fixtures.ts';
 
-const SAMPLE_PROFILE: HouseholdProfile = {
-  city: 'Asansol',
-  pincode: '713301',
-  lat: 23.6889,
-  lng: 86.9661,
-  members: [
-    { id: 'm1', label: 'Aarav', ageGroup: 'child', conditions: ['asthma'] },
-    { id: 'm2', label: 'Parent', ageGroup: 'adult', conditions: ['none'] },
-  ],
-  homeType: 'apartment',
-  windows: 'leaky',
-  cookingFuel: 'lpg',
-  commuteMode: 'two_wheeler',
-  schoolRunHour: 8,
-  outdoorWork: false,
-  budgetTier: '500',
-  language: 'en',
-  hasPurifier: false,
-  usesIncenseOrCoil: true,
-};
+const SAMPLE_PROFILE = createTestProfile();
 
-function makeSmogSeries(pm25Peak = 240, pm25Midday = 120): ForecastHour[] {
-  return Array.from({ length: 24 }, (_, hour) => {
-    const pm25 = hour >= 12 && hour <= 15 ? pm25Midday : pm25Peak;
-    return {
-      time: `2026-11-27T${String(hour).padStart(2, '0')}:00`,
-      hour,
-      pm25,
-      aqi: pm25ToUsAqi(pm25),
-      tempC: hour >= 12 && hour <= 15 ? 22 : 13,
-      humidity: 72,
-      windKmh: hour >= 12 && hour <= 15 ? 9 : 3,
-      windDirDeg: 290,
-      precipMm: 0,
-      boundaryLayerM: hour >= 12 && hour <= 15 ? 850 : 220,
-      inversionRisk: hour >= 12 && hour <= 15 ? 'low' : 'high',
-    };
-  });
+function makeSmogSeries(pm25Peak = 240, pm25Midday = 120) {
+  return createTestForecastHourly((hour) => (hour >= 12 && hour <= 15 ? pm25Midday : pm25Peak));
 }
 
 describe('src/lib/assumptions.ts schema & honesty', () => {

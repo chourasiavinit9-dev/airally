@@ -20,6 +20,7 @@ export interface AssumptionConstant {
   verified: boolean;
 }
 
+/** Formatted assumption constant row displayed inside the Assumptions transparency drawer. */
 export interface AssumptionDisplayRow {
   id: string;
   category:
@@ -41,12 +42,15 @@ export interface AssumptionDisplayRow {
   note: string;
 }
 
+/** Assumption constant annotated with an explicit physical measurement unit. */
 export interface UnitAssumptionConstant extends AssumptionConstant {
   unit: string;
 }
 
+/** Supported door-to-door commute modes evaluated by the Clean-Air Route Planner. */
 export type TransportMode = 'walk' | 'cycle' | 'two_wheeler' | 'car' | 'bus' | 'metro' | 'carpool';
 
+/** Per-mode exposure multiplier, emission factors, speed, and fare constants. */
 export interface TransportModeFactorSet {
   label: string;
   shortCode: string;
@@ -73,6 +77,7 @@ export const WHO_24H_PM25_GUIDELINE: AssumptionConstant = {
   verified: true,
 };
 
+/** Scalar WHO 2021 24-hour PM2.5 guideline midpoint (`15` µg/m³). */
 export const WHO_24H_PM25_GUIDELINE_UGM3 = WHO_24H_PM25_GUIDELINE.mid;
 
 /**
@@ -244,6 +249,7 @@ export const ACTIVITY_FACTOR_CONSTANTS: Record<
   },
 };
 
+/** Midpoint breathing-rate activity multipliers keyed by indoor/commute activity type. */
 export const ACTIVITY_FACTORS = {
   resting_indoor: ACTIVITY_FACTOR_CONSTANTS.resting_indoor.mid,
   car_or_bus_commute: ACTIVITY_FACTOR_CONSTANTS.car_or_bus_commute.mid,
@@ -327,6 +333,7 @@ export const INDOOR_SOURCE_CONSTANTS: Record<
   },
 };
 
+/** Midpoint indoor PM2.5 source emission increments (µg/m³) by cooking fuel and incense/coil use. */
 export const INDOOR_SOURCE_UGM3 = {
   induction: INDOOR_SOURCE_CONSTANTS.induction.mid,
   lpg: INDOOR_SOURCE_CONSTANTS.lpg.mid,
@@ -335,6 +342,7 @@ export const INDOOR_SOURCE_UGM3 = {
   incense_or_coil_per_hour: INDOOR_SOURCE_CONSTANTS.incense_or_coil_per_hour.mid,
 } as const;
 
+/** Household-day PM2.5 and CO2 savings constant entry for a neighbourhood pledge action. */
 export interface CommunityActionFactor {
   label: string;
   pm25GramsPerDay: AssumptionConstant;
@@ -453,6 +461,7 @@ export const COMMUNITY_ACTION_FACTORS: Record<
   },
 };
 
+/** Valid pledge action key referencing `COMMUNITY_ACTION_FACTORS`. */
 export type CommunityActionKey = keyof typeof COMMUNITY_ACTION_FACTORS;
 
 /** Runtime type guard verifying whether a pledge actionKey maps to a defined community factor. */
@@ -460,6 +469,7 @@ export function isCommunityActionKey(key: string): key is CommunityActionKey {
   return Object.hasOwn(COMMUNITY_ACTION_FACTORS, key);
 }
 
+/** Complete ordered list of transparent model assumptions surfaced in the UI drawer. */
 export const ASSUMPTION_ROWS: AssumptionDisplayRow[] = [
   {
     id: 'who_2021_pm25',
@@ -884,6 +894,7 @@ export const TRANSPORT_MODE_ASSUMPTIONS: Record<TransportMode, TransportModeFact
   },
 };
 
+/** Canonical list of supported route-planner transport modes. */
 export const ALL_TRANSPORT_MODES: TransportMode[] = [
   'walk',
   'cycle',

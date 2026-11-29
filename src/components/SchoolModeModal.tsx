@@ -1,3 +1,7 @@
+/**
+ * School Mode & Child-Protection modal computing child-safe departure windows, printable parent/teacher
+ * advisory note, and one-click clipboard copy.
+ */
 import React, { useMemo, useState } from 'react';
 import { Check, Copy, GraduationCap, Printer, Shield, X } from 'lucide-react';
 import { COPY_FEEDBACK_MS } from '../../lib/constants.ts';
@@ -14,6 +18,7 @@ interface SchoolModeModalProps {
   dict: I18nDict;
 }
 
+/** Modal presenting child-focused smog thresholds and safer school-run timing guidance. */
 export const SchoolModeModal: React.FC<SchoolModeModalProps> = ({
   open,
   onClose,

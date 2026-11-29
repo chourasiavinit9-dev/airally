@@ -1,3 +1,7 @@
+/**
+ * Deterministic `localStorage`-backed habit tracking, streak computation,
+ * 35-day heatmap matrix, and bounded `[0, 1]` 5-axis radar scoring.
+ */
 import { z } from 'zod';
 import { MS_PER_DAY } from '../../lib/constants.ts';
 import { isRecord, safeJsonParse } from '../../lib/json.ts';
@@ -6,14 +10,18 @@ import { writeStorageJson } from './browserApis.ts';
 const DEFAULT_HEATMAP_DAYS = 35;
 const MAX_STREAK_LOOKBACK_DAYS = 365;
 
+/** Zod enum validating the 5 tracked smog-protection habit axes. */
 export const HabitAxisSchema = z.enum(['commute', 'cooking', 'ventilation', 'mask', 'community']);
+/** Union type of the 5 habit axes (`commute`, `cooking`, `ventilation`, `mask`, `community`). */
 export type HabitAxis = z.infer<typeof HabitAxisSchema>;
 
+/** Validated single-day persisted habit log entry (`YYYY-MM-DD`). */
 export interface HabitDayEntry {
   date: string;
   completedCount: number;
   axes: Record<HabitAxis, number>;
 }
+/** Ordered array of persisted daily habit log entries. */
 export type HabitLog = HabitDayEntry[];
 
 const isAxisInt = (v: unknown, max = 5): boolean =>
@@ -33,6 +41,7 @@ function normalizeHabitEntry(entry: HabitDayEntry): HabitDayEntry {
   };
 }
 
+/** Zod validator for a single day's habit entry, defaulting omitted axes cleanly to `0`. */
 export const HabitDayEntrySchema: z.ZodType<HabitDayEntry, unknown> = z
   .custom<HabitDayEntry>((val) => {
     if (!isRecord(val) || typeof val.date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(val.date)) {
@@ -44,6 +53,7 @@ export const HabitDayEntrySchema: z.ZodType<HabitDayEntry, unknown> = z
   })
   .transform(normalizeHabitEntry);
 
+/** Zod validator for the persisted habit log array with normalized axis defaults. */
 export const HabitLogSchema: z.ZodType<HabitLog, unknown> = z
   .custom<HabitLog>(
     (val) => Array.isArray(val) && val.every((x) => HabitDayEntrySchema.safeParse(x).success),
@@ -52,6 +62,7 @@ export const HabitLogSchema: z.ZodType<HabitLog, unknown> = z
 
 const STORAGE_HABIT_LOG_KEY = 'airally_habit_log_v1';
 
+/** Normalized `[0, 1]` score and percentage for one radar axis in `HabitRadarVisual`. */
 export interface RadarAxisScore {
   axis: HabitAxis;
   label: string;
@@ -59,6 +70,7 @@ export interface RadarAxisScore {
   percent: number;
 }
 
+/** Single day cell in the 35-day activity heatmap with accessible intensity label. */
 export interface HeatmapCell {
   date: string;
   completedCount: number;
@@ -66,6 +78,7 @@ export interface HeatmapCell {
   patternLabel: string;
 }
 
+/** Aggregated streaks, heatmap cells, and 5-axis radar scores consumed by `StreakBalanceWidget`. */
 export interface HabitSummary {
   totalCompletedActions: number;
   activeDaysCount: number;
@@ -75,6 +88,7 @@ export interface HabitSummary {
   radarScores: RadarAxisScore[];
 }
 
+/** Formats a local `Date` instance as an ISO `YYYY-MM-DD` storage key. */
 export function formatIsoDate(d: Date): string {
   const y = d.getFullYear();
   const m = String(d.getMonth() + 1).padStart(2, '0');
@@ -82,6 +96,7 @@ export function formatIsoDate(d: Date): string {
   return `${y}-${m}-${day}`;
 }
 
+/** Reads and validates the browser habit log from `localStorage`, returning `[]` on error. */
 export function readHabitLogFromStorage(): HabitLog {
   if (typeof window === 'undefined') return [];
   try {
@@ -93,6 +108,7 @@ export function readHabitLogFromStorage(): HabitLog {
   }
 }
 
+/** Validates and persists the habit log array cleanly to `localStorage`. */
 export function writeHabitLogToStorage(log: HabitLog): void {
   const validated = HabitLogSchema.safeParse(log);
   if (!validated.success) return;

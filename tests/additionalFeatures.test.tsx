@@ -1,13 +1,13 @@
+/**
+ * Feature unit and UI tests for Clean-Air Route Planner, No-Cost Action Mode,
+ * School Mode privacy defaults, Offline Cache + OfflineBanner, Voice Guide fallback,
+ * and Community Action Board suppression threshold (< 5 households).
+ */
 // @vitest-environment jsdom
 import { describe, expect, it, afterEach } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import type {
-  AirQualitySnapshot,
-  ForecastHour,
-  HackEntry,
-  HouseholdProfile,
-  PlanAction,
-} from '../lib/types.ts';
+import type { AirQualitySnapshot, ForecastHour, HackEntry, PlanAction } from '../lib/types.ts';
+import { createTestForecastHourly, createTestProfile } from './helpers/fixtures.ts';
 import {
   computeWhatIfDelta,
   evaluateTripOption,
@@ -43,40 +43,32 @@ afterEach(() => {
   localStorage.clear();
 });
 
-const SAMPLE_HOURLY: ForecastHour[] = Array.from({ length: 24 }, (_, hour) => ({
-  time: `2026-11-27T${String(hour).padStart(2, '0')}:00:00Z`,
-  hour,
-  pm25: hour === 8 ? 260 : hour === 14 ? 85 : hour === 15 ? 95 : 140,
-  aqi: hour === 8 ? 310 : hour === 14 ? 166 : 195,
-  tempC: hour === 8 ? 11 : 21,
-  humidity: hour === 8 ? 74 : 48,
-  windKmh: hour === 8 ? 3 : 11,
-  windDirDeg: 290,
-  precipMm: 0,
-  boundaryLayerM: hour === 8 ? 190 : 880,
-  inversionRisk: hour === 8 ? 'high' : hour === 14 ? 'low' : 'moderate',
-}));
+const SAMPLE_HOURLY = createTestForecastHourly(
+  (hour) => (hour === 8 ? 260 : hour === 14 ? 85 : hour === 15 ? 95 : 140),
+  {
+    datePrefix: '2026-11-27',
+    extendHour: (hour) => ({
+      time: `2026-11-27T${String(hour).padStart(2, '0')}:00:00Z`,
+      aqi: hour === 8 ? 310 : hour === 14 ? 166 : 195,
+      tempC: hour === 8 ? 11 : 21,
+      humidity: hour === 8 ? 74 : 48,
+      windKmh: hour === 8 ? 3 : 11,
+      boundaryLayerM: hour === 8 ? 190 : 880,
+      inversionRisk: hour === 8 ? 'high' : hour === 14 ? 'low' : 'moderate',
+    }),
+  },
+);
 
-const SAMPLE_PROFILE: HouseholdProfile = {
-  city: 'Asansol',
-  pincode: '713301',
+const SAMPLE_PROFILE = createTestProfile({
   lat: 23.6739,
   lng: 86.9524,
-  language: 'en',
-  homeType: 'apartment',
-  windows: 'leaky',
-  cookingFuel: 'lpg',
   budgetTier: '5000',
-  commuteMode: 'two_wheeler',
-  schoolRunHour: 8,
-  outdoorWork: false,
-  hasPurifier: false,
   usesIncenseOrCoil: false,
   members: [
     { id: 'm1', label: 'Aarav', ageGroup: 'child', conditions: ['asthma'] },
     { id: 'm2', label: 'Meera', ageGroup: 'adult', conditions: ['none'] },
   ],
-};
+});
 
 const SAMPLE_AIR: AirQualitySnapshot = {
   pm25: 260,

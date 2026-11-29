@@ -1,5 +1,9 @@
+/**
+ * Equity-first (₹0) intervention filter sorting zero-spend actions and indoor hacks by impact/effort.
+ */
 import type { HackEntry, PlanAction } from '../../lib/types.ts';
 
+/** Zero-cost 5-minute action ranked for immediate smog relief. */
 export interface FiveMinuteQuickAction {
   id: string;
   title: string;

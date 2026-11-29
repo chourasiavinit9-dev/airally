@@ -1,3 +1,7 @@
+/**
+ * Top notification banner surfacing offline network status and the timestamp of the last
+ * saved LocalStorage cache snapshot.
+ */
 import React from 'react';
 import { WifiOff } from 'lucide-react';
 import { formatOfflineBannerText } from '../lib/offlineCache.ts';
@@ -7,6 +11,7 @@ interface OfflineBannerProps {
   cachedSavedAtIso: string | null;
 }
 
+/** Banner informing users when network connectivity is offline and cached data is displayed. */
 export const OfflineBanner: React.FC<OfflineBannerProps> = ({ isOnline, cachedSavedAtIso }) => {
   if (isOnline) return null;
 

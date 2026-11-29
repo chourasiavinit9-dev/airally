@@ -1,3 +1,7 @@
+/**
+ * 35-day clean-air habit contribution grid using distinct glyphs plus colour levels
+ * so intensity differences stay accessible without relying on colour alone.
+ */
 import React, { memo, useState } from 'react';
 import type { HeatmapCell } from '../../lib/habits.ts';
 
@@ -113,5 +117,6 @@ const StreakHeatmapVisualInner: React.FC<StreakHeatmapVisualProps> = ({
   );
 };
 
+/** Memoized 35-day habit contribution heatmap grid component. */
 export const StreakHeatmapVisual = memo(StreakHeatmapVisualInner);
 export default StreakHeatmapVisual;

@@ -14,8 +14,10 @@ import { logger, summarizeError } from '../logger.ts';
 import type { AiStatusPayload } from '../types.ts';
 
 export type { AiStatusPayload };
+/** Supported server-side LLM backends (`'none'` forces rule-based/retrieval mode). */
 export type LlmProvider = 'anthropic' | 'gemini' | 'none';
 
+/** Discriminated union representing an LLM generation outcome (`ok: true | false`). */
 export type LlmResult =
   | {
       readonly ok: true;
@@ -29,6 +31,7 @@ export type LlmResult =
       readonly error: string;
     };
 
+/** Declarative tool metadata passed to Anthropic and Gemini function-calling APIs. */
 export interface ToolSpec {
   name: string;
   description: string;
@@ -39,11 +42,13 @@ export interface ToolSpec {
   };
 }
 
+/** Single prior conversation turn forwarded to conversational assistant calls. */
 export interface ChatTurn {
   role: 'user' | 'assistant';
   content: string;
 }
 
+/** Timeout, retry, and mockable transport/client options for provider unit tests. */
 export interface ProviderOptions {
   timeoutMs?: number;
   retries?: number;
@@ -52,6 +57,7 @@ export interface ProviderOptions {
   geminiClientFactory?: (apiKey: string) => GeminiClientLike;
 }
 
+/** Minimal structural surface of the `@google/genai` client used for dependency injection. */
 export interface GeminiClientLike {
   models: {
     generateContent(params: Record<string, unknown>): Promise<{
@@ -62,7 +68,9 @@ export interface GeminiClientLike {
   };
 }
 
+/** Default wall-clock timeout (15 s) applied to Gemini and Anthropic SDK calls. */
 export const DEFAULT_LLM_TIMEOUT_MS = 15_000;
+/** Default retry count after transient LLM timeouts or rate-limit responses. */
 export const DEFAULT_LLM_RETRIES = 1;
 
 /**

@@ -22,6 +22,7 @@ export function summarizeError(err: unknown): string {
     : redacted;
 }
 
+/** Structured server logger writing startup info cleanly to `console.info`/`warn`/`error`. */
 export const logger = {
   /** Logs informational lifecycle messages (such as server startup). */
   info(message: string, ...args: unknown[]): void {

@@ -17,25 +17,24 @@ import {
   LanguageSchema,
   WindowSealSchema,
 } from '../lib/types.ts';
+import { createTestProfile, DEFAULT_TEST_MEMBER } from './helpers/fixtures.ts';
 
 // ── Minimal valid fixture ─────────────────────────────────────────────────────
-const VALID_MEMBER = { id: 'm1', label: 'Parent', ageGroup: 'adult', conditions: ['none'] };
+const VALID_MEMBER = DEFAULT_TEST_MEMBER;
 
-const VALID_PROFILE = {
-  city: 'Asansol',
-  pincode: '713301',
+const {
+  hasPurifier: _hp,
+  usesIncenseOrCoil: _uic,
+  ...VALID_PROFILE
+} = createTestProfile({
   lat: 23.68,
   lng: 86.95,
   members: [VALID_MEMBER],
-  homeType: 'apartment',
   windows: 'sealed',
-  cookingFuel: 'lpg',
   commuteMode: 'bus',
   schoolRunHour: null,
-  outdoorWork: false,
   budgetTier: '0',
-  language: 'en',
-};
+});
 
 // ── HouseholdProfileSchema ────────────────────────────────────────────────────
 describe('HouseholdProfileSchema — valid inputs', () => {

@@ -1,8 +1,11 @@
+/**
+ * Component and pure-helper tests for the five Today Telemetry Bento widgets and reduced-motion guards.
+ */
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom/vitest';
-import type { ForecastHour, HouseholdProfile } from '../lib/types.ts';
+import { createTestForecastHourly, createTestProfile } from './helpers/fixtures.ts';
 import { build24hTimelineSegments, computeSafeWindowCountdown } from '../src/lib/aqi.ts';
 import { computeHabitSummary, type HabitLog } from '../src/lib/habits.ts';
 import { calculateExposureBudgetBreakdown } from '../src/lib/impactEngine.ts';
@@ -23,44 +26,27 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-const SAMPLE_PROFILE: HouseholdProfile = {
-  city: 'Asansol',
-  pincode: '713301',
+const SAMPLE_PROFILE = createTestProfile({
   lat: 23.6739,
   lng: 86.9524,
   members: [
     { id: 'm1', label: 'Parent', ageGroup: 'adult', conditions: ['none'] },
     { id: 'm2', label: 'Child', ageGroup: 'child', conditions: ['none'] },
   ],
-  homeType: 'apartment',
-  windows: 'leaky',
-  cookingFuel: 'lpg',
-  usesIncenseOrCoil: true,
-  commuteMode: 'two_wheeler',
-  outdoorWork: false,
-  budgetTier: '500',
-  hasPurifier: false,
-  language: 'en',
-  schoolRunHour: 8,
-};
+});
 
-function makeHourly(pmByHour: (h: number) => number): ForecastHour[] {
-  return Array.from({ length: 24 }, (_, hour) => {
-    const pm25 = pmByHour(hour);
-    return {
-      time: `2026-11-27T${String(hour).padStart(2, '0')}:00`,
-      hour,
-      pm25,
+function makeHourly(pmByHour: (h: number) => number) {
+  return createTestForecastHourly(pmByHour, {
+    datePrefix: '2026-11-27',
+    extendHour: (_hour, pm25) => ({
       pm10: Math.round(pm25 * 1.4),
       aqi: Math.min(500, Math.round(pm25 * 1.6)),
       tempC: 16,
       humidity: 60,
       windKmh: 6,
-      windDirDeg: 290,
-      precipMm: 0,
       boundaryLayerM: 350,
       inversionRisk: pm25 > 120 ? 'high' : pm25 > 55 ? 'moderate' : 'low',
-    };
+    }),
   });
 }
 

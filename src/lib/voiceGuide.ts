@@ -1,6 +1,10 @@
+/**
+ * Pure Web Speech API voice availability checker returning EN/HI/BN text fallbacks cleanly.
+ */
 import type { Language } from '../../lib/types.ts';
 import { getSpeechLangCode } from '../i18n/index.ts';
 
+/** Outcome describing whether a matching browser SpeechSynthesis voice exists. */
 export interface VoiceAvailabilityResult {
   supported: boolean;
   langCode: string;
@@ -8,6 +12,7 @@ export interface VoiceAvailabilityResult {
   fallbackMessage: string | null;
 }
 
+/** Minimal `SpeechSynthesisVoice` subset required for matching and unit tests. */
 export interface MinimalSpeechVoice {
   lang: string;
   name: string;

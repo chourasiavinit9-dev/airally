@@ -1,3 +1,7 @@
+/**
+ * Accessible precision SVG charts (`ArcRiskGauge` and `ConfidenceLineChart`) combining strokes,
+ * fills, markers, and diagonal hatch patterns so risk bands stay clear in AAA and colour-blind modes.
+ */
 import { useId, useState } from 'react';
 
 interface ArcRiskGaugeProps {
@@ -204,6 +208,7 @@ export function ArcRiskGauge({
   );
 }
 
+/** Single data point rendered on the baseline-vs-plan exposure trajectory chart. */
 export interface ConfidencePoint {
   label: string;
   baseline: number;

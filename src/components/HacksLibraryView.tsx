@@ -1,3 +1,7 @@
+/**
+ * Clean-Air Home Hacks catalog tab: filters curated indoor/outdoor interventions by cost tier,
+ * affordability against the household budget, search query, and applicable room tags.
+ */
 import { useMemo, useState } from 'react';
 import { ChevronDown, Minus, Plus, Search } from 'lucide-react';
 import { BUDGET_RANK, COST_ORDER, isTierAffordable } from '../../lib/constants.ts';
@@ -12,6 +16,7 @@ interface HacksLibraryViewProps {
   dict: I18nDict;
 }
 
+/** Renders the searchable and budget-filterable clean-air Home Hacks library. */
 export function HacksLibraryView({
   hacks,
   profile,

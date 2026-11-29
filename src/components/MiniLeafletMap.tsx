@@ -1,3 +1,7 @@
+/**
+ * Compact embedded Leaflet map helper used inside cards to preview the household location
+ * and nearby OpenAQ station PM2.5 severity pins.
+ */
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import L from 'leaflet';
 import { encodeHtml } from '../../lib/inputGuard.ts';

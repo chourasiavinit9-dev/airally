@@ -94,6 +94,7 @@ export function tokenizeForRetrieval(text: string): string[] {
   return rawTokens;
 }
 
+/** Item paired with its normalized TF-IDF relevance score. */
 export interface ScoredItem<T> {
   item: T;
   score: number;

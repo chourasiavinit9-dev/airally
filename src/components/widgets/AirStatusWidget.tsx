@@ -1,3 +1,7 @@
+/**
+ * Primary Today hero widget displaying current PM2.5, AQI (CPCB or US EPA), source badge
+ * (OpenAQ vs Demo), nearest station info, and pending action count.
+ */
 import React, { memo, useEffect, useMemo, useState } from 'react';
 import {
   AlertOctagon,
@@ -24,6 +28,7 @@ import {
   type WidgetState,
 } from './WidgetFrame.tsx';
 
+/** Props accepted by `AirStatusWidget`. */
 export interface AirStatusWidgetProps {
   pm25: number | null;
   aqi: number | null;
@@ -318,4 +323,5 @@ const AirStatusWidgetInner: React.FC<AirStatusWidgetProps> = ({
   );
 };
 
+/** Memoized hero telemetry widget displaying live PM2.5 and AQI status. */
 export const AirStatusWidget = memo(AirStatusWidgetInner);

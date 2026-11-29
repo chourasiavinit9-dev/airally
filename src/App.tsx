@@ -1,3 +1,7 @@
+/**
+ * Root AirAlly React SPA shell managing household profile persistence, offline snapshot hydration,
+ * theme cycling (Light / AAA High-Contrast / Dark), multi-language switching, and lazy tab routing.
+ */
 import React, { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import {
   AlertTriangle,
@@ -125,6 +129,7 @@ function readStorage<T>(key: string, check: (v: unknown) => v is T, fallback: T)
   }
 }
 
+/** Root single-page AirAlly application shell coordinating telemetry tabs, offline cache, and theme/i18n state. */
 export default function App() {
   const [profile, setProfile] = useState<HouseholdProfile | null>(() =>
     readStorage<HouseholdProfile | null>(STORAGE_PROFILE_KEY, isHouseholdProfile, null),

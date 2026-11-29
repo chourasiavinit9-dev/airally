@@ -3,10 +3,8 @@
  * localized-digit numeric grounding, assistant safety gates, unsupported questions,
  * prompt-injection immunity, and route integration (/api/ai-status & /api/assistant).
  */
-import type { Server } from 'node:http';
-import type { AddressInfo } from 'node:net';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { createApp } from '../server.ts';
+import { startTestServer, type TestServerHandle } from './helpers/testServer.ts';
 import {
   answerWithAssistant,
   clearAssistantCache,
@@ -412,24 +410,16 @@ describe('Assistant safety gates, TF-IDF retrieval, and injection protection', (
 });
 
 describe('HTTP routes: /api/ai-status and /api/assistant (no keys, validation, 429)', () => {
-  let server: Server;
+  let handle: TestServerHandle;
   let baseUrl = '';
 
   beforeAll(async () => {
     resetLlmEnv();
-    const app = await createApp({ serveClient: false });
-    await new Promise<void>((resolve) => {
-      server = app.listen(0, '127.0.0.1', resolve);
-    });
-    baseUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+    handle = await startTestServer({ serveClient: false });
+    baseUrl = handle.baseUrl;
   });
 
-  afterAll(
-    () =>
-      new Promise<void>((resolve) => {
-        server.close(() => resolve());
-      }),
-  );
+  afterAll(() => handle.close());
 
   it('GET /api/ai-status never exposes secret keys or model names', async () => {
     process.env.ANTHROPIC_API_KEY = 'sk-super-secret-value';

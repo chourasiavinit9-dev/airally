@@ -1,3 +1,7 @@
+/**
+ * Interactive 24-hour pollution timeline widget with age/risk member switching, safe-window
+ * countdown, and hatched + colour-coded SVG category bands (non-colour-dependent).
+ */
 import React, { memo, useEffect, useId, useMemo, useState } from 'react';
 import { Baby, BellRing, HeartHandshake, RotateCcw, User } from 'lucide-react';
 import type { ForecastHour } from '../../../lib/types.ts';
@@ -15,6 +19,7 @@ import {
   type WidgetState,
 } from './WidgetFrame.tsx';
 
+/** Props accepted by `AirTimelineWidget`. */
 export interface AirTimelineWidgetProps {
   hourly: ForecastHour[];
   memberProfile: MemberProfileKind;
@@ -537,4 +542,5 @@ const AirTimelineWidgetInner: React.FC<AirTimelineWidgetProps> = ({
   );
 };
 
+/** Memoized 24-hour clean-air window timeline widget. */
 export const AirTimelineWidget = memo(AirTimelineWidgetInner);

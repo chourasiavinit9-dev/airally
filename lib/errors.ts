@@ -62,6 +62,7 @@ export class LlmGroundingError extends AirAllyError {
   }
 }
 
+/** Normalized HTTP response shape produced by `toHttpErrorResponse()`. */
 export interface HttpErrorMapping {
   status: number;
   body: { error: string; rule?: string };

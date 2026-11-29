@@ -1,3 +1,7 @@
+/**
+ * Shared LRU response cache and allowlisted upstream HTTPS JSON fetcher
+ * with strict timeouts and bounded retries for Open-Meteo, OpenAQ, and Nominatim.
+ */
 import type { z } from 'zod';
 import { withTimeoutAndRetry } from './async.ts';
 import {

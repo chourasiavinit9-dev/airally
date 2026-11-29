@@ -1,3 +1,10 @@
+/**
+ * AirAlly Express HTTP API gateway and production SPA/PWA server.
+ *
+ * Mounts security headers, IP rate limiters, Zod-validated endpoints (`/api/plan`,
+ * `/api/room-audit`, `/api/assistant`, `/api/air-quality`, `/api/geocode`, etc.),
+ * and static/Vite client serving while keeping all API keys strictly server-side.
+ */
 import 'dotenv/config';
 import express, {
   type ErrorRequestHandler,
@@ -148,11 +155,16 @@ const errorHandler: ErrorRequestHandler = (err, _req, res, next) => {
   res.status(mapped.status).json(mapped.body);
 };
 
+/** Options controlling whether `createApp()` attaches the frontend Vite/static handler. */
 export interface CreateAppOptions {
   /** Serve the React client (Vite in dev, dist/ in production). Tests pass false. */
   serveClient?: boolean;
 }
 
+/**
+ * Constructs and configures the Express application instance without binding a port.
+ * Used directly by both the production server entrypoint and integration test suites.
+ */
 export async function createApp({ serveClient = true }: CreateAppOptions = {}) {
   const app = express();
   app.disable('x-powered-by');

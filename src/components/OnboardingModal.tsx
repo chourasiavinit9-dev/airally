@@ -1,3 +1,7 @@
+/**
+ * Household Setup & Onboarding modal capturing city search/geolocation, household member age
+ * and vulnerability profiles, housing/cooking setup, commute mode, budget tier, and language.
+ */
 import { useEffect, useState } from 'react';
 import { Crosshair, MapPin, Plus, Search, Sparkles, Trash2, X } from 'lucide-react';
 import { roundCoordinate } from '../../lib/constants.ts';
@@ -44,6 +48,7 @@ const DEFAULT_PROFILE: HouseholdProfile = {
   usesIncenseOrCoil: false,
 };
 
+/** Multi-step household onboarding and location/profile editor modal. */
 export function OnboardingModal({
   initialProfile,
   dict,

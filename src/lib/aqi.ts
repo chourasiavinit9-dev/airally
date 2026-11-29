@@ -1,3 +1,7 @@
+/**
+ * Member-sensitivity PM2.5 thresholds, 24-hour timeline segmentation, and countdown logic
+ * powering `AirStatusWidget` and `AirTimelineWidget`.
+ */
 import { HOURS_PER_DAY, MINUTES_PER_HOUR, SECONDS_PER_HOUR } from '../../lib/constants.ts';
 import type { AqiLevel, ForecastHour } from '../../lib/types.ts';
 
@@ -5,10 +9,13 @@ const SENSITIVE_PM25_OFFSET_UGM3 = -12;
 const NEXT_WINDOW_HORIZON_MINUTES = 120;
 const SLICE_MINUTES_PER_SEGMENT = 60;
 
+/** Household sensitivity tier selecting stricter PM2.5 thresholds for children and seniors. */
 export type MemberProfileKind = 'child' | 'senior' | 'adult';
 
+/** Simplified 5-band telemetry category mapped from detailed 6-band `AqiLevel`. */
 export type TelemetryAqiCategory = 'good' | 'moderate' | 'poor' | 'severe' | 'hazardous';
 
+/** Visual metadata (label, short code, non-colour symbol, SVG fill pattern) for a telemetry category. */
 export interface CategoryMeta {
   category: TelemetryAqiCategory;
   label: string;
@@ -20,6 +27,7 @@ export interface CategoryMeta {
   isHazardStripe: boolean;
 }
 
+/** Immutable display lookup table keyed by `TelemetryAqiCategory`. */
 export const CATEGORY_META: Readonly<Record<TelemetryAqiCategory, CategoryMeta>> = {
   good: {
     category: 'good',
@@ -83,6 +91,7 @@ const MEMBER_SAFE_PM25_THRESHOLD: Readonly<Record<MemberProfileKind, number>> = 
   adult: 55,
 } as const;
 
+/** Maps 6-level `AqiLevel` enum onto the 5 telemetry widget severity bands. */
 export function mapLevelToTelemetryCategory(level: AqiLevel): TelemetryAqiCategory {
   switch (level) {
     case 'good':
@@ -111,6 +120,7 @@ function classifyPm25ForMember(
   return 'hazardous';
 }
 
+/** Returns a sensitivity-aware plain headline describing current air safety. */
 export function getStatusHeadline(level: AqiLevel, member: MemberProfileKind = 'adult'): string {
   if (level === 'sensitive') return 'Air is unhealthy for sensitive groups';
   if (level === 'unhealthy') {
@@ -121,6 +131,7 @@ export function getStatusHeadline(level: AqiLevel, member: MemberProfileKind = '
   return CATEGORY_META[mapLevelToTelemetryCategory(level)].headline;
 }
 
+/** Single hourly block in the 24-hour stacked telemetry bar with classified risk and event tag. */
 export interface TimelineSegment {
   hour: number;
   pm25: number;
@@ -143,6 +154,7 @@ interface SafeWindowCountdownBase {
   readonly worstWindowText: string;
 }
 
+/** Discriminated union describing current safe outdoor window status or upcoming countdown. */
 export type SafeWindowCountdown =
   | (SafeWindowCountdownBase & { readonly mode: 'safe_now' })
   | (SafeWindowCountdownBase & { readonly mode: 'upcoming' })
@@ -160,6 +172,7 @@ function formatHms(totalSeconds: number): string {
   return [hrs, mins, secs].map((n) => String(n).padStart(2, '0')).join(':');
 }
 
+/** Builds an ordered 24-segment hourly timeline tailored to household member sensitivity and school run. */
 export function build24hTimelineSegments(
   hourly: ForecastHour[],
   member: MemberProfileKind,
@@ -196,6 +209,7 @@ export function build24hTimelineSegments(
   });
 }
 
+/** Computes live countdown (`HH:MM:SS`) and next 2-hour minute breakdown for `AirTimelineWidget`. */
 export function computeSafeWindowCountdown(params: {
   segments: TimelineSegment[];
   nowDate: Date;

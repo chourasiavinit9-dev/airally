@@ -1,3 +1,7 @@
+/**
+ * SVG 5-axis clean-air habit balance radar visualization (Ventilation, Mask, Cooking,
+ * Commute, Community) lazily loaded by `StreakBalanceWidget`.
+ */
 import React, { memo, useId, useState } from 'react';
 import type { HabitAxis, RadarAxisScore } from '../../lib/habits.ts';
 
@@ -210,5 +214,6 @@ const HabitRadarVisualInner: React.FC<HabitRadarVisualProps> = ({ scores, onSele
   );
 };
 
+/** Memoized 5-axis clean-air habit radar SVG component. */
 export const HabitRadarVisual = memo(HabitRadarVisualInner);
 export default HabitRadarVisual;

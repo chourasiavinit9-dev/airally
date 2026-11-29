@@ -1,3 +1,7 @@
+/**
+ * Chrono-scheduled household day planner widget supporting both proportional Gantt timeline
+ * and accessible vertical checklist views for low-exposure activity scheduling.
+ */
 import React, { memo, useEffect, useMemo, useRef, useState } from 'react';
 import {
   CalendarClock,
@@ -26,6 +30,7 @@ import {
   type WidgetState,
 } from './WidgetFrame.tsx';
 
+/** Props accepted by `DayPlannerWidget`. */
 export interface DayPlannerWidgetProps {
   blocks: PlannerBlock[];
   now?: Date;
@@ -471,4 +476,5 @@ const DayPlannerWidgetInner: React.FC<DayPlannerWidgetProps> = ({
   );
 };
 
+/** Memoized daily activity planner widget switching between timeline and list views. */
 export const DayPlannerWidget = memo(DayPlannerWidgetInner);

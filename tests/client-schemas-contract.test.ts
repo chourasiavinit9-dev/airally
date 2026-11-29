@@ -5,10 +5,8 @@
  * Ensures live Express JSON payloads (including extra/optional properties) always
  * validate cleanly through `src/lib/clientSchemas.ts` and `fetchValidatedJson`.
  */
-import type { Server } from 'node:http';
-import type { AddressInfo } from 'node:net';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { createApp } from '../server.ts';
+import { startTestServer, type TestServerHandle } from './helpers/testServer.ts';
 import { fetchValidatedJson } from '../src/lib/browserApis.ts';
 import {
   AirQualityClientSchema,
@@ -24,28 +22,21 @@ import {
 } from '../src/lib/clientSchemas.ts';
 
 describe('Client validation schemas against real Express server responses', () => {
-  let server: Server;
+  let handle: TestServerHandle;
   let baseUrl = '';
   const prevDemoMode = process.env.DEMO_MODE;
 
   beforeAll(async () => {
     process.env.DEMO_MODE = 'true';
-    const app = await createApp({ serveClient: false });
-    await new Promise<void>((resolve) => {
-      server = app.listen(0, '127.0.0.1', resolve);
-    });
-    baseUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+    handle = await startTestServer({ serveClient: false });
+    baseUrl = handle.baseUrl;
   });
 
-  afterAll(
-    () =>
-      new Promise<void>((resolve) => {
-        if (prevDemoMode === undefined) delete process.env.DEMO_MODE;
-        else process.env.DEMO_MODE = prevDemoMode;
-        server.closeAllConnections?.();
-        server.close(() => resolve());
-      }),
-  );
+  afterAll(async () => {
+    if (prevDemoMode === undefined) delete process.env.DEMO_MODE;
+    else process.env.DEMO_MODE = prevDemoMode;
+    await handle.close();
+  });
 
   it('validates GET /api/hacks through HacksResponseClientSchema & fetchValidatedJson', async () => {
     const raw = await (await fetch(`${baseUrl}/api/hacks`)).json();

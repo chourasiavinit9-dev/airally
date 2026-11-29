@@ -88,10 +88,11 @@ cp .env.example .env
 # 4. Dev server
 npm run dev              # Express server + Vite HMR
 
-# 5. Test & lint
-npm test                 # 298 tests across 20 suites (~2.6s)
-npm run lint             # tsc --noEmit: 0 errors (strict: true, noImplicitAny, noUnusedLocals)
-npm run typecheck        # same as lint
+# 5. Test, typecheck, lint & format check
+npm test                 # 298 tests across 20 suites (~2.8 s)
+npm run typecheck        # tsc --noEmit: 0 errors (strict: true, noImplicitAny, noUnusedLocals)
+npm run lint             # eslint .: 0 errors
+npm run check            # runs typecheck + lint + format:check + test
 
 # 6. Production build
 npm run build && npm start
@@ -124,7 +125,7 @@ npm run build && npm start
 | 🔴 HIGH   | **Problem Statement Alignment** | Direct vertical match: winter smog households in Indian cities. India CPCB NAQI primary display, WHO 2021 baselines cited (`data/guidance.json` 12 entries `verified:true`), `₹0`-first equity-first planning, school-run hours, vulnerable member overrides (child/asthma/elderly), thermal inversion windows, 3-language support (EN/HI/BN). Real-world deployable at https://airally-production.up.railway.app.                                                                                                                                                                                 |
 | 🔴 HIGH   | **Code Quality**                | `strict: true`, `noImplicitAny`, `noUnusedLocals`, `noUnusedParameters` → 0 errors on `tsc --noEmit`. **0 explicit `any`** and **0 non-null `!` assertions**. Typed `AirAllyError` domain hierarchy (`ValidationError`, `RateLimitError`, `SecurityViolationError`, `UpstreamError`, `LlmGroundingError`). Conventional commits. TSDoc on exported lib functions. Modular `lib/` → `src/lib/` → `src/components/` separation.                                                                                                                                                                      |
 | 🔴 HIGH   | **Security & Safety**           | Zero-trust `guardFreeText` gate: XSS (`<script>`, `<iframe>`, `javascript:`), prompt injection (JAILBREAK/IGNORE/ACT AS), phishing (crypto/UPI extortion, bit.ly shortlinks), keyboard-mash entropy (`/([a-zA-Z0-9])\1{5,}/`). Magic-byte MIME validation for room photos (JPEG `FFD8FF` / PNG `89504E47`). Dual rate limiting: burst `5 req/3s` + sliding-window `10 req/min` on AI endpoints; global `120 req/min`. `100 KB` JSON payload ceiling. Production CSP headers. API keys server-side only, never in `dist/`.                                                                          |
-| 🟡 MEDIUM | **Efficiency & Resource Usage** | O(1) doubly-linked `LruCache` (500 upstream / 100 plan / 100 assistant items) with per-entry TTL. 32-bit FNV-1a microsecond `makeCacheKey`. `withCoalescing` stampede prevention across AQ, stations, geocoding, plan generation, and `/api/assistant`. 15 s `AbortController` timeout + 1 retry on LLM calls. `React.lazy()` code-splitting drops initial app shell to `~78 kB` gzipped while deferring Leaflet (`148 kB`), Room Auditor, Routes, Hacks, Ask, and Ledger until opened.                                                                                                            |
+| 🟡 MEDIUM | **Efficiency & Resource Usage** | O(1) doubly-linked `LruCache` (500 upstream / 100 plan / 100 assistant items) with per-entry TTL. 32-bit FNV-1a microsecond `makeCacheKey`. `withCoalescing` stampede prevention across AQ, stations, geocoding, plan generation, and `/api/assistant`. 15 s `AbortController` timeout + 1 retry on LLM calls. `React.lazy()` code-splitting keeps initial entry JS at `~66.7 kB` gzipped (`~70.6 kB` dev) while deferring Leaflet (`~43 kB` gzipped), Room Auditor, Routes, Hacks, Ask, and Ledger until opened.                                                                                  |
 | 🟡 MEDIUM | **Testing & Verification**      | **20 Vitest suites · 298 tests · ~2.6 s · 100 % pass rate.** Suites: `validators` (36), `security-attacks` (35), `genai-provider-and-assistant` (26), `route-factory` (24), `conversationReducer` (22), `domain-errors` (22), `efficiency-cache` (19), `accessibility-contrast` (14), `server` (14), `additionalFeatures` (12), `i18n-parity` (12), `rate-limit` (11), `telemetryWidgets` (11), `grounding-and-audit` (10), `client-schemas-contract` (9), `impactEngine` (7), `exposure` (4), `genai-provider-and-components` (4), `differential-baseline` (3), `differential-engine-habits` (3). |
 | 🟢 LOW    | **Accessibility & Polish**      | Mathematical WCAG 2.1 AA contrast suite (4.5:1 normal / 3:1 large text). Dual-cue badges (colour + icon + text). Skip-to-content link, `<main>`/`<nav>`/`<header>` landmarks, `role="log"`, `aria-live="polite"`, `aria-label` on controls, `≥ 44 px` tap targets. Light / High-Contrast AAA / Dark themes. Noto Sans Devanagari (HI) + Noto Sans Bengali (BN) font loading on language change. `lang` attribute updated on `<html>`.                                                                                                                                                              |
 
@@ -184,6 +185,49 @@ npm test    →  20 test files  |  298 tests  |  ~2.6 s  |  0 failures
 | `client-schemas-contract.test.ts`        | Contract tests validating every `fetchValidatedJson` client schema, `/api/air-quality`, and `/api/plan` against live Express responses (9 tests)                                                |
 | `differential-baseline.test.ts`          | Regression parity vs `e18f73e` across PM2.5 sweep (`0..600` step `0.5`) and HTTP status/JSON error parity (3 tests)                                                                             |
 | `differential-engine-habits.test.ts`     | Differential parity vs `e18f73e` across 2,304 `impactEngine` grid inputs and `habits` validation/score cases (3 tests)                                                                          |
+
+---
+
+## 📁 Project Structure
+
+```text
+airally/
+├── server.ts                  # Express app factory (`createApp`) & HTTP API gateway
+├── server/
+│   └── security.ts            # Production CSP, security headers, IP rate limiters, magic-byte check
+├── lib/                       # Server-side engines, upstream clients, caching, security & shared contracts (see lib/README.md)
+│   ├── types.client.ts        # Zero-runtime shared TypeScript interfaces imported by browser & server
+│   ├── types.server.ts        # Full server/API Zod runtime schemas
+│   ├── types.ts               # Re-export barrel for server and tests
+│   ├── data-tools.ts          # Open-Meteo, OpenAQ (3h freshness gate), Nominatim, static data loaders
+│   ├── plan-engine.ts         # GenAI tool-use daily planner + deterministic rule-based fallback
+│   ├── assistant.ts           # Safety-gated Q&A assistant (medical red-flag gate + TF-IDF)
+│   ├── room-auditor.ts        # RAM-only vision room audit + allowlist filter
+│   ├── llm/provider.ts        # Unified Anthropic / Gemini / none provider selector
+│   ├── prompts/system.ts      # System prompts + EN/HI/BN numeric grounding validator
+│   └── ...                    # cache.ts, lruCache.ts, hash.ts, inputGuard.ts, errors.ts, retrieval.ts, constants.ts, json.ts, timeFormat.ts
+├── src/
+│   ├── App.tsx                # Root SPA shell, navigation tabs, theme toggle, onboarding & lazy routes
+│   ├── main.tsx               # React entry mount & global error boundary / PWA setup
+│   ├── lib/                   # Browser-safe deterministic physics, AQI, habits, voice & offline cache (see src/lib/README.md)
+│   ├── components/            # Onboarding, Plan, Map, Route Planner, Room Auditor, Hacks, Ledger, Ask
+│   │   └── widgets/           # Telemetry Bento Grid (Status, Timeline, Exposure Budget, Day Planner, Streak)
+│   ├── utils/                 # Display helpers (`aqiUi.ts`, `leafletHelpers.ts`)
+│   ├── i18n/                  # EN / HI / BN translation bundles (`en.json`, `hi.json`, `bn.json`) & `_meta.json`
+│   └── styles/tokens.css      # Light, AAA High-Contrast, and Dark design tokens
+├── data/                      # Grounded guidance (`guidance.json`), hacks (`hacks.json`), room allowlist, demo fixtures
+├── tests/                     # 20 Vitest suites (298 tests) + shared setup/fixtures in `tests/helpers/`
+└── docs/                      # `ARCHITECTURE.md` & Step 0 `quality-baseline.md`
+```
+
+---
+
+## 🏗️ Architecture and Conventions
+
+- **Server vs Client Separation:** Server-only logic, API keys, upstream fetchers, and strict Zod schemas stay in `server.ts`, `server/`, and `lib/` ([lib/README.md](./lib/README.md)). Browser-safe math, reducers, offline caching, and permissive `z.custom` API response guards stay in `src/lib/` ([src/lib/README.md](./src/lib/README.md)). Browser modules import types strictly via `lib/types.client.ts` (`import type`), keeping server Zod AST code out of the Vite entry bundle (`~66.7 kB` gzipped prod / `~70.6 kB` dev).
+- **Typed Error Discipline:** Server domain failures throw typed subclasses of `AirAllyError` (`ValidationError`, `RateLimitError`, `SecurityViolationError`, `UpstreamError`, `LlmGroundingError` in `lib/errors.ts`), mapped centrally by `toHttpErrorResponse()` without exposing stack traces.
+- **Deterministic First:** Exposure math (`impactEngine.ts`), India CPCB NAQI / US EPA AQI breakpoints, medical red-flag checks, and ₹0-first fallbacks (`buildRuleBasedPlan`) execute deterministically; LLMs only generate explanations grounded by `verifyNumericGrounding()`.
+- **Quality Gates (`npm run check`):** Strict TypeScript (`noUnusedLocals`, `noUnusedParameters`, `noImplicitReturns`), ESLint 9 flat config (`no-explicit-any`, `no-non-null-assertion`, `jsx-a11y/recommended`, React Hooks, size/complexity warnings), Prettier formatting, and all 20 Vitest suites (`tests/helpers/` for shared server harnesses and household/hourly fixtures).
 
 ---
 

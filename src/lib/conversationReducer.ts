@@ -3,14 +3,18 @@
  * No browser APIs — safe to test in Node. Chat stays in memory only.
  */
 
+/** Speaker role of an entry in the Ask assistant conversation thread. */
 export type MessageRole = 'user' | 'assistant' | 'system';
+/** Lifecycle status of browser voice recognition and TTS playback. */
 export type VoiceStatus = 'idle' | 'listening' | 'processing' | 'speaking';
 
+/** Grounded reasoning link surfaced inside the "Why I recommend this" drawer. */
 export interface AssistantWhyEntry {
   kind: 'data' | 'rule' | 'guidance' | 'hack' | string;
   ref: string;
 }
 
+/** Curated guidance/hack reference metadata shown alongside assistant replies. */
 export interface AssistantSourceEntry {
   id: string;
   name: string;
@@ -18,6 +22,7 @@ export interface AssistantSourceEntry {
   verified: boolean;
 }
 
+/** Grounding, mode, freshness, and disclaimer metadata attached to an assistant turn. */
 export interface AssistantMetaPayload {
   why?: AssistantWhyEntry[];
   sources?: AssistantSourceEntry[];
@@ -28,6 +33,7 @@ export interface AssistantMetaPayload {
   isError?: boolean;
 }
 
+/** Single entry displayed in the VoiceChatView message log. */
 export interface ChatMessage {
   id: string;
   role: MessageRole;
@@ -39,12 +45,14 @@ export interface ChatMessage {
   meta?: AssistantMetaPayload;
 }
 
+/** Immutable reducer state for the Ask conversation thread. */
 export interface ConversationState {
   messages: ChatMessage[];
   status: VoiceStatus;
   error: string | null;
 }
 
+/** Discriminated action union driving transitions in `conversationReducer()`. */
 export type ConversationAction =
   | { type: 'ADD_USER_MESSAGE'; payload: { content: string; source?: 'voice' | 'text' } }
   | { type: 'UPDATE_INTERIM'; payload: { content: string } }
@@ -64,12 +72,14 @@ function makeId(): string {
   return `msg-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
 }
 
+/** Default empty idle conversation state. */
 export const initialConversationState: ConversationState = {
   messages: [],
   status: 'idle',
   error: null,
 };
 
+/** Pure state transition reducer managing chat turns, interim voice text, and typing indicators. */
 export function conversationReducer(
   state: ConversationState,
   action: ConversationAction,
@@ -197,6 +207,7 @@ export function conversationReducer(
   }
 }
 
+/** Translation sub-key under `dict.voice` mapped from Web Speech error codes. */
 export type VoiceErrorKey =
   | 'permissionDenied'
   | 'noSpeechError'

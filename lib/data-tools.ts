@@ -1,3 +1,8 @@
+/**
+ * Server-side environmental data fetchers and curated JSON loaders.
+ * Combines Open-Meteo weather/AQ forecasts, OpenAQ v3 station discovery (3-hour live
+ * freshness gate), Nominatim reverse geocoding, and offline fallback fixtures.
+ */
 import fs from 'node:fs';
 import path from 'node:path';
 import { z } from 'zod';

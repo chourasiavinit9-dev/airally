@@ -1,3 +1,7 @@
+/**
+ * Live Air & Weather Map tab: interactive Leaflet station map (OpenStreetMap with CARTO
+ * fallback), 24-hour hourly forecast scrubber, wind/inversion meteorology metrics, and Data-Saver view.
+ */
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import L from 'leaflet';
 import {
@@ -41,6 +45,7 @@ interface LiveMapViewProps {
   dict: I18nDict;
 }
 
+/** Renders the full Live Air & Weather Map view with station pins and hourly forecast scrubber. */
 export function LiveMapView({
   profile,
   airQuality,

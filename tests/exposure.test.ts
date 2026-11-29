@@ -1,3 +1,6 @@
+/**
+ * Unit tests for `lib/exposure.ts` deterministic exposure modeling, range bounds, and edge cases.
+ */
 import { describe, expect, it } from 'vitest';
 import {
   aqiToLevel,
@@ -5,45 +8,27 @@ import {
   calculateExposureReceipt,
   pm25ToUsAqi,
 } from '../lib/exposure.ts';
-import type { ForecastHour, HouseholdProfile } from '../lib/types.ts';
+import { createTestForecastHourly, createTestProfile } from './helpers/fixtures.ts';
 
-const baseProfile: HouseholdProfile = {
-  city: 'Asansol',
-  pincode: '713301',
-  lat: 23.6889,
-  lng: 86.9661,
+const baseProfile = createTestProfile({
   members: [
     { id: 'm1', label: 'Child', ageGroup: 'child', conditions: ['asthma'] },
     { id: 'm2', label: 'Parent', ageGroup: 'adult', conditions: ['none'] },
   ],
-  homeType: 'apartment',
-  windows: 'leaky',
-  cookingFuel: 'lpg',
-  commuteMode: 'two_wheeler',
   schoolRunHour: 7,
-  outdoorWork: false,
-  budgetTier: '500',
-  language: 'en',
-  hasPurifier: false,
-  usesIncenseOrCoil: true,
-};
+});
 
-function makeHourly(pm25Fn: (hour: number) => number, hours = 24): ForecastHour[] {
-  return Array.from({ length: hours }, (_, hour) => {
-    const pm25 = pm25Fn(hour);
-    return {
-      time: `2026-11-26T${String(hour).padStart(2, '0')}:00`,
-      hour,
-      pm25,
-      aqi: pm25ToUsAqi(pm25),
+function makeHourly(pm25Fn: (hour: number) => number, hours = 24) {
+  return createTestForecastHourly(pm25Fn, {
+    hours,
+    datePrefix: '2026-11-26',
+    extendHour: (hour) => ({
       tempC: hour < 9 ? 11 : 22,
       humidity: 70,
       windKmh: hour >= 12 && hour <= 15 ? 11 : 3,
       windDirDeg: 300,
-      precipMm: 0,
       boundaryLayerM: hour >= 12 && hour <= 15 ? 1100 : 150,
-      inversionRisk: hour >= 12 && hour <= 15 ? 'low' : 'high',
-    };
+    }),
   });
 }
 

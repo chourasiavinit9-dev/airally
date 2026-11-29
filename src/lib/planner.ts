@@ -1,3 +1,6 @@
+/**
+ * Deterministic daily routine block scheduler resolving overlaps into clean time windows.
+ */
 import { COST_ORDER, MINUTES_PER_DAY } from '../../lib/constants.ts';
 import type {
   AirQualitySnapshot,
@@ -6,9 +9,11 @@ import type {
   PlanAction,
 } from '../../lib/types.ts';
 
+/** Routine activity category displayed on the Day Planner timeline. */
 export type PlannerBlockKind =
   'school_run' | 'outdoor_play' | 'errands' | 'ventilation' | 'cooking';
 
+/** Scheduled non-overlapping daily block with start/end minute bounds and rationale. */
 export interface PlannerBlock {
   id: string;
   kind: PlannerBlockKind;
@@ -163,6 +168,7 @@ export function getPrioritizedActions(plan: DailyPlanResponse | null): PlanActio
   });
 }
 
+/** Converts `nowDate` local wall-clock time into a `0–100` percentage across the 24h timeline. */
 export function getPlayheadPercent(nowDate: Date): number {
   const totalMins = nowDate.getHours() * 60 + nowDate.getMinutes();
   return Math.max(0, Math.min(100, Math.round((totalMins / MINUTES_PER_DAY) * 1000) / 10));

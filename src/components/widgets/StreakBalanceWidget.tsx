@@ -1,3 +1,7 @@
+/**
+ * Low-emission habit streak and balance widget lazily composing the 35-day heatmap
+ * (`StreakHeatmapVisual`) and 5-axis habit radar (`HabitRadarVisual`) with quick-log buttons.
+ */
 import React, { lazy, memo, Suspense, useMemo } from 'react';
 import { Flame, Plus, Trophy } from 'lucide-react';
 import type { HabitAxis, HabitSummary } from '../../lib/habits.ts';
@@ -11,6 +15,7 @@ import {
 const LazyStreakHeatmap = lazy(() => import('./StreakHeatmapVisual.tsx'));
 const LazyHabitRadar = lazy(() => import('./HabitRadarVisual.tsx'));
 
+/** Props accepted by `StreakBalanceWidget`. */
 export interface StreakBalanceWidgetProps {
   summary: HabitSummary | null;
   status?: WidgetState;
@@ -154,4 +159,5 @@ const StreakBalanceWidgetInner: React.FC<StreakBalanceWidgetProps> = ({
   );
 };
 
+/** Memoized streak and habit balance widget with lazy-loaded heatmap and radar visuals. */
 export const StreakBalanceWidget = memo(StreakBalanceWidgetInner);

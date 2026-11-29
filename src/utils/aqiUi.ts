@@ -1,3 +1,7 @@
+/**
+ * UI-oriented AQI formatting helpers converting PM2.5 / US AQI readings into display labels,
+ * accessible status hex colours, non-colour severity codes, and wind cardinal bearings.
+ */
 import type { AqiLevel, AqiStandard } from '../../lib/types.ts';
 export type { AqiStandard };
 import {
@@ -7,6 +11,7 @@ import {
   pm25ToIndiaAqi,
 } from '../lib/impactEngine.ts';
 
+/** Formatted primary and cross-referenced AQI numbers and labels for UI badges. */
 export interface AqiDisplayInfo {
   standard: AqiStandard;
   value: number;
@@ -51,6 +56,7 @@ export function resolveAqiDisplay(
   };
 }
 
+/** Semantic colour, text, border, and severity styling metadata per `AqiLevel`. */
 export interface LevelVisual {
   label: string;
   shortLabel: string;
@@ -61,6 +67,7 @@ export interface LevelVisual {
   isSevere: boolean;
 }
 
+/** Lookup table mapping each `AqiLevel` to Tailwind CSS classes and hex colour tokens. */
 export const AQI_LEVEL_VISUALS: Readonly<Record<AqiLevel, LevelVisual>> = {
   good: {
     label: 'Good',
@@ -150,6 +157,7 @@ export function pm25SeverityCode(pm25: number): 'LOW' | 'MOD' | 'HIGH' | 'SEV' {
   return 'SEV';
 }
 
+/** Converts an azimuth bearing (`0..360` degrees) to an 8-point compass label (`N`, `NE`, ...). */
 export function degToCardinal(deg: number): string {
   const dirs = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
   const idx = Math.round((((deg % 360) + 360) % 360) / 45) % 8;

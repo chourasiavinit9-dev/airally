@@ -4,6 +4,7 @@
  */
 import type { z } from 'zod';
 
+/** Structural subset of Web SpeechRecognition event payload used by `useVoiceChat`. */
 export interface BrowserSpeechRecognitionEventLike {
   resultIndex?: number;
   results: {
@@ -15,6 +16,7 @@ export interface BrowserSpeechRecognitionEventLike {
   };
 }
 
+/** Minimal typed surface of browser `SpeechRecognition` / `webkitSpeechRecognition`. */
 export interface BrowserSpeechRecognitionLike {
   lang: string;
   interimResults: boolean;
@@ -28,6 +30,7 @@ export interface BrowserSpeechRecognitionLike {
   onend: (() => void) | null;
 }
 
+/** Constructible type signature for the browser's SpeechRecognition constructor. */
 export type SpeechRecognitionCtor = new () => BrowserSpeechRecognitionLike;
 
 /** Reads Web SpeechRecognition constructor safely from `window` (or prefixed `webkitSpeechRecognition`). */

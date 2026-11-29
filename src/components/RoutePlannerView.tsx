@@ -1,3 +1,7 @@
+/**
+ * Low-Emission Commute & School Run Planner comparing transport modes against hourly PM2.5,
+ * highlighting safer windows for vulnerable household members.
+ */
 import React, { useMemo, useState } from 'react';
 import { AlertOctagon, ArrowRight, Info, Sliders, Sparkles } from 'lucide-react';
 import { hasSensitiveHouseholdMember } from '../../lib/constants.ts';
@@ -32,6 +36,7 @@ function profileCommuteToMode(commute: HouseholdProfile['commuteMode']): Transpo
   return 'car';
 }
 
+/** Renders the Low-Emission Commute & School Run Planner modal or section view. */
 export const RoutePlannerView: React.FC<RoutePlannerViewProps> = ({
   profile,
   airQuality,

@@ -37,10 +37,14 @@ import type {
   ThemeMode,
 } from './types.client.ts';
 
+/** Supported UI and assistant language codes (`en`, `hi`, `bn`). */
 export const LanguageSchema: z.ZodType<Language> = z.enum(['en', 'hi', 'bn']);
+/** Household member age-bracket enum schema. */
 export const AgeGroupSchema = z.enum(['infant', 'child', 'adult', 'senior']);
+/** Vulnerability health condition enum schema. */
 export const HealthConditionSchema = z.enum(['none', 'asthma', 'heart', 'pregnancy', 'copd']);
 
+/** Zod schema validating an individual household member profile entry. */
 export const HouseholdMemberSchema: z.ZodType<HouseholdMember> = z.object({
   id: z.string().min(1),
   label: z.string().min(1).max(40),
@@ -48,12 +52,18 @@ export const HouseholdMemberSchema: z.ZodType<HouseholdMember> = z.object({
   conditions: z.array(HealthConditionSchema).default(['none']),
 });
 
+/** Housing structure classification schema (`apartment`, `house`, `kutcha`). */
 export const HomeTypeSchema = z.enum(['apartment', 'house', 'kutcha']);
+/** Window airtightness classification schema (`sealed`, `leaky`). */
 export const WindowSealSchema = z.enum(['sealed', 'leaky']);
+/** Primary cooking fuel classification schema. */
 export const CookingFuelSchema = z.enum(['lpg', 'induction', 'biomass', 'kerosene']);
+/** Primary commute mode classification schema. */
 export const CommuteModeSchema = z.enum(['walk', 'bike', 'bus', 'car', 'two_wheeler']);
+/** Monthly air-protection budget tier schema (`'0'`, `'500'`, `'5000'`). */
 export const BudgetTierSchema: z.ZodType<BudgetTier> = z.enum(['0', '500', '5000']);
 
+/** Server validation schema for incoming `HouseholdProfile` API payloads. */
 export const HouseholdProfileSchema: z.ZodType<HouseholdProfile> = z.object({
   city: z.string().min(1).max(100),
   pincode: z.string().max(12).default('713301'),
@@ -72,6 +82,7 @@ export const HouseholdProfileSchema: z.ZodType<HouseholdProfile> = z.object({
   usesIncenseOrCoil: z.boolean().optional().default(false),
 });
 
+/** 6-band CPCB/EPA-mapped severity level schema. */
 export const AqiLevelSchema: z.ZodType<AqiLevel> = z.enum([
   'good',
   'moderate',
@@ -81,6 +92,7 @@ export const AqiLevelSchema: z.ZodType<AqiLevel> = z.enum([
   'hazardous',
 ]);
 
+/** Validated monitoring station reading entry from OpenAQ or demo fallback. */
 export const StationReadingSchema: z.ZodType<StationReading> = z.object({
   id: z.union([z.string(), z.number()]),
   name: z.string(),
@@ -93,6 +105,7 @@ export const StationReadingSchema: z.ZodType<StationReading> = z.object({
   timestamp: z.string(),
 });
 
+/** Single hourly forecast data point schema combining PM2.5 and meteorology. */
 export const ForecastHourSchema: z.ZodType<ForecastHour> = z.object({
   time: z.string(),
   hour: z.number().int().min(0).max(23),
@@ -110,6 +123,7 @@ export const ForecastHourSchema: z.ZodType<ForecastHour> = z.object({
   inversionRisk: z.enum(['low', 'moderate', 'high']),
 });
 
+/** Complete `/api/air-quality` response schema. */
 export const AirQualitySnapshotSchema: z.ZodType<AirQualitySnapshot> = z.object({
   pm25: z.number().nonnegative(),
   aqi: z.number().nonnegative(),
@@ -144,12 +158,14 @@ export const AirQualitySnapshotSchema: z.ZodType<AirQualitySnapshot> = z.object(
   }),
 });
 
+/** Low/mid/high uncertainty range triplet schema. */
 export const RangeNumberSchema: z.ZodType<RangeNumber> = z.object({
   low: z.number(),
   mid: z.number(),
   high: z.number(),
 });
 
+/** Deterministic 24-hour exposure dose receipt schema. */
 export const ExposureReceiptSchema: z.ZodType<ExposureReceipt> = z.object({
   baselineDailyDoseUgm3h: z.number().nonnegative(),
   baselineAvg24hPm25: z.number().nonnegative(),
@@ -166,8 +182,10 @@ export const ExposureReceiptSchema: z.ZodType<ExposureReceipt> = z.object({
   explanation: z.string().optional(),
 });
 
+/** Action cost tier schema (`free`, `low`, `medium`). */
 export const CostTierSchema: z.ZodType<CostTier> = z.enum(['free', 'low', 'medium']);
 
+/** Scheduled household protection action schema. */
 export const PlanActionSchema: z.ZodType<PlanAction> = z.object({
   id: z.string(),
   hackId: z.string().nullable(),
@@ -189,6 +207,7 @@ export const PlanActionSchema: z.ZodType<PlanAction> = z.object({
   isGeneralGuidance: z.boolean().optional().default(false),
 });
 
+/** Complete `/api/plan` payload schema validated before caching or returning to clients. */
 export const DailyPlanResponseSchema: z.ZodType<DailyPlanResponse> = z.object({
   status: z.object({
     level: AqiLevelSchema,
@@ -211,6 +230,7 @@ export const DailyPlanResponseSchema: z.ZodType<DailyPlanResponse> = z.object({
   }),
 });
 
+/** Clean-air intervention schema for `data/hacks.json`. */
 export const HackEntrySchema: z.ZodType<HackEntry> = z.object({
   id: z.string(),
   title: z.string(),
@@ -227,6 +247,7 @@ export const HackEntrySchema: z.ZodType<HackEntry> = z.object({
   tags: z.array(z.string()),
 });
 
+/** Indoor room-feature catalog definition schema (`data/room_features.json`). */
 export const RoomFeatureDefinitionSchema: z.ZodType<RoomFeatureDefinition> = z.object({
   feature_id: z.string(),
   label: z.string(),
@@ -240,12 +261,14 @@ export const RoomFeatureDefinitionSchema: z.ZodType<RoomFeatureDefinition> = z.o
   }),
 });
 
+/** Single detected room feature schema returned by room-auditor inference. */
 export const DetectedRoomFeatureSchema: z.ZodType<DetectedRoomFeature> = z.object({
   feature_id: z.string(),
   what_saw: z.string().min(2).max(260),
   confidence: z.enum(['low', 'medium', 'high']),
 });
 
+/** Complete `/api/room-audit` response schema. */
 export const RoomAuditResponseSchema: z.ZodType<RoomAuditResponse> = z.object({
   risk_score: z.number().min(1).max(10),
   risk_label: z.enum(['Low', 'Moderate', 'High', 'Severe']),
@@ -271,6 +294,7 @@ export const RoomAuditResponseSchema: z.ZodType<RoomAuditResponse> = z.object({
   demoMode: z.boolean(),
 });
 
+/** Community pledge item schema. */
 export const CommunityPledgeSchema: z.ZodType<CommunityPledge> = z.object({
   id: z.string(),
   actionKey: z.string(),
@@ -282,6 +306,7 @@ export const CommunityPledgeSchema: z.ZodType<CommunityPledge> = z.object({
   recentNote: z.string(),
 });
 
+/** Forward geocode result schema for `/api/geocode`. */
 export const GeocodeResultSchema: z.ZodType<GeocodeResult> = z.object({
   name: z.string(),
   admin1: z.string().optional(),
@@ -290,6 +315,7 @@ export const GeocodeResultSchema: z.ZodType<GeocodeResult> = z.object({
   lng: z.number(),
 });
 
+/** Verified public-health guidance citation entry schema. */
 export const GuidanceEntrySchema: z.ZodType<GuidanceEntry> = z.object({
   id: z.string(),
   title: z.string(),
@@ -300,6 +326,7 @@ export const GuidanceEntrySchema: z.ZodType<GuidanceEntry> = z.object({
   verified: z.boolean(),
 });
 
+/** Offline fallback guidance bundle schema (`data/guidance.json`). */
 export const OfflineGuidanceSchema: z.ZodType<OfflineGuidance> = z.object({
   version: z.string(),
   disclaimer: z.string(),
@@ -334,6 +361,7 @@ const ForecastHourOmitTimeSchema: z.ZodType<Omit<ForecastHour, 'time'>> = z.obje
   inversionRisk: z.enum(['low', 'moderate', 'high']),
 });
 
+/** Offline demo air-quality seed schema (`data/demo/asansol-smog.json`). */
 export const DemoSmogSeedSchema: z.ZodType<DemoSmogSeed> = z.object({
   city: z.string(),
   pincode: z.string(),
@@ -345,6 +373,7 @@ export const DemoSmogSeedSchema: z.ZodType<DemoSmogSeed> = z.object({
   hourly: z.array(ForecastHourOmitTimeSchema),
 });
 
+/** Demo community pledges, leaderboard, and weekly challenges schema (`data/demo/community.json`). */
 export const CommunityDemoDataSchema: z.ZodType<CommunityDemoData> = z.object({
   simulatedNotice: z.string(),
   groupName: z.string(),
@@ -373,9 +402,12 @@ export const CommunityDemoDataSchema: z.ZodType<CommunityDemoData> = z.object({
   ),
 });
 
+/** Display AQI standard enum schema (`india` CPCB vs `us` EPA). */
 export const AqiStandardSchema: z.ZodType<AqiStandard> = z.enum(['india', 'us']);
+/** UI colour theme mode enum schema (`light`, `high-contrast`, `dark`). */
 export const ThemeModeSchema: z.ZodType<ThemeMode> = z.enum(['light', 'high-contrast', 'dark']);
 
+/** LocalStorage offline cache bundle schema used to validate persisted snapshots. */
 export const OfflineCacheBundleSchema = z.object({
   airQuality: AirQualitySnapshotSchema.nullable(),
   plan: DailyPlanResponseSchema.nullable(),
@@ -385,6 +417,7 @@ export const OfflineCacheBundleSchema = z.object({
   locationKey: z.string().optional(),
 }) satisfies z.ZodType<OfflineCacheBundle>;
 
+/** Reverse geocode response schema for `/api/reverse-geocode`. */
 export const ReverseGeocodeSchema = z.object({
   city: z.string(),
   admin1: z.string().optional(),
@@ -393,6 +426,7 @@ export const ReverseGeocodeSchema = z.object({
   lng: z.number(),
 }) satisfies z.ZodType<ReverseGeocodeResult>;
 
+/** Runtime AI capability payload schema returned by `/api/ai-status`. */
 export const AiStatusPayloadSchema = z.object({
   enabled: z.boolean(),
   provider: z.enum(['anthropic', 'gemini', 'none']),
@@ -403,11 +437,13 @@ export const AiStatusPayloadSchema = z.object({
   }),
 }) satisfies z.ZodType<AiStatusPayload>;
 
+/** Grounding explanation item schema attached to assistant answers. */
 export const AssistantWhyItemSchema: z.ZodType<AssistantWhyItem> = z.object({
   kind: z.enum(['data', 'rule', 'guidance', 'hack']),
   ref: z.string(),
 });
 
+/** Grounded source citation schema attached to assistant answers. */
 export const AssistantSourceItemSchema: z.ZodType<AssistantSourceItem> = z.object({
   id: z.string(),
   name: z.string(),
@@ -415,6 +451,7 @@ export const AssistantSourceItemSchema: z.ZodType<AssistantSourceItem> = z.objec
   verified: z.boolean(),
 });
 
+/** Complete `/api/assistant` payload schema. */
 export const AssistantResponsePayloadSchema = z.object({
   answer: z.string(),
   reply: z.string(),

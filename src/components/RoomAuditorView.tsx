@@ -1,3 +1,7 @@
+/**
+ * Indoor Room Auditor tab: analyzes an uploaded room photo (via Gemini/Anthropic vision) or
+ * built-in sample Indian room hotspots to score indoor PM2.5 risk and recommend Free/DIY/Upgrade fixes.
+ */
 import { useRef, useState } from 'react';
 import {
   AlertTriangle,
@@ -132,6 +136,7 @@ async function resizeImageClientSide(file: File): Promise<Blob> {
   });
 }
 
+/** Renders the Indoor Room Auditor view with sample hotspots, photo upload, and tiered fix lists. */
 export function RoomAuditorView({ profile, dict }: RoomAuditorViewProps) {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);

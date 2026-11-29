@@ -7,6 +7,7 @@ import { Sparkles, ShieldCheck } from 'lucide-react';
 import type { AiStatusPayload } from '../../lib/types.ts';
 import type { I18nDict } from '../i18n/index.ts';
 
+/** Client-side alias for the `/api/ai-status` response payload. */
 export type AiStatusChipData = AiStatusPayload;
 
 interface AiStatusChipProps {
@@ -14,6 +15,7 @@ interface AiStatusChipProps {
   dict: I18nDict;
 }
 
+/** Renders a subtle badge indicating live GenAI status vs. deterministic rule-based mode. */
 export function AiStatusChip({ status, dict }: AiStatusChipProps) {
   const enabled = Boolean(status?.enabled);
   const label = enabled ? dict.ai.statusOn : dict.ai.statusOff;

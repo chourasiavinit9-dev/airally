@@ -1,7 +1,12 @@
+/**
+ * System prompt templates and localized (EN/HI/BN) numeric grounding verification
+ * ensuring LLM outputs never fabricate PM2.5, AQI, or weather figures.
+ */
 import { WHO_24H_PM25_UGM3 } from '../constants.ts';
 import { pm25ToIndiaAqi } from '../exposure.ts';
 import type { AirQualitySnapshot, ExposureReceipt } from '../types.ts';
 
+/** Core system prompt instructing the daily-plan LLM to rely strictly on tool-returned measurements. */
 export const AIRALLY_SYSTEM_PROMPT = `You are AirAlly, a practical, warm air-quality coach for families in smog-affected cities.
 RULES:
 (1) Never state AQI, PM2.5, weather or forecast values from memory; use only values returned by tools. If a tool fails, say so and label any advice as general guidance.
@@ -16,6 +21,7 @@ RULES:
 (10) For receipt_summary, write exactly 3 short sentences at a 12-year-old reading level, using ONLY numbers from calc_exposure, including one honest caveat about model uncertainty.
 Return ONLY valid JSON matching the requested schema.`;
 
+/** Vision prompt directing the room auditor LLM to emit only allowlisted visible features without numbers. */
 export const ROOM_AUDITOR_VISION_PROMPT = `List 3 to 5 features VISIBLE in this room photo that affect indoor air quality during a smog episode. Use only what you can see.
 For each, return:
 - feature_id (MUST be strictly from the allowed list below)
@@ -36,6 +42,7 @@ export function normalizeLocaleDigits(input: string): string {
   return out.replace(/(\d),(?=\d{2,3}\b)/g, '$1');
 }
 
+/** Options supplied to `verifyNumericGrounding()` for weather citation checks. */
 export interface GroundingOptions {
   /** Optional temperature (°C) and wind (km/h) numbers allowed when weather citations are validated. */
   weatherNumbers?: number[];

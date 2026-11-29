@@ -20,6 +20,7 @@ function isLruNode<V>(link: LruLink<V> | null): link is LruNode<V> {
   return link !== null && 'key' in link && 'value' in link;
 }
 
+/** Bounded O(1) doubly-linked-list LRU cache with per-entry TTL expiration. */
 export class LruCache<V> {
   private readonly map = new Map<string, LruNode<V>>();
   private readonly capacity: number;

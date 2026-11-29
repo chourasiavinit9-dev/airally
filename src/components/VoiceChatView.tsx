@@ -171,6 +171,7 @@ function TypingDots() {
   );
 }
 
+/** Renders the Voice & Text Assistant view backed by `/api/assistant` with offline guidance fallback. */
 export function VoiceChatView({ profile, airQuality, dict, isOnline = true }: VoiceChatViewProps) {
   const lang = profile.language;
   const [state, dispatch] = useReducer(conversationReducer, initialConversationState);

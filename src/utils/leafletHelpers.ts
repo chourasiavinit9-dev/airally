@@ -13,6 +13,7 @@ const TILE_ERROR_FALLBACK_THRESHOLD = 2;
 const MAP_RESIZE_EARLY_MS = 80;
 const MAP_RESIZE_SETTLE_MS = 350;
 
+/** Options configuring Leaflet tile layer creation and fallback attribution. */
 export interface CreateTileMapOptions {
   container: HTMLElement;
   lat: number;

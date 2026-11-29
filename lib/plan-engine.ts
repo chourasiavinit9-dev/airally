@@ -1,3 +1,7 @@
+/**
+ * Hybrid daily protection plan engine combining deterministic ₹0-first rule-based planning
+ * (`buildRuleBasedPlan`) with tool-using GenAI explanations verified via numeric grounding.
+ */
 import { z } from 'zod';
 import { COST_ORDER, hasSensitiveHouseholdMember, PLAN_CACHE_TTL_MS } from './constants.ts';
 import { getAirQualityAndForecast, getFilteredHacks } from './data-tools.ts';

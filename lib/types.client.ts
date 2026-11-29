@@ -3,20 +3,33 @@
  * Contains zero runtime imports (no Zod) so client code never bundles server validation schemas.
  */
 
+/** Supported UI and assistant languages. */
 export type Language = 'en' | 'hi' | 'bn';
+/** Household member age category used to tune vulnerability weights. */
 export type AgeGroup = 'infant' | 'child' | 'adult' | 'senior';
+/** Health condition increasing respiratory/cardiac sensitivity to PM2.5. */
 export type HealthCondition = 'none' | 'asthma' | 'heart' | 'pregnancy' | 'copd';
+/** Dwelling structural category affecting outdoor-to-indoor particle infiltration. */
 export type HomeType = 'apartment' | 'house' | 'kutcha';
+/** Window perimeter sealing status controlling infiltration retention. */
 export type WindowSeal = 'sealed' | 'leaky';
+/** Primary household cooking fuel determining indoor PM2.5 emissions. */
 export type CookingFuel = 'lpg' | 'induction' | 'biomass' | 'kerosene';
+/** Primary household commute mode used for exposure-receipt multipliers. */
 export type CommuteMode = 'walk' | 'bike' | 'bus' | 'car' | 'two_wheeler';
+/** Monthly protection budget ceiling in INR (`'0'`, `'500'`, or `'5000'`). */
 export type BudgetTier = '0' | '500' | '5000';
+/** Action affordability classification (`free`, `low`, or `medium`). */
 export type CostTier = 'free' | 'low' | 'medium';
+/** Six-band air-quality severity level shared across India NAQI and US EPA badges. */
 export type AqiLevel =
   'good' | 'moderate' | 'sensitive' | 'unhealthy' | 'very_unhealthy' | 'hazardous';
+/** Display AQI reporting scale selector (`india` CPCB NAQI vs `us` EPA NowCast). */
 export type AqiStandard = 'india' | 'us';
+/** Accessible UI palette mode (`light`, `high-contrast` AAA, or `dark`). */
 export type ThemeMode = 'light' | 'high-contrast' | 'dark';
 
+/** Single family member entry stored in a household profile. */
 export interface HouseholdMember {
   id: string;
   label: string;
@@ -24,6 +37,7 @@ export interface HouseholdMember {
   conditions: HealthCondition[];
 }
 
+/** Privacy-local household context used for exposure calculations, plans, and routing. */
 export interface HouseholdProfile {
   city: string;
   pincode: string;
@@ -42,6 +56,7 @@ export interface HouseholdProfile {
   usesIncenseOrCoil: boolean;
 }
 
+/** Ground monitoring station PM2.5/AQI reading normalised from OpenAQ or demo data. */
 export interface StationReading {
   id: string | number;
   name: string;
@@ -54,6 +69,7 @@ export interface StationReading {
   timestamp: string;
 }
 
+/** Single hourly PM2.5 + weather forecast slice produced by Open-Meteo or demo fallback. */
 export interface ForecastHour {
   time: string;
   hour: number;
@@ -71,6 +87,7 @@ export interface ForecastHour {
   inversionRisk: 'low' | 'moderate' | 'high';
 }
 
+/** Complete current + 24h air-quality and meteorology payload returned by `/api/air-quality`. */
 export interface AirQualitySnapshot {
   pm25: number;
   aqi: number;
@@ -105,12 +122,14 @@ export interface AirQualitySnapshot {
   };
 }
 
+/** Low/mid/high uncertainty triplet returned by the exposure dose estimator. */
 export interface RangeNumber {
   low: number;
   mid: number;
   high: number;
 }
 
+/** Deterministic 24-hour exposure accounting summary linking actions to PM2.5 dose reduction. */
 export interface ExposureReceipt {
   baselineDailyDoseUgm3h: number;
   baselineAvg24hPm25: number;
@@ -127,6 +146,7 @@ export interface ExposureReceipt {
   explanation?: string;
 }
 
+/** Single time-slotted household action item inside a generated daily protection plan. */
 export interface PlanAction {
   id: string;
   hackId: string | null;
@@ -140,6 +160,7 @@ export interface PlanAction {
   isGeneralGuidance: boolean;
 }
 
+/** Complete `/api/plan` payload combining status summary, actions, and grounded exposure receipt. */
 export interface DailyPlanResponse {
   status: {
     level: AqiLevel;
@@ -162,6 +183,7 @@ export interface DailyPlanResponse {
   };
 }
 
+/** Curated clean-air intervention entry from `data/hacks.json`. */
 export interface HackEntry {
   id: string;
   title: string;
@@ -178,6 +200,7 @@ export interface HackEntry {
   tags: string[];
 }
 
+/** Catalog metadata and risk weights for an indoor room feature checked during room audits. */
 export interface RoomFeatureDefinition {
   feature_id: string;
   label: string;
@@ -191,12 +214,14 @@ export interface RoomFeatureDefinition {
   };
 }
 
+/** Raw detected indoor air feature reported by vision analysis or demo room inspection. */
 export interface DetectedRoomFeature {
   feature_id: string;
   what_saw: string;
   confidence: 'low' | 'medium' | 'high';
 }
 
+/** Complete `/api/room-audit` response containing risk score, detected features, and tiered fixes. */
 export interface RoomAuditResponse {
   risk_score: number;
   risk_label: 'Low' | 'Moderate' | 'High' | 'Severe';
@@ -219,6 +244,7 @@ export interface RoomAuditResponse {
   demoMode: boolean;
 }
 
+/** Neighbourhood pledge row displayed in the Community Ledger view. */
 export interface CommunityPledge {
   id: string;
   actionKey: string;
@@ -230,6 +256,7 @@ export interface CommunityPledge {
   recentNote: string;
 }
 
+/** Forward geocoding match returned by `/api/geocode`. */
 export interface GeocodeResult {
   name: string;
   admin1?: string;
@@ -238,6 +265,7 @@ export interface GeocodeResult {
   lng: number;
 }
 
+/** Verified public health guidance citation surfaced in the Ask assistant and Offline Guidance. */
 export interface GuidanceEntry {
   id: string;
   title: string;
@@ -248,6 +276,7 @@ export interface GuidanceEntry {
   verified: boolean;
 }
 
+/** Offline fallback health guidance bundle stored in `data/guidance.json`. */
 export interface OfflineGuidance {
   version: string;
   disclaimer: string;
@@ -264,6 +293,7 @@ export interface OfflineGuidance {
   entries?: GuidanceEntry[];
 }
 
+/** Deterministic 24-hour demo air-quality seed used when live upstreams fail or demo mode is forced. */
 export interface DemoSmogSeed {
   city: string;
   pincode: string;
@@ -275,6 +305,7 @@ export interface DemoSmogSeed {
   hourly: Array<Omit<ForecastHour, 'time'>>;
 }
 
+/** Demo neighbourhood pledge, leaderboard, and weekly challenge dataset from `/api/community`. */
 export interface CommunityDemoData {
   simulatedNotice: string;
   groupName: string;
@@ -299,6 +330,7 @@ export interface CommunityDemoData {
   }>;
 }
 
+/** LocalStorage snapshot bundling latest air quality, plan, hacks, and guidance for offline mode. */
 export interface OfflineCacheBundle {
   airQuality: AirQualitySnapshot | null;
   plan: DailyPlanResponse | null;
@@ -308,6 +340,7 @@ export interface OfflineCacheBundle {
   locationKey?: string;
 }
 
+/** City and pincode lookup returned by `/api/reverse-geocode`. */
 export interface ReverseGeocodeResult {
   city: string;
   admin1?: string;
@@ -316,6 +349,7 @@ export interface ReverseGeocodeResult {
   lng: number;
 }
 
+/** Runtime AI provider availability payload returned by `/api/ai-status`. */
 export interface AiStatusPayload {
   enabled: boolean;
   provider: 'anthropic' | 'gemini' | 'none';
@@ -326,11 +360,13 @@ export interface AiStatusPayload {
   };
 }
 
+/** Structured grounding reference explaining why an assistant statement was made. */
 export interface AssistantWhyItem {
   kind: 'data' | 'rule' | 'guidance' | 'hack';
   ref: string;
 }
 
+/** Cited source metadata displayed under grounded Ask AirAlly answers. */
 export interface AssistantSourceItem {
   id: string;
   name: string;
@@ -338,6 +374,7 @@ export interface AssistantSourceItem {
   verified: boolean;
 }
 
+/** Grounded chat response returned by `/api/assistant`. */
 export interface AssistantResponsePayload {
   answer: string;
   reply: string;

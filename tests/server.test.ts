@@ -1,8 +1,9 @@
-import type { Server } from 'node:http';
-import type { AddressInfo } from 'node:net';
+/**
+ * Security helper unit tests and core Express `/api/*` route integration tests.
+ */
 import type { Request, Response } from 'express';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { createApp } from '../server.ts';
+import { startTestServer, type TestServerHandle } from './helpers/testServer.ts';
 import {
   createRateLimiter,
   detectImageType,
@@ -10,7 +11,7 @@ import {
   stripControlChars,
 } from '../server/security.ts';
 
-describe('security helpers', () => {
+describe('Server security helpers (magic bytes, text sanitization, coordinates, rate limiter)', () => {
   it('detects JPEG and PNG by signature and rejects everything else', () => {
     expect(detectImageType(Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00]))).toBe('image/jpeg');
     expect(
@@ -59,24 +60,16 @@ describe('security helpers', () => {
   });
 });
 
-describe('API routes', () => {
-  let server: Server;
+describe('Express HTTP API routes (validation, security headers, and error handling)', () => {
+  let handle: TestServerHandle;
   let baseUrl = '';
 
   beforeAll(async () => {
-    const app = await createApp({ serveClient: false });
-    await new Promise<void>((resolve) => {
-      server = app.listen(0, '127.0.0.1', resolve);
-    });
-    baseUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+    handle = await startTestServer({ serveClient: false });
+    baseUrl = handle.baseUrl;
   });
 
-  afterAll(
-    () =>
-      new Promise<void>((resolve) => {
-        server.close(() => resolve());
-      }),
-  );
+  afterAll(() => handle.close());
 
   it('reports health and sets baseline security headers', async () => {
     const res = await fetch(`${baseUrl}/api/health`);

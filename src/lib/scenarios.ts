@@ -1,3 +1,6 @@
+/**
+ * Deterministic route and what-if departure simulator computing exposure, CO2, time, and INR trade-offs.
+ */
 import type { ForecastHour, RangeNumber } from '../../lib/types.ts';
 import {
   ALL_TRANSPORT_MODES,
@@ -5,6 +8,7 @@ import {
   type TransportMode,
 } from './assumptions.ts';
 
+/** Relative priority weights for multi-criteria route scoring (`0..100` each). */
 export interface ScenarioWeights {
   exposure: number; // 0..100
   emissions: number; // 0..100
@@ -12,6 +16,7 @@ export interface ScenarioWeights {
   cost: number; // 0..100
 }
 
+/** Default multi-criteria scoring weights favoring exposure reduction (`45%`). */
 export const DEFAULT_SCENARIO_WEIGHTS: ScenarioWeights = {
   exposure: 45,
   emissions: 25,
@@ -19,11 +24,13 @@ export const DEFAULT_SCENARIO_WEIGHTS: ScenarioWeights = {
   cost: 10,
 };
 
+/** Optional household custom fare parameters replacing built-in transport cost defaults. */
 export interface CustomFareOverride {
   baseFareInr?: number;
   farePerKmInr?: number;
 }
 
+/** Input parameters for evaluating a commute route across modes and departure hours. */
 export interface TripScenarioInput {
   distanceKm: number;
   departureHour: number; // 0..23
@@ -36,6 +43,7 @@ export interface TripScenarioInput {
   noCostOnly?: boolean;
 }
 
+/** Computed per-mode / per-departure-hour exposure, emissions, duration, cost, and weighted score. */
 export interface TripOptionMetrics {
   id: string;
   mode: TransportMode;
@@ -57,6 +65,7 @@ export interface TripOptionMetrics {
   rank: number;
 }
 
+/** Safety override banner triggered when ambient departure PM2.5 reaches hazardous levels. */
 export interface SafetyOverrideNotice {
   active: boolean;
   departurePm25: number;
@@ -64,6 +73,7 @@ export interface SafetyOverrideNotice {
   recommendations: string[];
 }
 
+/** Complete evaluated route comparison with recommended choice and limitation caveat. */
 export interface ScenarioEvaluationResult {
   options: TripOptionMetrics[];
   recommendedOption: TripOptionMetrics | null;
@@ -73,6 +83,7 @@ export interface ScenarioEvaluationResult {
   limitationNote: string;
 }
 
+/** Paired comparison metrics showing what-if deltas between baseline and alternative options. */
 export interface WhatIfDelta {
   exposureDeltaMidUgm3h: number;
   exposureDeltaPct: number;
@@ -82,9 +93,11 @@ export interface WhatIfDelta {
   summary: string;
 }
 
+/** Plain disclaimer highlighting area-level vs street-level PM2.5 uncertainty. */
 export const ROUTE_LIMITATION_NOTE =
   'Uses area-level air data; street-level conditions and in-vehicle ventilation vary.';
 
+/** PM2.5 threshold (µg/m³) above which route recommendations trigger a hazardous safety override. */
 export const HAZARDOUS_PM25_THRESHOLD = 225;
 
 function round1(n: number): number {

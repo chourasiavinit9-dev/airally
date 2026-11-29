@@ -1,3 +1,7 @@
+/**
+ * Install-app button capturing `beforeinstallprompt` (and iOS standalone guidance) so users
+ * can install AirAlly as an offline-capable PWA without browser prompts interrupting onboarding.
+ */
 import React, { useEffect, useState } from 'react';
 import { Download } from 'lucide-react';
 import { isIosStandaloneNavigator } from '../lib/browserApis.ts';
@@ -60,6 +64,7 @@ function usePWAInstall() {
   };
 }
 
+/** Renders an accessible install prompt button when the browser supports PWA installation. */
 export const PWAInstallButton: React.FC = () => {
   const { isInstallable, isInstalled, isIOS, install } = usePWAInstall();
   const [showIOSGuide, setShowIOSGuide] = useState(false);

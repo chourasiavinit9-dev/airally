@@ -1,8 +1,13 @@
+/**
+ * Component tests for `AiStatusChip`, `DailyPlanView`, `VoiceChatView`, and `LiveMapView`
+ * GenAI status pills, explainer badges, and offline fallback rendering.
+ */
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom/vitest';
-import type { AirQualitySnapshot, DailyPlanResponse, HouseholdProfile } from '../lib/types.ts';
+import type { AirQualitySnapshot, DailyPlanResponse } from '../lib/types.ts';
+import { createTestForecastHourly, createTestProfile } from './helpers/fixtures.ts';
 import { AiStatusChip } from '../src/components/AiStatusChip.tsx';
 import { DailyPlanView } from '../src/components/DailyPlanView.tsx';
 import { LiveMapView } from '../src/components/LiveMapView.tsx';
@@ -14,26 +19,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-const PROFILE: HouseholdProfile = {
-  city: 'Asansol',
-  pincode: '713301',
-  lat: 23.6889,
-  lng: 86.9661,
-  members: [
-    { id: 'm1', label: 'Aarav', ageGroup: 'child', conditions: ['asthma'] },
-    { id: 'm2', label: 'Parent', ageGroup: 'adult', conditions: ['none'] },
-  ],
-  homeType: 'apartment',
-  windows: 'leaky',
-  cookingFuel: 'lpg',
-  commuteMode: 'two_wheeler',
-  schoolRunHour: 8,
-  outdoorWork: false,
-  budgetTier: '500',
-  language: 'en',
-  hasPurifier: false,
-  usesIncenseOrCoil: true,
-};
+const PROFILE = createTestProfile();
 
 const DEMO_AQ: AirQualitySnapshot = {
   pm25: 274.5,
@@ -56,19 +42,18 @@ const DEMO_AQ: AirQualitySnapshot = {
     inversionRisk: 'high',
     inversionProxyUsed: 'boundary_layer_height',
   },
-  hourly: Array.from({ length: 24 }, (_, hour) => ({
-    time: `2026-11-28T${String(hour).padStart(2, '0')}:00`,
-    hour,
-    pm25: hour >= 13 && hour <= 15 ? 95 : 220,
-    aqi: hour >= 13 && hour <= 15 ? 171 : 270,
-    tempC: 16,
-    humidity: 60,
-    windKmh: 6,
-    windDirDeg: 270,
-    precipMm: 0,
-    boundaryLayerM: 320,
-    inversionRisk: hour >= 13 && hour <= 15 ? 'low' : 'high',
-  })),
+  hourly: createTestForecastHourly((hour) => (hour >= 13 && hour <= 15 ? 95 : 220), {
+    datePrefix: '2026-11-28',
+    extendHour: (hour) => ({
+      aqi: hour >= 13 && hour <= 15 ? 171 : 270,
+      tempC: 16,
+      humidity: 60,
+      windKmh: 6,
+      windDirDeg: 270,
+      boundaryLayerM: 320,
+      inversionRisk: hour >= 13 && hour <= 15 ? 'low' : 'high',
+    }),
+  }),
   bestWindow: { startHour: 13, endHour: 16, avgPm25: 95 },
   worstWindow: { startHour: 6, endHour: 9, avgPm25: 275 },
 };

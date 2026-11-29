@@ -1,3 +1,8 @@
+/**
+ * Telemetry Bento Grid container orchestrating the five Today widgets (`AirStatusWidget`,
+ * `AirTimelineWidget`, `ExposureBudgetWidget`, `DayPlannerWidget`, `StreakBalanceWidget`),
+ * member filter syncing, expanded modal dialogs, and theme-scoped CSS variables.
+ */
 import React, { useMemo, useState } from 'react';
 import { motion, MotionConfig } from 'motion/react';
 import {
@@ -29,10 +34,13 @@ import { ExposureBudgetWidget } from './ExposureBudgetWidget.tsx';
 import { StreakBalanceWidget } from './StreakBalanceWidget.tsx';
 import { ExpandedWidgetDialog, type WidgetSizeVariant, type WidgetState } from './WidgetFrame.tsx';
 
+/** Identifier of a widget card inside the Today telemetry Bento grid. */
 export type TelemetryWidgetId = 'status' | 'timeline' | 'exposure' | 'planner' | 'streak';
 
+/** Scoped telemetry surface theme matching the app's light, dark, and AAA contrast modes. */
 export type TelemetryThemeVariant = 'dark' | 'light' | 'high-contrast';
 
+/** Props accepted by `TelemetryBentoGrid`. */
 export interface TelemetryBentoGridProps {
   profile: HouseholdProfile;
   airQuality: AirQualitySnapshot | null;
@@ -55,6 +63,7 @@ export interface TelemetryBentoGridProps {
 
 const STALE_THRESHOLD_MS = 20 * 60 * 1000;
 
+/** Renders the responsive 5-widget Today telemetry dashboard and its action/expand controls. */
 export const TelemetryBentoGrid: React.FC<TelemetryBentoGridProps> = ({
   profile,
   airQuality,

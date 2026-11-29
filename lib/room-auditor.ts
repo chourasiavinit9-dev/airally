@@ -1,3 +1,7 @@
+/**
+ * Room photo inspection engine: evaluates uploaded JPG/PNG buffers via GenAI vision
+ * constrained to `data/room_features.json`, with deterministic demo room fallback.
+ */
 import fs from 'node:fs';
 import path from 'node:path';
 import { z } from 'zod';

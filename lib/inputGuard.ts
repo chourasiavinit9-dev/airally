@@ -47,6 +47,7 @@ const GARBAGE_PATTERNS: RegExp[] = [
   /(.{1,3})\1{4,}/, // repeated short sequences: "abcabcabcabc"
 ];
 
+/** Outcome returned by `guardFreeText()` with a control-stripped copy of safe input. */
 export interface GuardResult {
   safe: boolean;
   sanitised: string;

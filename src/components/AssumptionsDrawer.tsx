@@ -1,3 +1,7 @@
+/**
+ * Side drawer explaining the PM2.5 exposure dose formula, retention assumptions,
+ * WHO 2021 24h guideline reference, and uncertainty intervals displayed in receipts.
+ */
 import { BookOpen, CheckCircle2, Info, X } from 'lucide-react';
 import { ASSUMPTION_ROWS, CIGARETTE_EQUIVALENT_UGM3H } from '../lib/assumptions.ts';
 
@@ -6,6 +10,7 @@ interface AssumptionsDrawerProps {
   onClose: () => void;
 }
 
+/** Modal/drawer displaying calculation methodology and uncertainty ranges behind exposure receipts. */
 export function AssumptionsDrawer({ open, onClose }: AssumptionsDrawerProps) {
   if (!open) return null;
 

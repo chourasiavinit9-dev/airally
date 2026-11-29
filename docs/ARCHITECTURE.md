@@ -19,7 +19,7 @@
    - `POST /api/assistant` — Zod-validated (1-500 chars, 6-turn history), rate-limited, safety-gated.
 
 3. **Data, Caching & Coalescing (`lib/cache.ts`, `lib/lruCache.ts`, `lib/hash.ts`, `lib/data-tools.ts`)**
-   - `React.lazy()` code-splitting across 7 secondary views & 2 modals shrinks the initial route chunk (`~78 kB` gzipped), deferring Leaflet and room assets until needed; skip-to-content link & semantic landmarks included.
+   - `React.lazy()` code-splitting across 7 secondary views & 2 modals keeps the initial entry chunk lean (`~66.7 kB` gzipped production / `~70.6 kB` dev), deferring Leaflet (`~43 kB` gzipped) and room assets until needed; skip-to-content link & semantic landmarks included.
    - O(1) doubly-linked-list `LruCache` with per-entry TTL (`500` items for upstream AQ/geocode data; `100` items for generated daily plans; `100` items for `/api/assistant`).
    - 32-bit FNV-1a deterministic cache key hashing (`makeCacheKey`) — microsecond latency, no crypto.subtle overhead.
    - Promise coalescing (`withCoalescing`) preventing thundering-herd upstream/AI calls on concurrent identical requests across upstream AQ/stations/geocode, plan generation, and `/api/assistant`.
@@ -38,6 +38,43 @@
    - `Intl.NumberFormat` with `en-IN` / `hi-IN` / `bn-IN` locales. `Intl.PluralRules` for plurals.
    - On language change: `document.documentElement.lang` updated, Noto Sans Devanagari (HI) or Noto Sans Bengali (BN) font-family prepended, choice persisted to `localStorage`.
    - Machine-drafted HI/BN strings listed in `src/i18n/_meta.json` with `reviewed: false`.
+
+## End-to-End Data-Flow Diagram
+
+```mermaid
+flowchart LR
+    subgraph Client["Browser React PWA (src/)"]
+        UI["Telemetry Bento, Plan, Map, Room, Ask"]
+        ClientMath["src/lib/impactEngine.ts & aqi.ts"]
+        Offline["Service Worker + offlineCache.ts"]
+        Schemas["src/lib/clientSchemas.ts\n(fetchValidatedJson)"]
+    end
+
+    subgraph Gateway["Express Security Gateway (server.ts, server/)"]
+        CSP["securityHeaders & CSP"]
+        Rate["Rate Limiters\n(120/min global, burst/sliding AI)"]
+        Validate["Zod Body/Query + guardFreeText()"]
+        Multer["RAM-only Upload (<=5 MB, magic bytes)"]
+    end
+
+    subgraph ServerCore["Server Engines & Cache (lib/)"]
+        Cache["O(1) LruCache + FNV-1a + withCoalescing"]
+        Data["data-tools.ts\n(Open-Meteo, OpenAQ 3h gate, Nominatim)"]
+        Engines["plan-engine.ts, assistant.ts, room-auditor.ts"]
+        LLM["llm/provider.ts (Anthropic / Gemini / none)"]
+        Ground["verifyNumericGrounding (EN/HI/BN)"]
+    end
+
+    UI --> Schemas --> Rate --> Validate
+    UI -. offline fallback .-> Offline
+    UI --> ClientMath
+    CSP -. wraps responses .-> UI
+    Validate --> Cache --> Data
+    Validate --> Multer --> Engines
+    Data --> Engines
+    Engines --> LLM --> Ground --> Schemas
+    Engines -- rule-based fallback --> Schemas
+```
 
 ## AQI Standards Supported
 

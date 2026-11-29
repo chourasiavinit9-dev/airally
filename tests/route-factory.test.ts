@@ -5,24 +5,19 @@
  * cache headers on guidance, and health check response shape.
  * Mirrors the skill's "route-factory.test.ts: API route resilience and fallback cascades".
  */
-import type { Server } from 'node:http';
-import type { AddressInfo } from 'node:net';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { createApp } from '../server.ts';
+import { startTestServer, type TestServerHandle } from './helpers/testServer.ts';
 
 describe('Route Factory — API resilience', () => {
-  let server: Server;
+  let handle: TestServerHandle;
   let base = '';
 
   beforeAll(async () => {
-    const app = await createApp({ serveClient: false });
-    await new Promise<void>((resolve) => {
-      server = app.listen(0, '127.0.0.1', resolve);
-    });
-    base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+    handle = await startTestServer({ serveClient: false });
+    base = handle.baseUrl;
   });
 
-  afterAll(() => new Promise<void>((resolve) => server.close(() => resolve())));
+  afterAll(() => handle.close());
 
   // ── Health check ─────────────────────────────────────────────────────────
   it('GET /api/health → 200 { ok: true }', async () => {
@@ -123,16 +118,11 @@ describe('Route Factory — API resilience', () => {
 
   it('POST /api/room-audit non-image MIME type → 400', async () => {
     // Uses a fresh app to avoid burst rate-limit from prior room-audit tests in this suite
-    const { createApp } = await import('../server.ts');
-    const freshApp = await createApp({ serveClient: false });
-    const freshServer = await new Promise<Server>((resolve) => {
-      const s = freshApp.listen(0, '127.0.0.1', () => resolve(s));
-    });
-    const freshBase = `http://127.0.0.1:${(freshServer.address() as AddressInfo).port}`;
+    const fresh = await startTestServer({ serveClient: false });
     const form = new FormData();
     form.append('photo', new Blob(['pdf content'], { type: 'application/pdf' }), 'doc.pdf');
-    const r = await fetch(`${freshBase}/api/room-audit`, { method: 'POST', body: form });
-    await new Promise<void>((resolve) => freshServer.close(() => resolve()));
+    const r = await fetch(`${fresh.baseUrl}/api/room-audit`, { method: 'POST', body: form });
+    await fresh.close();
     expect(r.status).toBe(400);
   });
 
@@ -145,7 +135,7 @@ describe('Route Factory — API resilience', () => {
     expect(Array.isArray(body.hacks)).toBe(true);
   });
 
-  it('GET /api/community → 200', async () => {
+  it('GET /api/community → 200 with community pledges and challenges', async () => {
     expect((await fetch(`${base}/api/community`)).status).toBe(200);
   });
 

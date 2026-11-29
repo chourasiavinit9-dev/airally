@@ -1,3 +1,8 @@
+/**
+ * Neighbourhood Clean-Air Ledger tab: combines a personal 24h vs. street-level
+ * 30-day collective exposure simulation chart (`PrecisionCharts`), household pledge cards,
+ * privacy-safe neighbourhood challenge buckets, WhatsApp share card, and Web Speech read-aloud.
+ */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import QRCode from 'qrcode';
 import {
@@ -40,6 +45,7 @@ interface CommunityLedgerViewProps {
   dict: I18nDict;
 }
 
+/** Renders the Community Clean-Air Ledger dashboard, pledge actions, and share controls. */
 export function CommunityLedgerView({
   profile,
   plan,

@@ -1,9 +1,16 @@
+/**
+ * Shared telemetry card frame, accessible modal dialog wrapper, and motion-safe animation
+ * hooks (`usePrefersReducedMotion`, `useAnimatedNumber`) used by all Today Bento widgets.
+ */
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { AlertCircle, Clock, Maximize2, RefreshCw, X } from 'lucide-react';
 
+/** Display lifecycle state for a telemetry dashboard widget. */
 export type WidgetState = 'ready' | 'loading' | 'empty' | 'error';
+/** Layout size preset controlling minimum card height inside the Bento grid. */
 export type WidgetSizeVariant = 'compact' | 'standard' | 'expanded';
 
+/** Subscribes to `(prefers-reduced-motion: reduce)` so UI animations stay disabled when requested. */
 export function usePrefersReducedMotion(): boolean {
   const [reduced, setReduced] = useState<boolean>(() => {
     if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
@@ -29,6 +36,7 @@ export function usePrefersReducedMotion(): boolean {
   return reduced;
 }
 
+/** Smoothly eases numeric telemetry values between updates unless reduced motion is active. */
 export function useAnimatedNumber(target: number | null, durationMs = 420): number | null {
   const reducedMotion = usePrefersReducedMotion();
   const [display, setDisplay] = useState<number | null>(target);
@@ -139,6 +147,7 @@ interface WidgetFrameProps {
   children: React.ReactNode;
 }
 
+/** Standard card shell rendering loading/empty/error states, stale indicators, and expand trigger. */
 export const WidgetFrame: React.FC<WidgetFrameProps> = ({
   title,
   srTitle,
@@ -287,6 +296,7 @@ interface ExpandedWidgetDialogProps {
   children: React.ReactNode;
 }
 
+/** Focus-trapped modal dialog displaying an expanded widget view with Escape handling. */
 export const ExpandedWidgetDialog: React.FC<ExpandedWidgetDialogProps> = ({
   open,
   title,

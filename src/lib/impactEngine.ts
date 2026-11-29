@@ -1,3 +1,7 @@
+/**
+ * Core deterministic exposure physics, India CPCB NAQI / US EPA AQI math, dot-grid
+ * WHO daily exposure budget breakdowns, and community dual-ledger calculations.
+ */
 import { roundToDecimals } from '../../lib/constants.ts';
 import type {
   ExposureReceipt,
@@ -20,6 +24,7 @@ import {
   type CommunityActionKey,
 } from './assumptions.ts';
 
+/** Single hourly routine entry specifying outdoor duration, exertion activity, and indoor sources. */
 export interface HourlyScheduleSlot {
   hour: number;
   minutesOutdoors: number;
@@ -28,6 +33,7 @@ export interface HourlyScheduleSlot {
   isIncenseHour: boolean;
 }
 
+/** Boolean toggle set controlling which household smog interventions are active. */
 export interface PlanInterventionFlags {
   shiftOutdoorToCleanerWindow: boolean;
   sealAndCloseAtPeak: boolean;
@@ -36,6 +42,7 @@ export interface PlanInterventionFlags {
   useDiyOrHepaPurifier: boolean;
 }
 
+/** Secondary communication-aid result translating avoided µg/m³·h into rough cigarette counts. */
 export interface CigaretteEquivalentAid {
   cigarettesAvoided: RangeNumber;
   formulaText: string;
@@ -43,11 +50,13 @@ export interface CigaretteEquivalentAid {
   verified: boolean;
 }
 
+/** Aggregated household participation count for a specific community smog action. */
 export interface LedgerActionCount {
   actionKey: CommunityActionKey;
   count: number;
 }
 
+/** Paired personal dose reduction and community PM2.5 / CO2 savings over N neighbours × D days. */
 export interface DualLedgerResult {
   personal: {
     avoidedDoseUgm3h: RangeNumber;
@@ -82,6 +91,7 @@ function clamp(n: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, n));
 }
 
+/** Maps a household commute mode and outdoor-work flag onto an `ACTIVITY_FACTORS` key. */
 export function getActivityForCommute(profile: HouseholdProfile): keyof typeof ACTIVITY_FACTORS {
   if (profile.outdoorWork) return 'cycling_or_outdoor_work';
   switch (profile.commuteMode) {
@@ -287,6 +297,7 @@ function computePlannedSlotDoses(
   };
 }
 
+/** Computes the 24-hour baseline vs. planned PM2.5 exposure receipt from hourly forecast data. */
 export function calculateExposureReceipt(
   profile: HouseholdProfile,
   hourlySeries: ForecastHour[],
@@ -678,26 +689,32 @@ export function pm25ToIndiaAqi(pm25: number): number {
   return interpolateAqiFromBreakpoints(pm25, INDIA_PM25_BREAKPOINTS, 380, 99 / 130, false);
 }
 
+/** Maps an India CPCB NAQI integer value onto a unified `AqiLevel` severity key. */
 export function indiaAqiToLevel(indiaAqi: number): LevelKey {
   return matchUpperBound(indiaAqi, INDIA_AQI_LEVEL_BANDS, 'hazardous');
 }
 
+/** Maps an India CPCB NAQI integer value onto its official CPCB category label. */
 export function indiaAqiCategoryLabel(indiaAqi: number): string {
   return matchUpperBound(indiaAqi, INDIA_AQI_LABEL_BANDS, 'Severe');
 }
 
+/** Maps a US EPA AQI integer value onto a unified `AqiLevel` severity key. */
 export function aqiToLevel(aqi: number): LevelKey {
   return matchUpperBound(aqi, US_AQI_LEVEL_BANDS, 'hazardous');
 }
 
+/** Attribution bucket assigned to each dot slice in `ExposureBudgetWidget`. */
 export type ExposureBudgetSource = 'outdoor' | 'commute' | 'indoor' | 'unused';
 
+/** Single dot cell inside the WHO 24-hour exposure dot-matrix budget grid. */
 export interface ExposureBudgetDot {
   index: number;
   source: ExposureBudgetSource;
   sliceLabel: string;
 }
 
+/** Deterministic daily WHO PM2.5 budget breakdown powering `ExposureBudgetWidget`. */
 export interface ExposureBudgetBreakdown {
   dailyBudgetUgm3h: number;
   budgetVerified: boolean;

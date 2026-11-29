@@ -1,3 +1,7 @@
+/**
+ * Daily PM2.5 exposure budget widget visualizing consumed vs. WHO 24h allowance in µg/m³·h
+ * via an interactive dot matrix filterable by Outdoor, Commute, and Indoor sources.
+ */
 import React, { memo, useMemo, useState } from 'react';
 import { HelpCircle, ShieldCheck } from 'lucide-react';
 import type { ExposureBudgetBreakdown } from '../../lib/impactEngine.ts';
@@ -8,6 +12,7 @@ import {
   type WidgetState,
 } from './WidgetFrame.tsx';
 
+/** Props accepted by `ExposureBudgetWidget`. */
 export interface ExposureBudgetWidgetProps {
   breakdown: ExposureBudgetBreakdown | null;
   onOpenAssumptions: () => void;
@@ -333,4 +338,5 @@ const ExposureBudgetWidgetInner: React.FC<ExposureBudgetWidgetProps> = ({
   );
 };
 
+/** Memoized PM2.5 exposure budget dot-matrix widget. */
 export const ExposureBudgetWidget = memo(ExposureBudgetWidgetInner);
