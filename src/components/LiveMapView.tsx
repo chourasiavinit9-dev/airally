@@ -20,9 +20,17 @@ import {
   formatHourFull,
   formatHourShort,
   pm25ColorHex,
+  pm25SeverityCode,
   resolveAqiDisplay,
   type AqiStandard,
 } from '../utils/aqiUi.ts';
+import {
+  attachMapResizeObservers,
+  clearNonTileLayers,
+  createHomeMarkerIcon,
+  createLeafletMapWithFallback,
+  createStationMarkerIcon,
+} from '../utils/leafletHelpers.ts';
 
 interface LiveMapViewProps {
   profile: HouseholdProfile;
@@ -31,13 +39,6 @@ interface LiveMapViewProps {
   dataSaver?: boolean;
   aqiStandard?: AqiStandard;
   dict: I18nDict;
-}
-
-function pm25SeverityCode(pm25: number): string {
-  if (pm25 <= 15) return 'LOW';
-  if (pm25 <= 55) return 'MOD';
-  if (pm25 <= 150) return 'HIGH';
-  return 'SEV';
 }
 
 export function LiveMapView({
@@ -72,58 +73,25 @@ export function LiveMapView({
     }
 
     if (!mapInstanceRef.current) {
-      const map = L.map(mapContainerRef.current, {
-        center: [profile.lat, profile.lng],
-        zoom: 12,
-        zoomControl: true,
-        scrollWheelZoom: false,
-      });
-      mapInstanceRef.current = map;
-
       const osmAttr =
         '(c) <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a> · Station data from <a href="https://openaq.org" target="_blank" rel="noreferrer">OpenAQ</a>';
-      const primaryLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        maxZoom: 18,
-        attribution: osmAttr,
-      }).addTo(map);
-
-      let switchedToFallback = false;
-      let tileErrorCount = 0;
-      primaryLayer.on('tileerror', () => {
-        tileErrorCount += 1;
-        if (!switchedToFallback && tileErrorCount >= 2) {
-          switchedToFallback = true;
-          map.removeLayer(primaryLayer);
-          L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png', {
-            maxZoom: 19,
-            attribution: `${osmAttr} · CARTO`,
-          }).addTo(map);
-        }
+      mapInstanceRef.current = createLeafletMapWithFallback({
+        container: mapContainerRef.current,
+        lat: profile.lat,
+        lng: profile.lng,
+        zoom: 12,
+        primaryAttribution: osmAttr,
+        fallbackAttribution: `${osmAttr} · CARTO`,
       });
     }
 
     const map = mapInstanceRef.current;
     map.setView([profile.lat, profile.lng], 12);
-
-    map.eachLayer((layer) => {
-      if (!(layer instanceof L.TileLayer)) {
-        map.removeLayer(layer);
-      }
-    });
+    clearNonTileLayers(map);
 
     const safeCityTitle = encodeHtml(profile.city.split(',')[0] ?? '');
     const safeCityFull = encodeHtml(profile.city);
-
-    const homeIcon = L.divIcon({
-      className: 'airally-home-pin',
-      html: `<div style="display:flex;flex-direction:column;align-items:center;transform:translate(-50%,-100%);">
-        <div style="background:#0369A1;color:#FFFFFF;font-weight:700;font-size:11px;padding:4px 9px;border-radius:8px;white-space:nowrap;box-shadow:0 6px 16px rgba(3,105,161,0.38);border:1.5px solid #FFFFFF;">★ HOME · ${safeCityTitle}</div>
-        <div style="width:2px;height:16px;background:#0369A1;"></div>
-        <div style="width:12px;height:12px;border-radius:9999px;background:#0369A1;border:2px solid #FFFFFF;"></div>
-      </div>`,
-      iconSize: [0, 0],
-      iconAnchor: [0, 0],
-    });
+    const homeIcon = createHomeMarkerIcon(safeCityTitle, false);
 
     L.marker([profile.lat, profile.lng], { icon: homeIcon })
       .addTo(map)
@@ -142,18 +110,7 @@ export function LiveMapView({
         const stDisplay = resolveAqiDisplay(st.pm25, st.aqi, aqiStandard);
         const safeStationName = encodeHtml(st.name);
         const safeScaleLabel = encodeHtml(stDisplay.label);
-        const stIcon = L.divIcon({
-          className: 'airally-station-pin',
-          html: `<div style="display:flex;flex-direction:column;align-items:center;transform:translate(-50%,-100%);">
-            <div style="background:#FFFFFF;color:#0F172A;font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:700;padding:3px 7px;border-radius:7px;border:2px solid ${hex};white-space:nowrap;box-shadow:0 4px 12px rgba(15,23,42,0.18);">
-              ${Math.round(st.pm25)} µg/m³ · ${code}
-            </div>
-            <div style="width:2px;height:14px;background:${hex};"></div>
-            <div style="width:10px;height:10px;border-radius:9999px;background:${hex};"></div>
-          </div>`,
-          iconSize: [0, 0],
-          iconAnchor: [0, 0],
-        });
+        const stIcon = createStationMarkerIcon(st.pm25, code, hex, false);
 
         L.marker([st.lat, st.lng], { icon: stIcon })
           .addTo(map)
@@ -187,19 +144,7 @@ export function LiveMapView({
       { color: '#0369A1', weight: 3, opacity: 0.85 },
     ).addTo(map);
 
-    const t1 = setTimeout(() => map.invalidateSize(), 80);
-    const t2 = setTimeout(() => map.invalidateSize(), 350);
-    let ro: ResizeObserver | null = null;
-    if (typeof ResizeObserver !== 'undefined' && mapContainerRef.current) {
-      ro = new ResizeObserver(() => map.invalidateSize());
-      ro.observe(mapContainerRef.current);
-    }
-
-    return () => {
-      clearTimeout(t1);
-      clearTimeout(t2);
-      ro?.disconnect();
-    };
+    return attachMapResizeObservers(map, mapContainerRef.current);
   }, [profile.lat, profile.lng, profile.city, airQuality, aqiStandard, loading, dataSaver]);
 
   // Fire invalidateSize after every render when a map exists (catches tab-switch and resize).

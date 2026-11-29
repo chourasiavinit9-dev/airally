@@ -11,13 +11,19 @@
  *    to deterministic retrieval template on error, timeout, or hallucinated numbers.
  */
 import { z } from 'zod';
+import { ASSISTANT_CACHE_TTL_MS } from './constants.ts';
 import { getAirQualityAndForecast, getFilteredHacks } from './data-tools.ts';
 import { calculateExposureReceipt, indiaAqiCategoryLabel, pm25ToIndiaAqi } from './exposure.ts';
+import { extractJsonObject } from './json.ts';
 import { generateLlmText, selectLlmProvider, type ProviderOptions } from './llm/provider.ts';
 import { makeCacheKey } from './hash.ts';
 import { LruCache, withCoalescing } from './lruCache.ts';
 import { buildRuleBasedPlan } from './plan-engine.ts';
-import { verifyNumericGrounding } from './prompts/system.ts';
+import {
+  collectExposureGroundingNumbers,
+  collectWeatherGroundingNumbers,
+  verifyNumericGrounding,
+} from './prompts/system.ts';
 import { retrieveContextMatches, loadGuidanceEntries, type GuidanceEntry } from './retrieval.ts';
 import {
   AgeGroupSchema,
@@ -333,16 +339,6 @@ function composeRetrievalResponse(params: {
   };
 }
 
-function extractJsonObject(raw: string): unknown {
-  const trimmed = raw.trim();
-  const fenced = trimmed.match(/```(?:json)?\s*([\s\S]*?)```/i);
-  const candidate = fenced ? fenced[1].trim() : trimmed;
-  const start = candidate.indexOf('{');
-  const end = candidate.lastIndexOf('}');
-  if (start === -1 || end === -1) throw new Error('No JSON object');
-  return JSON.parse(candidate.slice(start, end + 1));
-}
-
 export interface AssistantDependencies {
   providerOptions?: ProviderOptions;
   fetchAirQuality?: (
@@ -352,8 +348,11 @@ export interface AssistantDependencies {
   ) => Promise<AirQualitySnapshot>;
 }
 
-const ASSISTANT_CACHE_TTL_MS = 2 * 60 * 1000;
-const assistantCache = new LruCache<AssistantResponsePayload>(100, ASSISTANT_CACHE_TTL_MS);
+const ASSISTANT_CACHE_MAX_ENTRIES = 100;
+const assistantCache = new LruCache<AssistantResponsePayload>(
+  ASSISTANT_CACHE_MAX_ENTRIES,
+  ASSISTANT_CACHE_TTL_MS,
+);
 const inflightAssistant = new Map<string, Promise<AssistantResponsePayload>>();
 
 /** Clears the in-memory assistant response cache (intended for unit tests). */
@@ -499,29 +498,8 @@ export async function answerWithAssistant(
     }
 
     // 6. Grounded LLM mode
-    const allowedNums = [
-      aq.pm25,
-      aq.aqi,
-      pm25ToIndiaAqi(aq.pm25),
-      aq.currentWeather.humidity,
-      aq.bestWindow.avgPm25,
-      aq.worstWindow.avgPm25,
-      receipt.baselineAvg24hPm25,
-      receipt.plannedAvg24hPm25.low,
-      receipt.plannedAvg24hPm25.mid,
-      receipt.plannedAvg24hPm25.high,
-      receipt.percentReduction.low,
-      receipt.percentReduction.mid,
-      receipt.percentReduction.high,
-      receipt.whoMultipleBaseline,
-      15,
-      ...aq.hourly.flatMap((h) => [h.pm25, h.aqi, pm25ToIndiaAqi(h.pm25)]),
-    ];
-    const weatherNums = [
-      aq.currentWeather.tempC,
-      aq.currentWeather.windKmh,
-      ...aq.hourly.flatMap((h) => [h.tempC, h.windKmh]),
-    ];
+    const allowedNums = collectExposureGroundingNumbers(aq, receipt);
+    const weatherNums = collectWeatherGroundingNumbers(aq);
 
     const contextPayload = {
       city: parsed.profile.city,

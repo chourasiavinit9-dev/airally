@@ -19,6 +19,7 @@ export const WindowSealSchema = z.enum(['sealed', 'leaky']);
 export const CookingFuelSchema = z.enum(['lpg', 'induction', 'biomass', 'kerosene']);
 export const CommuteModeSchema = z.enum(['walk', 'bike', 'bus', 'car', 'two_wheeler']);
 export const BudgetTierSchema = z.enum(['0', '500', '5000']);
+export type BudgetTier = z.infer<typeof BudgetTierSchema>;
 
 export const HouseholdProfileSchema = z.object({
   city: z.string().min(1).max(100),

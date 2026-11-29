@@ -577,26 +577,85 @@ export function computeDualLedger(params: {
   };
 }
 
-/**
- * Convert PM2.5 (ug/m3) to US EPA AQI using piecewise linear breakpoints.
- */
-export function pm25ToUsAqi(pm25: number): number {
-  const c = Math.max(0, Math.floor(pm25 * 10) / 10);
-  const breakpoints: Array<[number, number, number, number]> = [
-    [0.0, 9.0, 0, 50],
-    [9.1, 35.4, 51, 100],
-    [35.5, 55.4, 101, 150],
-    [55.5, 125.4, 151, 200],
-    [125.5, 225.4, 201, 300],
-    [225.5, 325.4, 301, 400],
-    [325.5, 500.4, 401, 500],
-  ];
+type AqiBreakpoint = readonly [cLow: number, cHigh: number, iLow: number, iHigh: number];
+type LevelKey = 'good' | 'moderate' | 'sensitive' | 'unhealthy' | 'very_unhealthy' | 'hazardous';
+
+const US_PM25_BREAKPOINTS: ReadonlyArray<AqiBreakpoint> = [
+  [0.0, 9.0, 0, 50],
+  [9.1, 35.4, 51, 100],
+  [35.5, 55.4, 101, 150],
+  [55.5, 125.4, 151, 200],
+  [125.5, 225.4, 201, 300],
+  [225.5, 325.4, 301, 400],
+  [325.5, 500.4, 401, 500],
+] as const;
+
+const INDIA_PM25_BREAKPOINTS: ReadonlyArray<AqiBreakpoint> = [
+  [0, 30, 0, 50],
+  [30, 60, 51, 100],
+  [60, 90, 101, 200],
+  [90, 120, 201, 300],
+  [120, 250, 301, 400],
+  [250, 380, 401, 500],
+] as const;
+
+function interpolateAqiFromBreakpoints(
+  pm25: number,
+  breakpoints: ReadonlyArray<AqiBreakpoint>,
+  overflowBase: number,
+  overflowSlope: number,
+  truncateToTenth: boolean,
+): number {
+  const scaled = pm25 * 10;
+  const c = Math.max(0, (truncateToTenth ? Math.floor(scaled) : Math.round(scaled)) / 10);
   for (const [cLow, cHigh, iLow, iHigh] of breakpoints) {
     if (c <= cHigh) {
       return Math.round(((iHigh - iLow) / (cHigh - cLow)) * (c - cLow) + iLow);
     }
   }
-  return Math.min(999, Math.round(500 + (c - 500.4) * 0.5));
+  return Math.min(999, Math.round(500 + (c - overflowBase) * overflowSlope));
+}
+
+function matchUpperBound<T>(
+  value: number,
+  bands: ReadonlyArray<readonly [number, T]>,
+  fallback: T,
+): T {
+  for (const [upperBound, label] of bands) {
+    if (value <= upperBound) return label;
+  }
+  return fallback;
+}
+
+const INDIA_AQI_LEVEL_BANDS: ReadonlyArray<readonly [number, LevelKey]> = [
+  [50, 'good'],
+  [100, 'moderate'],
+  [200, 'sensitive'],
+  [300, 'unhealthy'],
+  [400, 'very_unhealthy'],
+] as const;
+
+const INDIA_AQI_LABEL_BANDS: ReadonlyArray<readonly [number, string]> = [
+  [50, 'Good'],
+  [100, 'Satisfactory'],
+  [200, 'Moderate'],
+  [300, 'Poor'],
+  [400, 'Very Poor'],
+] as const;
+
+const US_AQI_LEVEL_BANDS: ReadonlyArray<readonly [number, LevelKey]> = [
+  [50, 'good'],
+  [100, 'moderate'],
+  [150, 'sensitive'],
+  [200, 'unhealthy'],
+  [300, 'very_unhealthy'],
+] as const;
+
+/**
+ * Convert PM2.5 (ug/m3) to US EPA AQI using piecewise linear breakpoints.
+ */
+export function pm25ToUsAqi(pm25: number): number {
+  return interpolateAqiFromBreakpoints(pm25, US_PM25_BREAKPOINTS, 500.4, 0.5, true);
 }
 
 /**
@@ -604,52 +663,19 @@ export function pm25ToUsAqi(pm25: number): number {
  * Breakpoints: 0-30 Good, 31-60 Satisfactory, 61-90 Moderate, 91-120 Poor, 121-250 Very Poor, >250 Severe.
  */
 export function pm25ToIndiaAqi(pm25: number): number {
-  const c = Math.max(0, Math.round(pm25 * 10) / 10);
-  const breakpoints: Array<[number, number, number, number]> = [
-    [0, 30, 0, 50],
-    [30, 60, 51, 100],
-    [60, 90, 101, 200],
-    [90, 120, 201, 300],
-    [120, 250, 301, 400],
-    [250, 380, 401, 500],
-  ];
-  for (const [cLow, cHigh, iLow, iHigh] of breakpoints) {
-    if (c <= cHigh) {
-      return Math.round(((iHigh - iLow) / (cHigh - cLow)) * (c - cLow) + iLow);
-    }
-  }
-  return Math.min(999, Math.round(500 + (c - 380) * (99 / 130)));
+  return interpolateAqiFromBreakpoints(pm25, INDIA_PM25_BREAKPOINTS, 380, 99 / 130, false);
 }
 
-export function indiaAqiToLevel(
-  indiaAqi: number,
-): 'good' | 'moderate' | 'sensitive' | 'unhealthy' | 'very_unhealthy' | 'hazardous' {
-  if (indiaAqi <= 50) return 'good';
-  if (indiaAqi <= 100) return 'moderate';
-  if (indiaAqi <= 200) return 'sensitive';
-  if (indiaAqi <= 300) return 'unhealthy';
-  if (indiaAqi <= 400) return 'very_unhealthy';
-  return 'hazardous';
+export function indiaAqiToLevel(indiaAqi: number): LevelKey {
+  return matchUpperBound(indiaAqi, INDIA_AQI_LEVEL_BANDS, 'hazardous');
 }
 
 export function indiaAqiCategoryLabel(indiaAqi: number): string {
-  if (indiaAqi <= 50) return 'Good';
-  if (indiaAqi <= 100) return 'Satisfactory';
-  if (indiaAqi <= 200) return 'Moderate';
-  if (indiaAqi <= 300) return 'Poor';
-  if (indiaAqi <= 400) return 'Very Poor';
-  return 'Severe';
+  return matchUpperBound(indiaAqi, INDIA_AQI_LABEL_BANDS, 'Severe');
 }
 
-export function aqiToLevel(
-  aqi: number,
-): 'good' | 'moderate' | 'sensitive' | 'unhealthy' | 'very_unhealthy' | 'hazardous' {
-  if (aqi <= 50) return 'good';
-  if (aqi <= 100) return 'moderate';
-  if (aqi <= 150) return 'sensitive';
-  if (aqi <= 200) return 'unhealthy';
-  if (aqi <= 300) return 'very_unhealthy';
-  return 'hazardous';
+export function aqiToLevel(aqi: number): LevelKey {
+  return matchUpperBound(aqi, US_AQI_LEVEL_BANDS, 'hazardous');
 }
 
 export type ExposureBudgetSource = 'outdoor' | 'commute' | 'indoor' | 'unused';

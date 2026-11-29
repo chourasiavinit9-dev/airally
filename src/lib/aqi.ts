@@ -1,4 +1,9 @@
+import { HOURS_PER_DAY, MINUTES_PER_HOUR, SECONDS_PER_HOUR } from '../../lib/constants.ts';
 import type { AqiLevel, ForecastHour } from '../../lib/types.ts';
+
+const SENSITIVE_PM25_OFFSET_UGM3 = -12;
+const NEXT_WINDOW_HORIZON_MINUTES = 120;
+const SLICE_MINUTES_PER_SEGMENT = 60;
 
 export type MemberProfileKind = 'child' | 'senior' | 'adult';
 
@@ -98,7 +103,7 @@ function classifyPm25ForMember(
   pm25: number,
   member: MemberProfileKind = 'adult',
 ): TelemetryAqiCategory {
-  const sensitiveOffset = member === 'adult' ? 0 : -12;
+  const sensitiveOffset = member === 'adult' ? 0 : SENSITIVE_PM25_OFFSET_UGM3;
   if (pm25 <= Math.max(12, 25 + sensitiveOffset)) return 'good';
   if (pm25 <= Math.max(30, 55 + sensitiveOffset)) return 'moderate';
   if (pm25 <= Math.max(75, 125 + sensitiveOffset)) return 'poor';
@@ -149,9 +154,9 @@ export type SafeWindowCountdown =
 
 function formatHms(totalSeconds: number): string {
   const safe = Math.max(0, Math.floor(totalSeconds));
-  const hrs = Math.floor(safe / 3600);
-  const mins = Math.floor((safe % 3600) / 60);
-  const secs = safe % 60;
+  const hrs = Math.floor(safe / SECONDS_PER_HOUR);
+  const mins = Math.floor((safe % SECONDS_PER_HOUR) / MINUTES_PER_HOUR);
+  const secs = safe % MINUTES_PER_HOUR;
   return [hrs, mins, secs].map((n) => String(n).padStart(2, '0')).join(':');
 }
 
@@ -165,7 +170,7 @@ export function build24hTimelineSegments(
     byHour.set(h.hour, h);
   }
 
-  return Array.from({ length: 24 }, (_, hour) => {
+  return Array.from({ length: HOURS_PER_DAY }, (_, hour) => {
     const entry = byHour.get(hour);
     const pm25 = entry ? entry.pm25 : 0;
     const aqi = entry ? entry.aqi : 0;
@@ -185,7 +190,7 @@ export function build24hTimelineSegments(
       pm25,
       aqi,
       category,
-      durationMinutes: 60,
+      durationMinutes: SLICE_MINUTES_PER_SEGMENT,
       eventTag,
     };
   });
@@ -202,7 +207,7 @@ export function computeSafeWindowCountdown(params: {
   const nowHour = nowDate.getHours();
   const nowMinute = nowDate.getMinutes();
   const nowSecond = nowDate.getSeconds();
-  const nowTotalSecs = nowHour * 3600 + nowMinute * 60 + nowSecond;
+  const nowTotalSecs = nowHour * SECONDS_PER_HOUR + nowMinute * MINUTES_PER_HOUR + nowSecond;
 
   const safeThreshold = MEMBER_SAFE_PM25_THRESHOLD[member];
   const isHourSafe = (seg: TimelineSegment) => seg.pm25 <= safeThreshold;
@@ -214,18 +219,21 @@ export function computeSafeWindowCountdown(params: {
   let goodMinutes = 0;
   let cautionMinutes = 0;
   let poorMinutes = 0;
-  const minsRemainingInCurrentHour = Math.max(1, 60 - nowMinute);
+  const minsRemainingInCurrentHour = Math.max(1, MINUTES_PER_HOUR - nowMinute);
 
   for (let offset = 0; offset < 3; offset++) {
-    const h = (nowHour + offset) % 24;
+    const h = (nowHour + offset) % HOURS_PER_DAY;
     const seg = segments.find((s) => s.hour === h);
     if (!seg) continue;
     const sliceMins =
       offset === 0
         ? minsRemainingInCurrentHour
         : offset === 1
-          ? 60
-          : Math.max(0, 120 - minsRemainingInCurrentHour - 60);
+          ? MINUTES_PER_HOUR
+          : Math.max(
+              0,
+              NEXT_WINDOW_HORIZON_MINUTES - minsRemainingInCurrentHour - MINUTES_PER_HOUR,
+            );
     if (sliceMins <= 0) continue;
     if (seg.category === 'good') goodMinutes += sliceMins;
     else if (seg.category === 'moderate') cautionMinutes += sliceMins;
@@ -239,20 +247,20 @@ export function computeSafeWindowCountdown(params: {
   if (safeNow) {
     // Find when the current safe run ends
     let endHour = nowHour + 1;
-    while (endHour < 24) {
+    while (endHour < HOURS_PER_DAY) {
       const nextSeg = segments.find((s) => s.hour === endHour);
       if (!nextSeg || !isHourSafe(nextSeg)) break;
       endHour += 1;
     }
     mode = 'safe_now';
-    secondsRemaining = Math.max(0, endHour * 3600 - nowTotalSecs);
+    secondsRemaining = Math.max(0, endHour * SECONDS_PER_HOUR - nowTotalSecs);
     label = `Safe now, ends in ${formatHms(secondsRemaining)}`;
   } else {
     // Find the next upcoming safe hour today
     const nextSafe = segments.find((s) => s.hour > nowHour && isHourSafe(s));
     if (nextSafe) {
       mode = 'upcoming';
-      secondsRemaining = Math.max(0, nextSafe.hour * 3600 - nowTotalSecs);
+      secondsRemaining = Math.max(0, nextSafe.hour * SECONDS_PER_HOUR - nowTotalSecs);
       label = `Next safe window in ${formatHms(secondsRemaining)}`;
     } else {
       mode = 'none_today';
@@ -261,7 +269,8 @@ export function computeSafeWindowCountdown(params: {
     }
   }
 
-  const padH = (h: number) => `${String(((h % 24) + 24) % 24).padStart(2, '0')}:00`;
+  const padH = (h: number) =>
+    `${String(((h % HOURS_PER_DAY) + HOURS_PER_DAY) % HOURS_PER_DAY).padStart(2, '0')}:00`;
   const bestStart = params.bestWindow?.startHour ?? 13;
   const bestEnd = params.bestWindow?.endHour ?? 15;
   const worstStart = params.worstWindow?.startHour ?? 7;

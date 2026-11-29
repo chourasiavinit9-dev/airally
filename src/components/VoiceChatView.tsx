@@ -21,6 +21,7 @@ import {
   VolumeX,
 } from 'lucide-react';
 import type { I18nDict } from '../i18n/index.ts';
+import { copyTextToClipboard } from '../lib/browserApis.ts';
 import type {
   AirQualitySnapshot,
   DailyPlanResponse,
@@ -359,8 +360,8 @@ export function VoiceChatView({ profile, airQuality, dict, isOnline = true }: Vo
   };
 
   const handleCopy = async (msg: ChatMessage) => {
-    if (typeof navigator !== 'undefined' && navigator.clipboard) {
-      await navigator.clipboard.writeText(msg.content);
+    const ok = await copyTextToClipboard(msg.content);
+    if (ok) {
       setCopiedId(msg.id);
       setTimeout(() => setCopiedId(null), 1600);
     }

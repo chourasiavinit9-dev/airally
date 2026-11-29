@@ -1,9 +1,14 @@
 import type { z } from 'zod';
+import { withTimeoutAndRetry } from './async.ts';
+import {
+  DEFAULT_CACHE_TTL_MS,
+  DEFAULT_UPSTREAM_TIMEOUT_MS,
+  UPSTREAM_RETRY_DELAY_MS,
+} from './constants.ts';
 import { LruCache } from './lruCache.ts';
 
-const DEFAULT_TTL_MS = 12 * 60 * 1000; // 12 minutes
-
-const store = new LruCache<unknown>(500, DEFAULT_TTL_MS);
+const LRU_MAX_ENTRIES = 500;
+const store = new LruCache<unknown>(LRU_MAX_ENTRIES, DEFAULT_CACHE_TTL_MS);
 
 /**
  * Retrieves a cached value by key, optionally validating against a Zod schema.
@@ -20,7 +25,7 @@ export function cacheGet<T>(key: string, schema?: z.ZodType<T>): T | null {
 }
 
 /** Stores a value in the shared LRU cache with an optional custom TTL (default 12 min). */
-export function cacheSet<T>(key: string, value: T, ttlMs = DEFAULT_TTL_MS): void {
+export function cacheSet<T>(key: string, value: T, ttlMs = DEFAULT_CACHE_TTL_MS): void {
   store.set(key, value, ttlMs);
 }
 
@@ -33,12 +38,12 @@ const ALLOWED_EXTERNAL_HOSTS = new Set([
 ]);
 
 /**
- * Fetches an allowlisted upstream JSON endpoint with a strict 5s timeout and 1 retry.
+ * Fetches an allowlisted upstream JSON endpoint with a strict timeout and bounded retries.
  */
 export async function fetchJsonWithTimeoutRetry(
   urlStr: string,
   init: RequestInit = {},
-  timeoutMs = 5000,
+  timeoutMs = DEFAULT_UPSTREAM_TIMEOUT_MS,
   retries = 1,
 ): Promise<unknown> {
   const parsed = new URL(urlStr);
@@ -46,27 +51,16 @@ export async function fetchJsonWithTimeoutRetry(
     throw new Error(`Blocked upstream host: ${parsed.hostname}`);
   }
 
-  let lastError: unknown;
-  for (let attempt = 0; attempt <= retries; attempt++) {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), timeoutMs);
-    try {
-      const response = await fetch(parsed.toString(), {
-        ...init,
-        signal: controller.signal,
-      });
-      clearTimeout(timer);
+  return withTimeoutAndRetry(
+    async (signal) => {
+      const response = await fetch(parsed.toString(), { ...init, signal });
       if (!response.ok) {
         throw new Error(`HTTP ${response.status} from ${parsed.hostname}`);
       }
       return await response.json();
-    } catch (err) {
-      clearTimeout(timer);
-      lastError = err;
-      if (attempt < retries) {
-        await new Promise((r) => setTimeout(r, 350));
-      }
-    }
-  }
-  throw lastError instanceof Error ? lastError : new Error('Upstream fetch failed');
+    },
+    timeoutMs,
+    retries,
+    UPSTREAM_RETRY_DELAY_MS,
+  );
 }

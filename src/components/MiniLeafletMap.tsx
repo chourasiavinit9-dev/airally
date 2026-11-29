@@ -2,19 +2,19 @@ import { useEffect, useLayoutEffect, useRef } from 'react';
 import L from 'leaflet';
 import { encodeHtml } from '../../lib/inputGuard.ts';
 import type { AirQualitySnapshot, HouseholdProfile } from '../../lib/types.ts';
-import { pm25ColorHex } from '../utils/aqiUi.ts';
+import { pm25ColorHex, pm25SeverityCode } from '../utils/aqiUi.ts';
+import {
+  attachMapResizeObservers,
+  clearNonTileLayers,
+  createHomeMarkerIcon,
+  createLeafletMapWithFallback,
+  createStationMarkerIcon,
+} from '../utils/leafletHelpers.ts';
 
 interface MiniLeafletMapProps {
   profile: HouseholdProfile;
   airQuality: AirQualitySnapshot;
   heightClass?: string;
-}
-
-function pm25SeverityCode(pm25: number): string {
-  if (pm25 <= 15) return 'LOW';
-  if (pm25 <= 55) return 'MOD';
-  if (pm25 <= 150) return 'HIGH';
-  return 'SEV';
 }
 
 /**
@@ -34,53 +34,21 @@ export function MiniLeafletMap({ profile, airQuality, heightClass = 'h-48' }: Mi
     }
 
     if (!mapRef.current) {
-      const map = L.map(containerRef.current, {
-        center: [profile.lat, profile.lng],
+      mapRef.current = createLeafletMapWithFallback({
+        container: containerRef.current,
+        lat: profile.lat,
+        lng: profile.lng,
         zoom: 11,
-        zoomControl: true,
-        scrollWheelZoom: false,
-      });
-      mapRef.current = map;
-
-      const primaryLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        maxZoom: 18,
-        attribution: '(c) OpenStreetMap contributors · OpenAQ',
-      }).addTo(map);
-
-      let switched = false;
-      let errCount = 0;
-      primaryLayer.on('tileerror', () => {
-        errCount += 1;
-        if (!switched && errCount >= 2) {
-          switched = true;
-          map.removeLayer(primaryLayer);
-          L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png', {
-            maxZoom: 19,
-            attribution: '(c) OpenStreetMap contributors · CARTO · OpenAQ',
-          }).addTo(map);
-        }
+        primaryAttribution: '(c) OpenStreetMap contributors · OpenAQ',
+        fallbackAttribution: '(c) OpenStreetMap contributors · CARTO · OpenAQ',
       });
     }
 
     const map = mapRef.current;
     map.setView([profile.lat, profile.lng], 11);
+    clearNonTileLayers(map);
 
-    map.eachLayer((layer) => {
-      if (!(layer instanceof L.TileLayer)) {
-        map.removeLayer(layer);
-      }
-    });
-
-    const homeIcon = L.divIcon({
-      className: 'airally-home-mini',
-      html: `<div style="display:flex;flex-direction:column;align-items:center;transform:translate(-50%,-100%);">
-        <div style="background:#0369A1;color:#FFFFFF;font-weight:700;font-size:10px;padding:3px 7px;border-radius:6px;white-space:nowrap;border:1.5px solid #FFFFFF;box-shadow:0 3px 8px rgba(0,0,0,0.28);">★ HOME</div>
-        <div style="width:2px;height:10px;background:#0369A1;"></div>
-        <div style="width:9px;height:9px;border-radius:9999px;background:#0369A1;border:1.5px solid #FFFFFF;"></div>
-      </div>`,
-      iconSize: [0, 0],
-      iconAnchor: [0, 0],
-    });
+    const homeIcon = createHomeMarkerIcon('', true);
 
     L.marker([profile.lat, profile.lng], { icon: homeIcon })
       .addTo(map)
@@ -89,18 +57,7 @@ export function MiniLeafletMap({ profile, airQuality, heightClass = 'h-48' }: Mi
     for (const st of airQuality.nearbyStations) {
       const hex = pm25ColorHex(st.pm25);
       const code = pm25SeverityCode(st.pm25);
-      const stIcon = L.divIcon({
-        className: 'airally-station-mini',
-        html: `<div style="display:flex;flex-direction:column;align-items:center;transform:translate(-50%,-100%);">
-          <div style="background:#FFFFFF;color:#0F172A;font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:700;padding:2px 6px;border-radius:6px;border:2px solid ${hex};white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,0.2);">
-            ${Math.round(st.pm25)} · ${code}
-          </div>
-          <div style="width:2px;height:8px;background:${hex};"></div>
-          <div style="width:8px;height:8px;border-radius:9999px;background:${hex};"></div>
-        </div>`,
-        iconSize: [0, 0],
-        iconAnchor: [0, 0],
-      });
+      const stIcon = createStationMarkerIcon(st.pm25, code, hex, true);
 
       L.marker([st.lat, st.lng], { icon: stIcon })
         .addTo(map)
@@ -109,18 +66,7 @@ export function MiniLeafletMap({ profile, airQuality, heightClass = 'h-48' }: Mi
         );
     }
 
-    const t1 = setTimeout(() => map.invalidateSize(), 80);
-    const t2 = setTimeout(() => map.invalidateSize(), 350);
-    let ro: ResizeObserver | null = null;
-    if (typeof ResizeObserver !== 'undefined' && containerRef.current) {
-      ro = new ResizeObserver(() => map.invalidateSize());
-      ro.observe(containerRef.current);
-    }
-    return () => {
-      clearTimeout(t1);
-      clearTimeout(t2);
-      ro?.disconnect();
-    };
+    return attachMapResizeObservers(map, containerRef.current);
   }, [profile.lat, profile.lng, profile.city, airQuality]);
 
   useLayoutEffect(() => {

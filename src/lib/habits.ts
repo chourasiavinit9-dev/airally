@@ -1,4 +1,9 @@
 import { z } from 'zod';
+import { MS_PER_DAY } from '../../lib/constants.ts';
+import { safeJsonParse } from '../../lib/json.ts';
+
+const DEFAULT_HEATMAP_DAYS = 35;
+const MAX_STREAK_LOOKBACK_DAYS = 365;
 
 export const HabitAxisSchema = z.enum(['commute', 'cooking', 'ventilation', 'mask', 'community']);
 export type HabitAxis = z.infer<typeof HabitAxisSchema>;
@@ -56,8 +61,7 @@ export function readHabitLogFromStorage(): HabitLog {
   try {
     const raw = localStorage.getItem(STORAGE_HABIT_LOG_KEY);
     if (!raw) return [];
-    const parsed = HabitLogSchema.safeParse(JSON.parse(raw));
-    return parsed.success ? parsed.data : [];
+    return safeJsonParse(raw, HabitLogSchema) ?? [];
   } catch {
     return [];
   }
@@ -81,7 +85,7 @@ export function writeHabitLogToStorage(log: HabitLog): void {
 export function computeHabitSummary(
   rawLog: HabitLog,
   referenceDate: Date = new Date(),
-  heatmapDays = 35,
+  heatmapDays = DEFAULT_HEATMAP_DAYS,
 ): HabitSummary {
   const parsed = HabitLogSchema.safeParse(rawLog);
   const log = parsed.success ? parsed.data : [];
@@ -124,7 +128,7 @@ export function computeHabitSummary(
   let prevTime: number | null = null;
   for (const iso of sortedActiveDates) {
     const t = Date.parse(`${iso}T00:00:00Z`);
-    if (prevTime !== null && Math.round((t - prevTime) / 86400000) === 1) {
+    if (prevTime !== null && Math.round((t - prevTime) / MS_PER_DAY) === 1) {
       running += 1;
     } else {
       running = 1;
@@ -137,7 +141,7 @@ export function computeHabitSummary(
   let currentStreak = 0;
   const cursor = new Date(referenceDate);
   cursor.setHours(12, 0, 0, 0);
-  for (let i = 0; i < 365; i++) {
+  for (let i = 0; i < MAX_STREAK_LOOKBACK_DAYS; i++) {
     const key = formatIsoDate(cursor);
     const entry = byDate.get(key);
     if (entry && entry.completedCount > 0) {

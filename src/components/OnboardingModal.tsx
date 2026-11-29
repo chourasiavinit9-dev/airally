@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Crosshair, MapPin, Plus, Search, Sparkles, Trash2, X } from 'lucide-react';
+import { roundCoordinate } from '../../lib/constants.ts';
 import type {
   GeocodeResult,
   HouseholdMember,
@@ -77,8 +78,8 @@ export function OnboardingModal({
   };
 
   const applyGpsCoords = async (rawLat: number, rawLng: number) => {
-    const lat = Math.round(rawLat * 10000) / 10000;
-    const lng = Math.round(rawLng * 10000) / 10000;
+    const lat = roundCoordinate(rawLat);
+    const lng = roundCoordinate(rawLng);
     let resolvedLabel = `My Location (${lat.toFixed(2)}, ${lng.toFixed(2)})`;
     let resolvedPin = '';
     try {

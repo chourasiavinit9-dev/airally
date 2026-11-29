@@ -118,32 +118,40 @@ export const AQI_LEVEL_VISUALS: Readonly<Record<AqiLevel, LevelVisual>> = {
   },
 };
 
+export { formatHourFull, formatHourShort } from '../../lib/timeFormat.ts';
+
+const PM25_COLOR_BANDS: ReadonlyArray<readonly [number, string]> = [
+  [15, '#22C55E'],
+  [35, '#84CC16'],
+  [55, '#F59E0B'],
+  [125, '#F97316'],
+  [225, '#EF4444'],
+] as const;
+
+const PM25_SEVERITY_CODES: ReadonlyArray<readonly [number, 'LOW' | 'MOD' | 'HIGH']> = [
+  [15, 'LOW'],
+  [55, 'MOD'],
+  [150, 'HIGH'],
+] as const;
+
+/** Maps a PM2.5 reading (µg/m³) onto a colour-blind-safe semantic status hex colour. */
 export function pm25ColorHex(pm25: number): string {
-  if (pm25 <= 15) return '#22C55E';
-  if (pm25 <= 35) return '#84CC16';
-  if (pm25 <= 55) return '#F59E0B';
-  if (pm25 <= 125) return '#F97316';
-  if (pm25 <= 225) return '#EF4444';
+  for (const [upperBound, hex] of PM25_COLOR_BANDS) {
+    if (pm25 <= upperBound) return hex;
+  }
   return '#DC2626';
+}
+
+/** Maps a PM2.5 reading (µg/m³) onto a concise non-colour text severity code. */
+export function pm25SeverityCode(pm25: number): 'LOW' | 'MOD' | 'HIGH' | 'SEV' {
+  for (const [upperBound, code] of PM25_SEVERITY_CODES) {
+    if (pm25 <= upperBound) return code;
+  }
+  return 'SEV';
 }
 
 export function degToCardinal(deg: number): string {
   const dirs = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
   const idx = Math.round((((deg % 360) + 360) % 360) / 45) % 8;
   return dirs[idx];
-}
-
-export function formatHourShort(hour: number): string {
-  const h = ((hour % 24) + 24) % 24;
-  if (h === 0) return '12a';
-  if (h < 12) return `${h}a`;
-  if (h === 12) return '12p';
-  return `${h - 12}p`;
-}
-
-export function formatHourFull(hour: number): string {
-  const h = ((hour % 24) + 24) % 24;
-  const suffix = h >= 12 ? 'PM' : 'AM';
-  const h12 = h % 12 === 0 ? 12 : h % 12;
-  return `${h12}:00 ${suffix}`;
 }

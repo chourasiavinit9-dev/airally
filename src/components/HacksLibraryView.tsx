@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { ChevronDown, Minus, Plus, Search } from 'lucide-react';
-import type { CostTier, HackEntry, HouseholdProfile } from '../../lib/types.ts';
+import { BUDGET_RANK, COST_ORDER, isTierAffordable } from '../../lib/constants.ts';
+import type { HackEntry, HouseholdProfile } from '../../lib/types.ts';
 import type { I18nDict } from '../i18n/index.ts';
 import { filterZeroCostHacks } from '../lib/noCostMode.ts';
 
@@ -9,12 +10,6 @@ interface HacksLibraryViewProps {
   profile: HouseholdProfile;
   noCostOnly?: boolean;
   dict: I18nDict;
-}
-
-function isTierAffordable(tier: CostTier, budget: HouseholdProfile['budgetTier']): boolean {
-  if (tier === 'free') return true;
-  if (tier === 'low') return budget === '500' || budget === '5000';
-  return budget === '5000';
 }
 
 export function HacksLibraryView({
@@ -28,8 +23,6 @@ export function HacksLibraryView({
   const [expandedId, setExpandedId] = useState<string | null>(null);
 
   const filtered = useMemo(() => {
-    const costRank = { free: 0, low: 1, medium: 2 } as const;
-    const budgetRank = { '0': 0, '500': 1, '5000': 2 } as const;
     const q = query.trim().toLowerCase();
 
     const baseList = noCostOnly ? filterZeroCostHacks(hacks) : hacks;
@@ -39,7 +32,7 @@ export function HacksLibraryView({
       if (costFilter === 'match') {
         const homeOk = h.applicable_to.home_types.includes(profile.homeType);
         const fuelOk = h.applicable_to.fuels.includes(profile.cookingFuel);
-        const budgetOk = budgetRank[h.applicable_to.min_budget] <= budgetRank[profile.budgetTier];
+        const budgetOk = BUDGET_RANK[h.applicable_to.min_budget] <= BUDGET_RANK[profile.budgetTier];
         if (!homeOk || !fuelOk || !budgetOk) return false;
       } else if (!noCostOnly && costFilter !== 'all' && h.cost_tier !== costFilter) {
         return false;
@@ -55,7 +48,7 @@ export function HacksLibraryView({
 
     return noCostOnly
       ? matched
-      : matched.sort((a, b) => costRank[a.cost_tier] - costRank[b.cost_tier]);
+      : matched.sort((a, b) => COST_ORDER[a.cost_tier] - COST_ORDER[b.cost_tier]);
   }, [hacks, costFilter, query, profile, noCostOnly]);
 
   const shouldSplitBudget = !noCostOnly && costFilter === 'all';

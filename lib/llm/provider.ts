@@ -9,6 +9,7 @@
  * - Enforces one 15s timeout per attempt and one retry on transient failures, returning `{ ok, text, provider }`.
  */
 import { GoogleGenAI, Type, type FunctionDeclaration } from '@google/genai';
+import { withTimeoutAndRetry } from '../async.ts';
 
 export type LlmProvider = 'anthropic' | 'gemini' | 'none';
 
@@ -130,31 +131,6 @@ function getCredentialsFor(
 function defaultGeminiClient(apiKey: string): GeminiClientLike {
   // SDK boundary cast: adapts the official @google/genai client class onto GeminiClientLike so tests can inject mocks.
   return new GoogleGenAI({ apiKey }) as unknown as GeminiClientLike;
-}
-
-async function withTimeoutAndRetry<T>(
-  operation: (signal: AbortSignal) => Promise<T>,
-  timeoutMs: number,
-  retries: number,
-  retryDelayMs: number,
-): Promise<T> {
-  let lastErr: unknown;
-  for (let attempt = 0; attempt <= retries; attempt++) {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), timeoutMs);
-    try {
-      const result = await operation(controller.signal);
-      clearTimeout(timer);
-      return result;
-    } catch (err) {
-      clearTimeout(timer);
-      lastErr = err;
-      if (attempt < retries && retryDelayMs > 0) {
-        await new Promise((r) => setTimeout(r, retryDelayMs));
-      }
-    }
-  }
-  throw lastErr;
 }
 
 function toGeminiFunctionDecls(tools: ToolSpec[]): FunctionDeclaration[] {

@@ -1,7 +1,9 @@
 import React, { useMemo, useState } from 'react';
 import { Check, Copy, GraduationCap, Printer, Shield, X } from 'lucide-react';
+import { COPY_FEEDBACK_MS } from '../../lib/constants.ts';
 import type { AirQualitySnapshot, HouseholdProfile } from '../../lib/types.ts';
 import type { I18nDict } from '../i18n/index.ts';
+import { copyTextToClipboard } from '../lib/browserApis.ts';
 import { buildSchoolDailyBrief } from '../lib/schoolMode.ts';
 
 interface SchoolModeModalProps {
@@ -41,19 +43,10 @@ export const SchoolModeModal: React.FC<SchoolModeModalProps> = ({
   if (!open) return null;
 
   const handleCopy = async () => {
-    try {
-      await navigator.clipboard.writeText(brief.plainText);
+    const ok = await copyTextToClipboard(brief.plainText);
+    if (ok) {
       setCopied(true);
-      setTimeout(() => setCopied(false), 2400);
-    } catch {
-      const ta = document.createElement('textarea');
-      ta.value = brief.plainText;
-      document.body.appendChild(ta);
-      ta.select();
-      document.execCommand('copy');
-      document.body.removeChild(ta);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2400);
+      setTimeout(() => setCopied(false), COPY_FEEDBACK_MS);
     }
   };
 

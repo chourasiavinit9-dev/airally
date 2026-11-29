@@ -39,10 +39,15 @@ import {
   stripControlChars,
 } from './server/security.ts';
 
-const PORT = Number(process.env.PORT || 3000);
+const DEFAULT_SERVER_PORT = 3000;
+const PORT = Number(process.env.PORT || DEFAULT_SERVER_PORT);
 const isProduction = process.env.NODE_ENV === 'production';
 
 const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
+const JSON_BODY_LIMIT = '100kb';
+const ROUTE_DISTANCE_TIMEOUT_MS = 5_000;
+const GUIDANCE_CACHE_MAX_AGE_SECONDS = 3_600;
+const IMMUTABLE_ASSETS_MAX_AGE_SECONDS = 31_536_000;
 const UNSUPPORTED_PHOTO_MESSAGE = 'Only JPG and PNG room photos are supported.';
 
 // RAM-only storage (max 5 MB, JPEG/PNG only) so photos are never written to disk.
@@ -144,7 +149,7 @@ export async function createApp({ serveClient = true }: CreateAppOptions = {}) {
   if (trustProxyHops > 0) app.set('trust proxy', trustProxyHops);
 
   app.use(securityHeaders(isProduction));
-  app.use(express.json({ limit: '100kb' }));
+  app.use(express.json({ limit: JSON_BODY_LIMIT }));
   app.use('/api', createRateLimiter(120, 60_000));
 
   // Routes that call paid LLMs or third-party APIs get dual burst+sliding rate limits.
@@ -216,7 +221,7 @@ export async function createApp({ serveClient = true }: CreateAppOptions = {}) {
 
   app.get('/api/guidance', (_req, res) => {
     try {
-      res.setHeader('Cache-Control', 'public, max-age=3600');
+      res.setHeader('Cache-Control', `public, max-age=${GUIDANCE_CACHE_MAX_AGE_SECONDS}`);
       return res.json(loadGuidance());
     } catch {
       return res.status(404).json({ error: 'Offline guidance file missing.' });
@@ -255,7 +260,7 @@ export async function createApp({ serveClient = true }: CreateAppOptions = {}) {
         const url = `https://api.heigit.org/openrouteservice/v2/directions/${ROUTE_PROFILES[mode]}?start=${startLng},${startLat}&end=${endLng},${endLat}`;
         const resp = await fetch(url, {
           headers: { Authorization: key, Accept: 'application/geo+json, application/json' },
-          signal: AbortSignal.timeout(5000),
+          signal: AbortSignal.timeout(ROUTE_DISTANCE_TIMEOUT_MS),
         });
         if (!resp.ok) {
           return res.json({ available: false, reason: 'Routing provider returned non-OK status.' });
@@ -383,7 +388,9 @@ export async function createApp({ serveClient = true }: CreateAppOptions = {}) {
             const immutable = filePath.includes(`${path.sep}assets${path.sep}`);
             res.setHeader(
               'Cache-Control',
-              immutable ? 'public, max-age=31536000, immutable' : 'no-cache',
+              immutable
+                ? `public, max-age=${IMMUTABLE_ASSETS_MAX_AGE_SECONDS}, immutable`
+                : 'no-cache',
             );
           },
         }),

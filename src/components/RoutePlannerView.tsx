@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { AlertOctagon, ArrowRight, Info, Sliders, Sparkles } from 'lucide-react';
+import { hasSensitiveHouseholdMember } from '../../lib/constants.ts';
 import type { AirQualitySnapshot, HouseholdProfile } from '../../lib/types.ts';
 import {
   ALL_TRANSPORT_MODES,
@@ -61,18 +62,12 @@ export const RoutePlannerView: React.FC<RoutePlannerViewProps> = ({
   const [whatIfDistanceKm, setWhatIfDistanceKm] = useState<number>(6);
 
   const hasSensitiveMember = useMemo(
-    () =>
-      profile.members.some(
-        (m) =>
-          m.ageGroup === 'infant' ||
-          m.ageGroup === 'child' ||
-          m.ageGroup === 'senior' ||
-          m.conditions.some((c) => c !== 'none'),
-      ),
+    () => hasSensitiveHouseholdMember(profile.members),
     [profile.members],
   );
 
-  const hourly = airQuality?.hourly ?? [];
+  // Memoised so its stable reference doesn't invalidate the useMemo hooks below.
+  const hourly = useMemo(() => airQuality?.hourly ?? [], [airQuality?.hourly]);
 
   const activeModes = useMemo(
     () =>

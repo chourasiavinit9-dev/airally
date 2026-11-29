@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { COST_ORDER, hasSensitiveHouseholdMember, PLAN_CACHE_TTL_MS } from './constants.ts';
 import { getAirQualityAndForecast, getFilteredHacks } from './data-tools.ts';
 import { LlmGroundingError } from './errors.ts';
 import {
@@ -9,6 +10,7 @@ import {
 } from './exposure.ts';
 import { makeCacheKey } from './hash.ts';
 import { guardFreeText } from './inputGuard.ts';
+import { extractJsonObject } from './json.ts';
 import {
   generateLlmWithTools,
   type LlmProvider,
@@ -16,7 +18,13 @@ import {
   type ToolSpec,
 } from './llm/provider.ts';
 import { LruCache, withCoalescing } from './lruCache.ts';
-import { AIRALLY_SYSTEM_PROMPT, verifyNumericGrounding } from './prompts/system.ts';
+import {
+  AIRALLY_SYSTEM_PROMPT,
+  collectExposureGroundingNumbers,
+  collectWeatherGroundingNumbers,
+  verifyNumericGrounding,
+} from './prompts/system.ts';
+import { formatHourRange } from './timeFormat.ts';
 import {
   DailyPlanResponseSchema,
   PlanActionSchema,
@@ -52,49 +60,6 @@ const LlmPlanPayloadSchema = z.object({
   disclaimers: z.array(z.string()).min(1),
 });
 
-function formatHourRange(start: number, end: number): string {
-  const fmt = (h: number) => {
-    const normalized = ((h % 24) + 24) % 24;
-    const suffix = normalized >= 12 ? 'PM' : 'AM';
-    const h12 = normalized % 12 === 0 ? 12 : normalized % 12;
-    return `${h12}:00 ${suffix}`;
-  };
-  return `${fmt(start)} – ${fmt(end)}`;
-}
-
-function collectAllowedNumbers(aq: AirQualitySnapshot, receipt: ExposureReceipt): number[] {
-  const nums: number[] = [
-    aq.pm25,
-    aq.aqi,
-    pm25ToIndiaAqi(aq.pm25),
-    aq.currentWeather.tempC,
-    aq.currentWeather.windKmh,
-    aq.currentWeather.humidity,
-    aq.bestWindow.avgPm25,
-    aq.worstWindow.avgPm25,
-    receipt.baselineAvg24hPm25,
-    receipt.baselineDailyDoseUgm3h,
-    receipt.plannedAvg24hPm25.low,
-    receipt.plannedAvg24hPm25.mid,
-    receipt.plannedAvg24hPm25.high,
-    receipt.avoidedDoseUgm3h.low,
-    receipt.avoidedDoseUgm3h.mid,
-    receipt.avoidedDoseUgm3h.high,
-    receipt.percentReduction.low,
-    receipt.percentReduction.mid,
-    receipt.percentReduction.high,
-    receipt.whoGuideline24hUgm3,
-    receipt.whoMultipleBaseline,
-    receipt.whoMultiplePlanned.low,
-    receipt.whoMultiplePlanned.mid,
-    receipt.whoMultiplePlanned.high,
-  ];
-  for (const h of aq.hourly) {
-    nums.push(h.pm25, h.aqi, pm25ToIndiaAqi(h.pm25));
-  }
-  return nums.filter((n) => Number.isFinite(n));
-}
-
 function getDisclaimers(lang: Language): string[] {
   if (lang === 'hi') {
     return [
@@ -129,13 +94,7 @@ export function buildRuleBasedPlan(
   const lang = profile.language;
   const bestRange = formatHourRange(aq.bestWindow.startHour, aq.bestWindow.endHour);
   const worstRange = formatHourRange(aq.worstWindow.startHour, aq.worstWindow.endHour);
-  const hasVulnerable = profile.members.some(
-    (m) =>
-      m.ageGroup === 'infant' ||
-      m.ageGroup === 'child' ||
-      m.ageGroup === 'senior' ||
-      m.conditions.some((c) => c !== 'none'),
-  );
+  const hasVulnerable = hasSensitiveHouseholdMember(profile.members);
 
   const findHack = (id: string) => hacks.find((h) => h.id === id) ?? null;
 
@@ -397,16 +356,6 @@ export function buildRuleBasedPlan(
   });
 }
 
-function extractJsonObject(raw: string): unknown {
-  const trimmed = raw.trim();
-  const fenced = trimmed.match(/```(?:json)?\s*([\s\S]*?)```/i);
-  const candidate = fenced ? fenced[1].trim() : trimmed;
-  const start = candidate.indexOf('{');
-  const end = candidate.lastIndexOf('}');
-  if (start === -1 || end === -1) throw new Error('No JSON object found in LLM response');
-  return JSON.parse(candidate.slice(start, end + 1));
-}
-
 function createToolExecutor(
   profile: HouseholdProfile,
   forceDemo: boolean,
@@ -582,9 +531,10 @@ async function runProviderPlan(
   }
 }
 
+const PLAN_CACHE_MAX_ENTRIES = 100;
 const planCache = new LruCache<{ plan: DailyPlanResponse; airQuality: AirQualitySnapshot }>(
-  100,
-  10 * 60 * 1000,
+  PLAN_CACHE_MAX_ENTRIES,
+  PLAN_CACHE_TTL_MS,
 );
 const inflightPlans = new Map<
   string,
@@ -717,12 +667,12 @@ ${PLAN_JSON_INSTRUCTION}`;
         ...llmPayload.actions.map((a) => `${a.title} ${a.why}`),
       ].join(' ');
 
-      const allowedNums = collectAllowedNumbers(aq, receipt);
-      const weatherNums = [
+      const allowedNums = [
+        ...collectExposureGroundingNumbers(aq, receipt),
         aq.currentWeather.tempC,
         aq.currentWeather.windKmh,
-        ...aq.hourly.flatMap((h) => [h.tempC, h.windKmh]),
       ];
+      const weatherNums = collectWeatherGroundingNumbers(aq);
       const grounding = verifyNumericGrounding(proseBlob, allowedNums, {
         weatherNumbers: weatherNums,
       });
@@ -730,7 +680,6 @@ ${PLAN_JSON_INSTRUCTION}`;
       if (grounding.verified) {
         // Ensure hackIds reference real hacks or mark as general guidance, and sort free first
         const validHackIds = new Set(hacks.map((h) => h.id));
-        const costOrder = { free: 0, low: 1, medium: 2 } as const;
         const sanitizedActions = llmPayload.actions
           .slice(0, 5)
           .map((a, idx) => {
@@ -742,7 +691,7 @@ ${PLAN_JSON_INSTRUCTION}`;
               isGeneralGuidance: !matched,
             };
           })
-          .sort((a, b) => costOrder[a.cost_tier] - costOrder[b.cost_tier]);
+          .sort((a, b) => COST_ORDER[a.cost_tier] - COST_ORDER[b.cost_tier]);
 
         const plan = DailyPlanResponseSchema.parse({
           status: llmPayload.status,

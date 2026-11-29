@@ -1,3 +1,7 @@
+import { WHO_24H_PM25_UGM3 } from '../constants.ts';
+import { pm25ToIndiaAqi } from '../exposure.ts';
+import type { AirQualitySnapshot, ExposureReceipt } from '../types.ts';
+
 export const AIRALLY_SYSTEM_PROMPT = `You are AirAlly, a practical, warm air-quality coach for families in smog-affected cities.
 RULES:
 (1) Never state AQI, PM2.5, weather or forecast values from memory; use only values returned by tools. If a tool fails, say so and label any advice as general guidance.
@@ -59,7 +63,7 @@ export function verifyNumericGrounding(
 
   // WHO 2021 24h guideline threshold (15 µg/m³) is always valid reference context
   const allowedSet = new Set<number>([
-    15,
+    WHO_24H_PM25_UGM3,
     ...allowedToolNumbers.map((n) => Math.round(n)),
     ...allowedToolNumbers.map((n) => Math.round(n * 10) / 10),
   ]);
@@ -107,4 +111,55 @@ export function verifyNumericGrounding(
     verified: ungrounded.length === 0,
     ungroundedValues: Array.from(new Set(ungrounded)),
   };
+}
+
+/**
+ * Collects all authoritative pollution, AQI, humidity, and exposure receipt numbers
+ * permitted in grounded LLM outputs. Shared across `/api/plan` and `/api/assistant`.
+ */
+export function collectExposureGroundingNumbers(
+  aq: AirQualitySnapshot,
+  receipt: ExposureReceipt,
+): number[] {
+  const nums: number[] = [
+    aq.pm25,
+    aq.aqi,
+    pm25ToIndiaAqi(aq.pm25),
+    aq.currentWeather.humidity,
+    aq.bestWindow.avgPm25,
+    aq.worstWindow.avgPm25,
+    receipt.baselineAvg24hPm25,
+    receipt.baselineDailyDoseUgm3h,
+    receipt.plannedAvg24hPm25.low,
+    receipt.plannedAvg24hPm25.mid,
+    receipt.plannedAvg24hPm25.high,
+    receipt.avoidedDoseUgm3h.low,
+    receipt.avoidedDoseUgm3h.mid,
+    receipt.avoidedDoseUgm3h.high,
+    receipt.percentReduction.low,
+    receipt.percentReduction.mid,
+    receipt.percentReduction.high,
+    receipt.whoGuideline24hUgm3,
+    receipt.whoMultipleBaseline,
+    receipt.whoMultiplePlanned.low,
+    receipt.whoMultiplePlanned.mid,
+    receipt.whoMultiplePlanned.high,
+    WHO_24H_PM25_UGM3,
+  ];
+  for (const h of aq.hourly) {
+    nums.push(h.pm25, h.aqi, pm25ToIndiaAqi(h.pm25));
+  }
+  return nums.filter((n) => Number.isFinite(n));
+}
+
+/**
+ * Collects authoritative temperature (°C) and wind (km/h) values from the air snapshot
+ * for strict weather-unit validation in `verifyNumericGrounding`.
+ */
+export function collectWeatherGroundingNumbers(aq: AirQualitySnapshot): number[] {
+  return [
+    aq.currentWeather.tempC,
+    aq.currentWeather.windKmh,
+    ...aq.hourly.flatMap((h) => [h.tempC, h.windKmh]),
+  ].filter((n) => Number.isFinite(n));
 }

@@ -95,10 +95,8 @@ function round3(n: number): number {
   return Math.round(n * 1000) / 1000;
 }
 
-export function formatHour24(hour: number): string {
-  const normalized = ((Math.floor(hour) % 24) + 24) % 24;
-  return `${String(normalized).padStart(2, '0')}:00`;
-}
+import { formatHour24 } from '../../lib/timeFormat.ts';
+export { formatHour24 };
 
 function normalizeWeights(weights: ScenarioWeights = DEFAULT_SCENARIO_WEIGHTS): ScenarioWeights {
   const e = Math.max(0, Number.isFinite(weights.exposure) ? weights.exposure : 0);

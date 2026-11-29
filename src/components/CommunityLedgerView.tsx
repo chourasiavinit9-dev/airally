@@ -14,7 +14,9 @@ import {
   VolumeX,
   X,
 } from 'lucide-react';
+import { COPY_FEEDBACK_MS } from '../../lib/constants.ts';
 import type { CommunityActionKey } from '../lib/assumptions.ts';
+import { copyTextToClipboard } from '../lib/browserApis.ts';
 import { computeDualLedger } from '../lib/impactEngine.ts';
 import type { CommunityDemoData, DailyPlanResponse, HouseholdProfile } from '../../lib/types.ts';
 export type { CommunityDemoData };
@@ -238,20 +240,10 @@ export function CommunityLedgerView({
   };
 
   const handleCopyWhatsApp = async () => {
-    try {
-      await navigator.clipboard.writeText(whatsappText);
+    const copied = await copyTextToClipboard(whatsappText);
+    if (copied) {
       setCopiedWa(true);
-      setTimeout(() => setCopiedWa(false), 2400);
-    } catch {
-      // Fallback textarea copy
-      const el = document.createElement('textarea');
-      el.value = whatsappText;
-      document.body.appendChild(el);
-      el.select();
-      document.execCommand('copy');
-      document.body.removeChild(el);
-      setCopiedWa(true);
-      setTimeout(() => setCopiedWa(false), 2400);
+      setTimeout(() => setCopiedWa(false), COPY_FEEDBACK_MS);
     }
   };
 

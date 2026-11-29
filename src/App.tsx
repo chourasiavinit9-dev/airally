@@ -20,8 +20,12 @@ import {
   WifiOff,
   Zap,
 } from 'lucide-react';
+import { roundCoordinate } from '../lib/constants.ts';
+import { safeJsonParse } from '../lib/json.ts';
 import {
+  AirQualitySnapshotSchema,
   AqiStandardSchema,
+  DailyPlanResponseSchema,
   HouseholdProfileSchema,
   ThemeModeSchema,
   type AirQualitySnapshot,
@@ -112,9 +116,7 @@ function readStorage<T>(key: string, schema: z.ZodType<T>, fallback: T): T {
   try {
     const raw = localStorage.getItem(key);
     if (!raw) return fallback;
-    const rawParsed: unknown = JSON.parse(raw);
-    const parsed = schema.safeParse(rawParsed);
-    return parsed.success ? parsed.data : fallback;
+    return safeJsonParse(raw, schema) ?? fallback;
   } catch {
     return fallback;
   }
@@ -299,8 +301,13 @@ export default function App() {
         if (!resp.ok) {
           throw new Error(data.error || 'Could not build daily plan.');
         }
-        const nextPlan = data.plan as DailyPlanResponse;
-        const nextAir = data.airQuality as AirQualitySnapshot;
+        const planParsed = DailyPlanResponseSchema.safeParse(data.plan);
+        const airParsed = AirQualitySnapshotSchema.safeParse(data.airQuality);
+        if (!planParsed.success || !airParsed.success) {
+          throw new Error('Unexpected response shape from server.');
+        }
+        const nextPlan = planParsed.data;
+        const nextAir = airParsed.data;
         setPlan(nextPlan);
         setAirQuality(nextAir);
         const saved = writeOfflineCache({
@@ -346,8 +353,8 @@ export default function App() {
       setLocatingGps(true);
       navigator.geolocation.getCurrentPosition(
         async (pos) => {
-          const lat = Math.round(pos.coords.latitude * 10000) / 10000;
-          const lng = Math.round(pos.coords.longitude * 10000) / 10000;
+          const lat = roundCoordinate(pos.coords.latitude);
+          const lng = roundCoordinate(pos.coords.longitude);
           let city = `My Location (${lat.toFixed(2)}, ${lng.toFixed(2)})`;
           let pincode = profile.pincode === '713301' ? '' : profile.pincode;
           try {

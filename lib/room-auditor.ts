@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { z } from 'zod';
 import { loadHacksLibrary } from './data-tools.ts';
+import { extractJsonObject } from './json.ts';
 import { generateLlmVision, type ProviderOptions } from './llm/provider.ts';
 import { ROOM_AUDITOR_VISION_PROMPT, verifyNumericGrounding } from './prompts/system.ts';
 import {
@@ -168,13 +169,7 @@ function buildPromptWithAllowlist(allowlist: RoomFeatureDefinition[]): string {
  * @throws {Error} when no valid JSON object or `features` array is found.
  */
 export function parseVisionJson(rawText: string): unknown[] {
-  const trimmed = rawText.trim();
-  const fenced = trimmed.match(/```(?:json)?\s*([\s\S]*?)```/i);
-  const candidate = fenced ? fenced[1].trim() : trimmed;
-  const start = candidate.indexOf('{');
-  const end = candidate.lastIndexOf('}');
-  if (start === -1 || end === -1) throw new Error('Invalid vision JSON payload');
-  const raw: unknown = JSON.parse(candidate.slice(start, end + 1));
+  const raw = extractJsonObject(rawText);
   const parsed = z.object({ features: z.array(z.unknown()) }).safeParse(raw);
   if (!parsed.success) throw new Error('Missing features array');
   return parsed.data.features;

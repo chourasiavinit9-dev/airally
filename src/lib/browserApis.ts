@@ -42,3 +42,26 @@ export function isIosStandaloneNavigator(): boolean {
   if (typeof window === 'undefined') return false;
   return (window.navigator as unknown as { standalone?: boolean }).standalone === true;
 }
+
+/**
+ * Copies plain text using the async Clipboard API when available, falling back
+ * to a temporary off-screen textarea and `document.execCommand('copy')` on older browsers.
+ */
+export async function copyTextToClipboard(text: string): Promise<boolean> {
+  if (typeof window === 'undefined' || typeof document === 'undefined') return false;
+  if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      // Fall through to legacy selection-based copy
+    }
+  }
+  const textarea = document.createElement('textarea');
+  textarea.value = text;
+  document.body.appendChild(textarea);
+  textarea.select();
+  const copied = document.execCommand('copy');
+  document.body.removeChild(textarea);
+  return copied;
+}

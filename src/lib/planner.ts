@@ -1,3 +1,4 @@
+import { COST_ORDER, MINUTES_PER_DAY } from '../../lib/constants.ts';
 import type {
   AirQualitySnapshot,
   DailyPlanResponse,
@@ -155,16 +156,14 @@ export function getPrioritizedActions(plan: DailyPlanResponse | null): PlanActio
     commute: 5,
     general: 6,
   };
-  const costOrder = { free: 0, low: 1, medium: 2 } as const;
-
   return [...plan.actions].sort((a, b) => {
     const sDiff = safetyOrder[a.category] - safetyOrder[b.category];
     if (sDiff !== 0) return sDiff;
-    return costOrder[a.cost_tier] - costOrder[b.cost_tier];
+    return COST_ORDER[a.cost_tier] - COST_ORDER[b.cost_tier];
   });
 }
 
 export function getPlayheadPercent(nowDate: Date): number {
   const totalMins = nowDate.getHours() * 60 + nowDate.getMinutes();
-  return Math.max(0, Math.min(100, Math.round((totalMins / 1440) * 1000) / 10));
+  return Math.max(0, Math.min(100, Math.round((totalMins / MINUTES_PER_DAY) * 1000) / 10));
 }
