@@ -20,20 +20,35 @@ import {
   Volume2,
   VolumeX,
 } from 'lucide-react';
-import { z } from 'zod';
 import type { I18nDict } from '../i18n/index.ts';
 import { copyTextToClipboard } from '../lib/browserApis.ts';
-import {
-  AssistantResponsePayloadSchema,
-  type AirQualitySnapshot,
-  type DailyPlanResponse,
-  type HouseholdProfile,
-  type Language,
-} from '../../lib/types.ts';
+import type {
+  AirQualitySnapshot,
+  AssistantResponsePayload,
+  DailyPlanResponse,
+  HouseholdProfile,
+  Language,
+} from '../../lib/types.client.ts';
 
-const AssistantApiJsonSchema = AssistantResponsePayloadSchema.partial().extend({
-  error: z.string().optional(),
-});
+type AssistantClientPayload = Partial<AssistantResponsePayload> & { error?: string };
+
+function parseAssistantClientResponse(raw: unknown): AssistantClientPayload {
+  if (typeof raw !== 'object' || raw === null) return {};
+  const obj = raw as Record<string, unknown>;
+  return {
+    answer: typeof obj.answer === 'string' ? obj.answer : undefined,
+    reply: typeof obj.reply === 'string' ? obj.reply : undefined,
+    why: Array.isArray(obj.why) ? (obj.why as AssistantResponsePayload['why']) : undefined,
+    sources: Array.isArray(obj.sources)
+      ? (obj.sources as AssistantResponsePayload['sources'])
+      : undefined,
+    mode: obj.mode === 'llm' || obj.mode === 'retrieval' ? obj.mode : undefined,
+    isLive: typeof obj.isLive === 'boolean' ? obj.isLive : undefined,
+    updatedAt: typeof obj.updatedAt === 'string' ? obj.updatedAt : undefined,
+    disclaimer: typeof obj.disclaimer === 'string' ? obj.disclaimer : undefined,
+    error: typeof obj.error === 'string' ? obj.error : undefined,
+  };
+}
 import {
   conversationReducer,
   initialConversationState,
@@ -252,8 +267,7 @@ export function VoiceChatView({ profile, airQuality, dict, isOnline = true }: Vo
         }
 
         const rawJson: unknown = await res.json();
-        const parsedResp = AssistantApiJsonSchema.safeParse(rawJson);
-        const data = parsedResp.success ? parsedResp.data : {};
+        const data = parseAssistantClientResponse(rawJson);
 
         if (!res.ok) {
           dispatch({

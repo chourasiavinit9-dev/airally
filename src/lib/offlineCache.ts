@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react';
-import { z } from 'zod';
-import {
-  OfflineCacheBundleSchema,
-  OfflineGuidanceSchema,
-  type OfflineCacheBundle,
-  type OfflineGuidance,
-} from '../../lib/types.ts';
+import type { OfflineCacheBundle, OfflineGuidance } from '../../lib/types.client.ts';
 import { writeStorageJson } from './browserApis.ts';
+import {
+  AirQualityClientSchema,
+  DailyPlanClientSchema,
+  isHackEntry,
+  isRec,
+  OfflineGuidanceClientSchema,
+} from './clientSchemas.ts';
 
 export type { OfflineCacheBundle, OfflineGuidance };
 
@@ -43,27 +44,17 @@ export function readOfflineCache(): OfflineCacheBundle | null {
     const raw = localStorage.getItem(OFFLINE_CACHE_KEY);
     if (!raw) return null;
     const rawParsed: unknown = JSON.parse(raw);
-    const full = OfflineCacheBundleSchema.safeParse(rawParsed);
-    if (full.success) return full.data;
-    // Graceful field-by-field fallback for older/partial localStorage snapshots
-    const partial = z
-      .object({
-        airQuality: OfflineCacheBundleSchema.shape.airQuality.optional(),
-        plan: OfflineCacheBundleSchema.shape.plan.optional(),
-        hacks: OfflineCacheBundleSchema.shape.hacks.optional(),
-        guidance: OfflineGuidanceSchema.nullable().optional(),
-        savedAtIso: z.string(),
-        locationKey: z.string().optional(),
-      })
-      .safeParse(rawParsed);
-    if (!partial.success) return null;
+    if (!isRec(rawParsed) || typeof rawParsed.savedAtIso !== 'string') return null;
+    const airParsed = AirQualityClientSchema.safeParse(rawParsed.airQuality);
+    const planParsed = DailyPlanClientSchema.safeParse(rawParsed.plan);
+    const guidanceParsed = OfflineGuidanceClientSchema.safeParse(rawParsed.guidance);
     return {
-      airQuality: partial.data.airQuality ?? null,
-      plan: partial.data.plan ?? null,
-      hacks: partial.data.hacks ?? [],
-      guidance: partial.data.guidance ?? null,
-      savedAtIso: partial.data.savedAtIso,
-      locationKey: partial.data.locationKey,
+      airQuality: airParsed.success ? airParsed.data : null,
+      plan: planParsed.success ? planParsed.data : null,
+      hacks: Array.isArray(rawParsed.hacks) ? rawParsed.hacks.filter(isHackEntry) : [],
+      guidance: guidanceParsed.success ? guidanceParsed.data : null,
+      savedAtIso: rawParsed.savedAtIso,
+      locationKey: typeof rawParsed.locationKey === 'string' ? rawParsed.locationKey : undefined,
     };
   } catch {
     return null;

@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { MS_PER_DAY } from '../../lib/constants.ts';
-import { safeJsonParse } from '../../lib/json.ts';
+import { isRecord, safeJsonParse } from '../../lib/json.ts';
 import { writeStorageJson } from './browserApis.ts';
 
 const DEFAULT_HEATMAP_DAYS = 35;
@@ -9,21 +9,41 @@ const MAX_STREAK_LOOKBACK_DAYS = 365;
 export const HabitAxisSchema = z.enum(['commute', 'cooking', 'ventilation', 'mask', 'community']);
 export type HabitAxis = z.infer<typeof HabitAxisSchema>;
 
-export const HabitDayEntrySchema = z.object({
-  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-  completedCount: z.number().int().min(0).max(20),
-  axes: z.object({
-    commute: z.number().int().min(0).max(5).default(0),
-    cooking: z.number().int().min(0).max(5).default(0),
-    ventilation: z.number().int().min(0).max(5).default(0),
-    mask: z.number().int().min(0).max(5).default(0),
-    community: z.number().int().min(0).max(5).default(0),
-  }),
-});
-export type HabitDayEntry = z.infer<typeof HabitDayEntrySchema>;
+export interface HabitDayEntry {
+  date: string;
+  completedCount: number;
+  axes: Record<HabitAxis, number>;
+}
+export type HabitLog = HabitDayEntry[];
 
-export const HabitLogSchema = z.array(HabitDayEntrySchema);
-export type HabitLog = z.infer<typeof HabitLogSchema>;
+const isAxisInt = (v: unknown, max = 5): boolean =>
+  typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= max;
+
+export const HabitDayEntrySchema = z.custom<HabitDayEntry>((val) => {
+  if (!isRecord(val) || typeof val.date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(val.date)) {
+    return false;
+  }
+  if (!isAxisInt(val.completedCount, 20) || !isRecord(val.axes)) return false;
+  const axes = val.axes;
+  return HabitAxisSchema.options.every((k) => axes[k] === undefined || isAxisInt(axes[k]));
+});
+export const HabitLogSchema = z.custom<HabitLog>(
+  (val) => Array.isArray(val) && val.every((x) => HabitDayEntrySchema.safeParse(x).success),
+);
+
+function normalizeHabitEntry(entry: HabitDayEntry): HabitDayEntry {
+  return {
+    date: entry.date,
+    completedCount: entry.completedCount,
+    axes: {
+      commute: entry.axes.commute ?? 0,
+      cooking: entry.axes.cooking ?? 0,
+      ventilation: entry.axes.ventilation ?? 0,
+      mask: entry.axes.mask ?? 0,
+      community: entry.axes.community ?? 0,
+    },
+  };
+}
 
 const STORAGE_HABIT_LOG_KEY = 'airally_habit_log_v1';
 
@@ -62,7 +82,7 @@ export function readHabitLogFromStorage(): HabitLog {
   try {
     const raw = localStorage.getItem(STORAGE_HABIT_LOG_KEY);
     if (!raw) return [];
-    return safeJsonParse(raw, HabitLogSchema) ?? [];
+    return (safeJsonParse(raw, HabitLogSchema) ?? []).map(normalizeHabitEntry);
   } catch {
     return [];
   }
@@ -71,7 +91,7 @@ export function readHabitLogFromStorage(): HabitLog {
 export function writeHabitLogToStorage(log: HabitLog): void {
   const validated = HabitLogSchema.safeParse(log);
   if (!validated.success) return;
-  writeStorageJson(STORAGE_HABIT_LOG_KEY, validated.data);
+  writeStorageJson(STORAGE_HABIT_LOG_KEY, validated.data.map(normalizeHabitEntry));
 }
 
 /**
@@ -84,7 +104,7 @@ export function computeHabitSummary(
   heatmapDays = DEFAULT_HEATMAP_DAYS,
 ): HabitSummary {
   const parsed = HabitLogSchema.safeParse(rawLog);
-  const log = parsed.success ? parsed.data : [];
+  const log = parsed.success ? parsed.data.map(normalizeHabitEntry) : [];
 
   const byDate = new Map<string, HabitDayEntry>();
   for (const entry of log) {
@@ -218,16 +238,14 @@ export function upsertTodayHabitEntry(
     today?: Date;
   },
 ): HabitLog {
+  const clampAxis = (n?: number) => Math.min(5, Math.max(0, n ?? 0));
   const todayStr = formatIsoDate(params.today ?? new Date());
   const axes = {
-    commute: Math.min(5, Math.max(0, params.extraAxes?.commute ?? 0)),
-    cooking: Math.min(5, Math.max(0, params.extraAxes?.cooking ?? 0)),
-    ventilation: Math.min(5, Math.max(0, params.extraAxes?.ventilation ?? 0)),
-    mask: Math.min(5, Math.max(0, params.extraAxes?.mask ?? 0)),
-    community: Math.min(
-      5,
-      Math.max(0, params.joinedPledgesCount + (params.extraAxes?.community ?? 0)),
-    ),
+    commute: clampAxis(params.extraAxes?.commute),
+    cooking: clampAxis(params.extraAxes?.cooking),
+    ventilation: clampAxis(params.extraAxes?.ventilation),
+    mask: clampAxis(params.extraAxes?.mask),
+    community: clampAxis(params.joinedPledgesCount + (params.extraAxes?.community ?? 0)),
   };
 
   for (const cat of params.completedCategories) {

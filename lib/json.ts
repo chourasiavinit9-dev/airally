@@ -4,6 +4,11 @@
  */
 import type { z } from 'zod';
 
+/** Runtime type guard for non-null plain object records. */
+export function isRecord(val: unknown): val is Record<string, unknown> {
+  return typeof val === 'object' && val !== null && !Array.isArray(val);
+}
+
 /**
  * Extracts and parses the outermost `{ ... }` JSON object from raw LLM prose,
  * tolerating optional markdown code fences and surrounding commentary.

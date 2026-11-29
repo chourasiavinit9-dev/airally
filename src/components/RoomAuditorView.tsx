@@ -8,9 +8,25 @@ import {
   Sparkles,
   Upload,
 } from 'lucide-react';
-import type { CostTier, HackEntry, HouseholdProfile, RoomAuditResponse } from '../../lib/types.ts';
-import { RoomAuditResponseSchema } from '../../lib/types.ts';
+import type {
+  CostTier,
+  HackEntry,
+  HouseholdProfile,
+  RoomAuditResponse,
+} from '../../lib/types.client.ts';
 import demoBedroomImg from '../assets/images/demo_room_bedroom_1795800425622.jpg';
+
+function isRoomAuditResponse(data: unknown): data is RoomAuditResponse {
+  if (typeof data !== 'object' || data === null) return false;
+  const candidate = data as Record<string, unknown>;
+  return (
+    typeof candidate.risk_score === 'number' &&
+    typeof candidate.risk_label === 'string' &&
+    Array.isArray(candidate.features) &&
+    typeof candidate.fixes === 'object' &&
+    candidate.fixes !== null
+  );
+}
 import demoKitchenImg from '../assets/images/demo_room_kitchen_1795800423367.jpg';
 import type { I18nDict } from '../i18n/index.ts';
 import { ArcRiskGauge } from './PrecisionCharts.tsx';
@@ -141,11 +157,19 @@ export function RoomAuditorView({ profile, dict }: RoomAuditorViewProps) {
       formData.append('photo', resizedBlob, file.type === 'image/png' ? 'room.png' : 'room.jpg');
 
       const resp = await fetch('/api/room-audit', { method: 'POST', body: formData });
-      const data = await resp.json();
-      if (!resp.ok) throw new Error(data.error || 'Room audit failed.');
-      const roomParsed = RoomAuditResponseSchema.safeParse(data);
-      if (!roomParsed.success) throw new Error('Unexpected response shape from room audit.');
-      setResult(roomParsed.data);
+      const data: unknown = await resp.json();
+      if (!resp.ok) {
+        const errMsg =
+          typeof data === 'object' &&
+          data !== null &&
+          'error' in data &&
+          typeof data.error === 'string'
+            ? data.error
+            : 'Room audit failed.';
+        throw new Error(errMsg);
+      }
+      if (!isRoomAuditResponse(data)) throw new Error('Unexpected response shape from room audit.');
+      setResult(data);
       setActiveTab('free');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to audit photo.');
@@ -168,11 +192,20 @@ export function RoomAuditorView({ profile, dict }: RoomAuditorViewProps) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ sampleId }),
       });
-      const data = await resp.json();
-      if (!resp.ok) throw new Error(data.error || 'Sample audit failed.');
-      const sampleParsed = RoomAuditResponseSchema.safeParse(data);
-      if (!sampleParsed.success) throw new Error('Unexpected response shape from sample audit.');
-      const parsed = sampleParsed.data;
+      const data: unknown = await resp.json();
+      if (!resp.ok) {
+        const errMsg =
+          typeof data === 'object' &&
+          data !== null &&
+          'error' in data &&
+          typeof data.error === 'string'
+            ? data.error
+            : 'Sample audit failed.';
+        throw new Error(errMsg);
+      }
+      if (!isRoomAuditResponse(data))
+        throw new Error('Unexpected response shape from sample audit.');
+      const parsed = data;
       setResult(parsed);
       setSelectedFeatureId(parsed.features[0]?.feature_id ?? null);
       setActiveTab('free');

@@ -59,6 +59,12 @@ export function roundCoordinate(coord: number): number {
   return Math.round(coord * COORD_ROUNDING_FACTOR) / COORD_ROUNDING_FACTOR;
 }
 
+/** Rounds a number to 1 or 2 decimal places deterministically. */
+export function roundToDecimals(value: number, decimals: 1 | 2): number {
+  const factor = decimals === 1 ? 10 : 100;
+  return Math.round(value * factor) / factor;
+}
+
 // ── Server cache TTL & upstream limits ──────────────────────────────────────────
 export const DEFAULT_CACHE_TTL_MS = 12 * MS_PER_MINUTE;
 export const PLAN_CACHE_TTL_MS = 10 * MS_PER_MINUTE;

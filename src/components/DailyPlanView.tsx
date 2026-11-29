@@ -45,7 +45,7 @@ import type {
   CostTier,
   DailyPlanResponse,
   HouseholdProfile,
-} from '../../lib/types.ts';
+} from '../../lib/types.client.ts';
 import { getSpeechLangCode, type I18nDict } from '../i18n/index.ts';
 import { buildFiveMinuteQuickList, filterZeroCostActions } from '../lib/noCostMode.ts';
 import { getSpeechRecognitionConstructor } from '../lib/browserApis.ts';

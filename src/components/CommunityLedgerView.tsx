@@ -18,7 +18,11 @@ import { COPY_FEEDBACK_MS } from '../../lib/constants.ts';
 import { isCommunityActionKey } from '../lib/assumptions.ts';
 import { copyTextToClipboard } from '../lib/browserApis.ts';
 import { computeDualLedger } from '../lib/impactEngine.ts';
-import type { CommunityDemoData, DailyPlanResponse, HouseholdProfile } from '../../lib/types.ts';
+import type {
+  CommunityDemoData,
+  DailyPlanResponse,
+  HouseholdProfile,
+} from '../../lib/types.client.ts';
 export type { CommunityDemoData };
 import { getSpeechLangCode, type I18nDict } from '../i18n/index.ts';
 import { filterPrivacySafeBuckets, SEEDED_NEIGHBOURHOOD_BUCKETS } from '../lib/communityBoard.ts';

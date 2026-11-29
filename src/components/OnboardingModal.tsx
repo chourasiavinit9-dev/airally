@@ -1,18 +1,19 @@
 import { useEffect, useState } from 'react';
 import { Crosshair, MapPin, Plus, Search, Sparkles, Trash2, X } from 'lucide-react';
-import { z } from 'zod';
 import { roundCoordinate } from '../../lib/constants.ts';
-import {
-  GeocodeResultSchema,
-  HouseholdProfileSchema,
-  ReverseGeocodeSchema,
-  type GeocodeResult,
-  type HouseholdMember,
-  type HouseholdProfile,
-  type Language,
-} from '../../lib/types.ts';
+import type {
+  GeocodeResult,
+  HouseholdMember,
+  HouseholdProfile,
+  Language,
+} from '../../lib/types.client.ts';
 import type { I18nDict } from '../i18n/index.ts';
 import { fetchValidatedJson } from '../lib/browserApis.ts';
+import {
+  DemoFamilyClientSchema,
+  GeocodeResponseClientSchema,
+  ReverseGeocodePartialClientSchema,
+} from '../lib/clientSchemas.ts';
 
 interface OnboardingModalProps {
   initialProfile: HouseholdProfile | null;
@@ -72,7 +73,7 @@ export function OnboardingModal({
     try {
       const data = await fetchValidatedJson(
         `/api/geocode?q=${encodeURIComponent(query.trim())}`,
-        z.object({ results: z.array(GeocodeResultSchema) }),
+        GeocodeResponseClientSchema,
       );
       setSearchResults(data?.results ?? []);
     } finally {
@@ -87,7 +88,7 @@ export function OnboardingModal({
     let resolvedPin = '';
     const rev = await fetchValidatedJson(
       `/api/reverse-geocode?lat=${lat}&lng=${lng}`,
-      ReverseGeocodeSchema.pick({ city: true, pincode: true }).partial(),
+      ReverseGeocodePartialClientSchema,
     );
     if (rev?.city) resolvedLabel = rev.city;
     if (rev?.pincode) resolvedPin = rev.pincode;
@@ -150,10 +151,7 @@ export function OnboardingModal({
   const handleLoadDemoFamily = async () => {
     setLoadingDemo(true);
     try {
-      const data = await fetchValidatedJson(
-        '/api/demo-family',
-        z.object({ profile: HouseholdProfileSchema }),
-      );
+      const data = await fetchValidatedJson('/api/demo-family', DemoFamilyClientSchema);
       if (data) {
         onSave({ ...data.profile, language: profile.language }, true);
         return;

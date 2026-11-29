@@ -1,3 +1,10 @@
+import { roundToDecimals } from '../../lib/constants.ts';
+import type {
+  ExposureReceipt,
+  ForecastHour,
+  HouseholdProfile,
+  RangeNumber,
+} from '../../lib/types.client.ts';
 import {
   ACTIVITY_FACTORS,
   CIGARETTE_EQUIVALENT_UGM3H,
@@ -12,12 +19,6 @@ import {
   WHO_24H_PM25_GUIDELINE_UGM3,
   type CommunityActionKey,
 } from './assumptions.ts';
-import type {
-  ExposureReceipt,
-  ForecastHour,
-  HouseholdProfile,
-  RangeNumber,
-} from '../../lib/types.ts';
 
 export interface HourlyScheduleSlot {
   hour: number;
@@ -74,13 +75,8 @@ export interface DualLedgerResult {
   communicationAidNote: string;
 }
 
-function round1(n: number): number {
-  return Math.round(n * 10) / 10;
-}
-
-function round2(n: number): number {
-  return Math.round(n * 100) / 100;
-}
+const round1 = (n: number): number => roundToDecimals(n, 1);
+const round2 = (n: number): number => roundToDecimals(n, 2);
 
 function clamp(n: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, n));
@@ -234,6 +230,63 @@ export function computeCigaretteEquivalentAid(
  * Core deterministic exposure engine:
  *   Headline metric: avoidedDoseUgm3h in ug/m3-hours as a { low, mid, high } RANGE.
  */
+function resolveInterventionMultipliers(
+  flags: PlanInterventionFlags,
+  hasPurifier: boolean,
+): {
+  mask: RangeNumber;
+  seal: RangeNumber;
+  pur: RangeNumber;
+  cook: RangeNumber;
+} {
+  const unit: RangeNumber = { low: 1.0, mid: 1.0, high: 1.0 };
+  const purifierMode = hasPurifier
+    ? PURIFIER_RETENTION_FACTOR.hepa
+    : PURIFIER_RETENTION_FACTOR.diy_cr_box;
+  return {
+    mask: flags.wearN95Outdoors ? MASK_PENETRATION.n95_ffp2 : MASK_PENETRATION.none,
+    seal: flags.sealAndCloseAtPeak ? SEALING_REDUCTION_MULTIPLIER : unit,
+    pur: flags.useDiyOrHepaPurifier ? purifierMode : unit,
+    cook: flags.ventilateCookingAndSkipIncense ? COOKING_VENTILATION_RETENTION : unit,
+  };
+}
+
+function computePlannedSlotDoses(
+  slot: HourlyScheduleSlot,
+  outdoorPm: number,
+  infMid: number,
+  cookingSourceBase: number,
+  mult: ReturnType<typeof resolveInterventionMultipliers>,
+): {
+  extLow: number;
+  extMid: number;
+  extHigh: number;
+  inLow: number;
+  inMid: number;
+  inHigh: number;
+} {
+  const outMins = clamp(slot.minutesOutdoors, 0, 60);
+  const inMins = 60 - outMins;
+  const act = ACTIVITY_FACTORS[slot.activity] ?? 1.0;
+  const outCoeff = outdoorPm * (outMins / 60) * act;
+  const inFrac = inMins / 60;
+  const incense = slot.isIncenseHour ? INDOOR_SOURCE_UGM3.incense_or_coil_per_hour : 0;
+
+  const indoorDose = (k: 'low' | 'mid' | 'high') => {
+    const src = (slot.isCookingHour ? cookingSourceBase * mult.cook[k] : 0) + incense;
+    return (outdoorPm * infMid * mult.seal[k] + src) * mult.pur[k] * inFrac;
+  };
+
+  return {
+    extLow: outCoeff * mult.mask.low,
+    extMid: outCoeff * mult.mask.mid,
+    extHigh: outCoeff * mult.mask.high,
+    inLow: indoorDose('low'),
+    inMid: indoorDose('mid'),
+    inHigh: indoorDose('high'),
+  };
+}
+
 export function calculateExposureReceipt(
   profile: HouseholdProfile,
   hourlySeries: ForecastHour[],
@@ -271,6 +324,7 @@ export function calculateExposureReceipt(
   const plannedSchedule = buildPlannedSchedule(baselineSchedule, validHours, profile, flags);
   const infBase = getInfiltrationTriple(profile);
   const cookingSourceBase = INDOOR_SOURCE_UGM3[profile.cookingFuel] ?? INDOOR_SOURCE_UGM3.lpg;
+  const mult = resolveInterventionMultipliers(flags, profile.hasPurifier);
 
   let baselineDose = 0;
   let plannedDoseLowReduction = 0;
@@ -300,58 +354,16 @@ export function calculateExposureReceipt(
 
     baselineDose += baseHourDose;
 
-    const planOutMins = clamp(planSlot.minutesOutdoors, 0, 60);
-    const planInMins = 60 - planOutMins;
-    const planActivity = ACTIVITY_FACTORS[planSlot.activity] ?? 1.0;
-
-    const maskPen = flags.wearN95Outdoors ? MASK_PENETRATION.n95_ffp2 : MASK_PENETRATION.none;
-
-    const sealLow = flags.sealAndCloseAtPeak ? SEALING_REDUCTION_MULTIPLIER.low : 1.0;
-    const sealMid = flags.sealAndCloseAtPeak ? SEALING_REDUCTION_MULTIPLIER.mid : 1.0;
-    const sealHigh = flags.sealAndCloseAtPeak ? SEALING_REDUCTION_MULTIPLIER.high : 1.0;
-
-    const purifierMode = profile.hasPurifier
-      ? PURIFIER_RETENTION_FACTOR.hepa
-      : PURIFIER_RETENTION_FACTOR.diy_cr_box;
-    const purLow = flags.useDiyOrHepaPurifier ? purifierMode.low : 1.0;
-    const purMid = flags.useDiyOrHepaPurifier ? purifierMode.mid : 1.0;
-    const purHigh = flags.useDiyOrHepaPurifier ? purifierMode.high : 1.0;
-
-    const cookRetentionLow = flags.ventilateCookingAndSkipIncense
-      ? COOKING_VENTILATION_RETENTION.low
-      : 1.0;
-    const cookRetentionMid = flags.ventilateCookingAndSkipIncense
-      ? COOKING_VENTILATION_RETENTION.mid
-      : 1.0;
-    const cookRetentionHigh = flags.ventilateCookingAndSkipIncense
-      ? COOKING_VENTILATION_RETENTION.high
-      : 1.0;
-
-    const planIndoorSourceLow =
-      (planSlot.isCookingHour ? cookingSourceBase * cookRetentionLow : 0) +
-      (planSlot.isIncenseHour ? INDOOR_SOURCE_UGM3.incense_or_coil_per_hour : 0);
-    const planIndoorSourceMid =
-      (planSlot.isCookingHour ? cookingSourceBase * cookRetentionMid : 0) +
-      (planSlot.isIncenseHour ? INDOOR_SOURCE_UGM3.incense_or_coil_per_hour : 0);
-    const planIndoorSourceHigh =
-      (planSlot.isCookingHour ? cookingSourceBase * cookRetentionHigh : 0) +
-      (planSlot.isIncenseHour ? INDOOR_SOURCE_UGM3.incense_or_coil_per_hour : 0);
-
-    const indoorPmConservative = (outdoorPm * infBase.mid * sealLow + planIndoorSourceLow) * purLow;
-    const indoorPmMid = (outdoorPm * infBase.mid * sealMid + planIndoorSourceMid) * purMid;
-    const indoorPmOptimistic =
-      (outdoorPm * infBase.mid * sealHigh + planIndoorSourceHigh) * purHigh;
-
-    plannedDoseLowReduction +=
-      outdoorPm * (planOutMins / 60) * planActivity * maskPen.low +
-      indoorPmConservative * (planInMins / 60);
-
-    plannedDoseMid +=
-      outdoorPm * (planOutMins / 60) * planActivity * maskPen.mid + indoorPmMid * (planInMins / 60);
-
-    plannedDoseHighReduction +=
-      outdoorPm * (planOutMins / 60) * planActivity * maskPen.high +
-      indoorPmOptimistic * (planInMins / 60);
+    const doses = computePlannedSlotDoses(
+      planSlot,
+      outdoorPm,
+      infBase.mid,
+      cookingSourceBase,
+      mult,
+    );
+    plannedDoseLowReduction += doses.extLow + doses.inLow;
+    plannedDoseMid += doses.extMid + doses.inMid;
+    plannedDoseHighReduction += doses.extHigh + doses.inHigh;
   }
 
   const doseConservative = Math.min(baselineDose, plannedDoseLowReduction);
@@ -759,6 +771,7 @@ export function calculateExposureBudgetBreakdown(
   const plannedSchedule = buildPlannedSchedule(baselineSchedule, validHours, profile, flags);
   const infBase = getInfiltrationTriple(profile);
   const cookingSourceBase = INDOOR_SOURCE_UGM3[profile.cookingFuel] ?? INDOOR_SOURCE_UGM3.lpg;
+  const mult = resolveInterventionMultipliers(flags, profile.hasPurifier);
   const schoolHour = profile.schoolRunHour ?? 8;
 
   let outLow = 0,
@@ -775,58 +788,23 @@ export function calculateExposureBudgetBreakdown(
     const forecast = byHour.get(slot.hour);
     if (!forecast) continue;
     const outdoorPm = Math.max(0, forecast.pm25);
-
-    const outMins = clamp(slot.minutesOutdoors, 0, 60);
-    const inMins = 60 - outMins;
-    const act = ACTIVITY_FACTORS[slot.activity] ?? 1.0;
-
-    const maskPen = flags.wearN95Outdoors ? MASK_PENETRATION.n95_ffp2 : MASK_PENETRATION.none;
-    const sealLow = flags.sealAndCloseAtPeak ? SEALING_REDUCTION_MULTIPLIER.low : 1.0;
-    const sealMid = flags.sealAndCloseAtPeak ? SEALING_REDUCTION_MULTIPLIER.mid : 1.0;
-    const sealHigh = flags.sealAndCloseAtPeak ? SEALING_REDUCTION_MULTIPLIER.high : 1.0;
-
-    const purifierMode = profile.hasPurifier
-      ? PURIFIER_RETENTION_FACTOR.hepa
-      : PURIFIER_RETENTION_FACTOR.diy_cr_box;
-    const purLow = flags.useDiyOrHepaPurifier ? purifierMode.low : 1.0;
-    const purMid = flags.useDiyOrHepaPurifier ? purifierMode.mid : 1.0;
-    const purHigh = flags.useDiyOrHepaPurifier ? purifierMode.high : 1.0;
-
-    const cookLow = flags.ventilateCookingAndSkipIncense ? COOKING_VENTILATION_RETENTION.low : 1.0;
-    const cookMid = flags.ventilateCookingAndSkipIncense ? COOKING_VENTILATION_RETENTION.mid : 1.0;
-    const cookHigh = flags.ventilateCookingAndSkipIncense
-      ? COOKING_VENTILATION_RETENTION.high
-      : 1.0;
-
-    const srcLow =
-      (slot.isCookingHour ? cookingSourceBase * cookLow : 0) +
-      (slot.isIncenseHour ? INDOOR_SOURCE_UGM3.incense_or_coil_per_hour : 0);
-    const srcMid =
-      (slot.isCookingHour ? cookingSourceBase * cookMid : 0) +
-      (slot.isIncenseHour ? INDOOR_SOURCE_UGM3.incense_or_coil_per_hour : 0);
-    const srcHigh =
-      (slot.isCookingHour ? cookingSourceBase * cookHigh : 0) +
-      (slot.isIncenseHour ? INDOOR_SOURCE_UGM3.incense_or_coil_per_hour : 0);
+    const d = computePlannedSlotDoses(slot, outdoorPm, infBase.mid, cookingSourceBase, mult);
 
     // Note: in MASK_PENETRATION / SEALING / PURIFIER, .high is optimistic (lowest dose) and .low is conservative (highest dose)
-    const extOptimistic = outdoorPm * (outMins / 60) * act * maskPen.high;
-    const extMid = outdoorPm * (outMins / 60) * act * maskPen.mid;
-    const extConservative = outdoorPm * (outMins / 60) * act * maskPen.low;
-
     const isCommuteSlot = !profile.outdoorWork && (slot.hour === schoolHour || slot.hour === 18);
     if (isCommuteSlot) {
-      comLow += extOptimistic;
-      comMid += extMid;
-      comHigh += extConservative;
+      comLow += d.extHigh;
+      comMid += d.extMid;
+      comHigh += d.extLow;
     } else {
-      outLow += extOptimistic;
-      outMid += extMid;
-      outHigh += extConservative;
+      outLow += d.extHigh;
+      outMid += d.extMid;
+      outHigh += d.extLow;
     }
 
-    inLow += (outdoorPm * infBase.mid * sealHigh + srcHigh) * purHigh * (inMins / 60);
-    inMid += (outdoorPm * infBase.mid * sealMid + srcMid) * purMid * (inMins / 60);
-    inHigh += (outdoorPm * infBase.mid * sealLow + srcLow) * purLow * (inMins / 60);
+    inLow += d.inHigh;
+    inMid += d.inMid;
+    inHigh += d.inLow;
   }
 
   const consumedRange: RangeNumber = {
