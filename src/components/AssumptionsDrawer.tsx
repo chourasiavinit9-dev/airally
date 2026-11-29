@@ -10,16 +10,19 @@ export function AssumptionsDrawer({ open, onClose }: AssumptionsDrawerProps) {
   if (!open) return null;
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-end bg-black/70 backdrop-blur-sm"
-      role="dialog"
-      aria-modal="true"
-      aria-label="Model Assumptions and Formulas"
-      onClick={onClose}
-    >
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-end bg-black/70 backdrop-blur-sm">
+      <button
+        type="button"
+        tabIndex={-1}
+        aria-label="Close assumptions modal"
+        onClick={onClose}
+        className="fixed inset-0 cursor-default focus:outline-none"
+      />
       <div
-        className="w-full sm:max-w-lg h-[88vh] sm:h-full bg-[var(--bg-surface)] border-t sm:border-t-0 sm:border-l border-[var(--border-hairline)] rounded-t-3xl sm:rounded-none p-5 sm:p-6 overflow-y-auto flex flex-col"
-        onClick={(e) => e.stopPropagation()}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Model Assumptions and Formulas"
+        className="relative z-10 w-full sm:max-w-lg h-[88vh] sm:h-full bg-[var(--bg-surface)] border-t sm:border-t-0 sm:border-l border-[var(--border-hairline)] rounded-t-3xl sm:rounded-none p-5 sm:p-6 overflow-y-auto flex flex-col"
       >
         <div className="w-10 h-1.5 rounded-full bg-[var(--border-hairline)] mx-auto mb-4 sm:hidden" />
 

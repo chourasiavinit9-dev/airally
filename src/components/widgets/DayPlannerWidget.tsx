@@ -321,8 +321,10 @@ const DayPlannerWidgetInner: React.FC<DayPlannerWidgetProps> = ({
       ) : (
         /* Horizontal Scrollable Time Grid with Live Glowing "Now" Playhead */
         <div className="telemetry-panel-reveal">
+          {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- WCAG 2.1.1 arrow-key scroll handler on scrollable container */}
           <div
             ref={scrollContainerRef}
+            // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- WCAG 2.1.1 keyboard-focusable horizontal scroll container (overflow-x-auto)
             tabIndex={0}
             role="region"
             aria-label="Scrollable daily timeline grid. Use left and right arrow keys to scroll."

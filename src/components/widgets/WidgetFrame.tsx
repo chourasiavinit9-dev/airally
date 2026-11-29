@@ -175,7 +175,6 @@ export const WidgetFrame: React.FC<WidgetFrameProps> = ({
 
   return (
     <section
-      role="region"
       aria-labelledby={headingId}
       style={entranceDelayMs > 0 ? { animationDelay: `${entranceDelayMs}ms` } : undefined}
       className={`telemetry-card telemetry-card-enter relative overflow-hidden flex flex-col transition-all duration-500 ease-in-out motion-reduce:transition-none ${

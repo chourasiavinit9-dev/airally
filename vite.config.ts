@@ -124,11 +124,12 @@ export default defineConfig(() => {
       rollupOptions: {
         output: {
           // Vite 8 (rolldown) requires manualChunks as a function, not a plain object
-          manualChunks(id: string) {
+          manualChunks(id: string): string | undefined {
             if (id.includes('node_modules/react') || id.includes('node_modules/react-dom')) return 'vendor-react';
             if (id.includes('node_modules/motion')) return 'vendor-motion';
             if (id.includes('node_modules/leaflet')) return 'vendor-leaflet';
             if (id.includes('node_modules/lucide-react')) return 'vendor-lucide';
+            return undefined;
           },
         },
       },

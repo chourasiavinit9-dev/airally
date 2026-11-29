@@ -19,6 +19,7 @@ import {
   searchCities,
 } from './lib/data-tools.ts';
 import { AirAllyError, SecurityViolationError } from './lib/errors.ts';
+import { logger } from './lib/logger.ts';
 import { answerWithAssistant, AssistantRequestSchema } from './lib/assistant.ts';
 import { guardFreeText } from './lib/inputGuard.ts';
 import { getAiStatus } from './lib/llm/provider.ts';
@@ -387,7 +388,7 @@ if (isEntryPoint) {
   createApp()
     .then((app) => {
       app.listen(PORT, '0.0.0.0', () => {
-        console.log(`AirAlly server listening on http://0.0.0.0:${PORT}`);
+        logger.info(`AirAlly server listening on http://0.0.0.0:${PORT}`);
       });
     })
     .catch((err: unknown) => {

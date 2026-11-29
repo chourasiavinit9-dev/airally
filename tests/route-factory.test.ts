@@ -125,10 +125,10 @@ describe('Route Factory — API resilience', () => {
     // Uses a fresh app to avoid burst rate-limit from prior room-audit tests in this suite
     const { createApp } = await import('../server.ts');
     const freshApp = await createApp({ serveClient: false });
-    const freshServer = await new Promise<import('node:http').Server>((resolve) => {
+    const freshServer = await new Promise<Server>((resolve) => {
       const s = freshApp.listen(0, '127.0.0.1', () => resolve(s));
     });
-    const freshBase = `http://127.0.0.1:${(freshServer.address() as import('node:net').AddressInfo).port}`;
+    const freshBase = `http://127.0.0.1:${(freshServer.address() as AddressInfo).port}`;
     const form = new FormData();
     form.append('photo', new Blob(['pdf content'], { type: 'application/pdf' }), 'doc.pdf');
     const r = await fetch(`${freshBase}/api/room-audit`, { method: 'POST', body: form });

@@ -364,7 +364,7 @@ export function OnboardingModal({
               </div>
 
               <div>
-                <label className="block text-xs text-[var(--text-muted)] mb-1">GPS Shortcut</label>
+                <span className="block text-xs text-[var(--text-muted)] mb-1">GPS Shortcut</span>
                 <button
                   type="button"
                   onClick={handleUseLocation}

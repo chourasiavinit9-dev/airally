@@ -60,7 +60,7 @@ export function tokenizeForRetrieval(text: string): string[] {
   }
   const rawTokens = enriched
     .replace(/pm\s*2\.?5/g, 'pm25')
-    .replace(/[^a-z0-9\u0900-\u097f\u0980-\u09ff]+/g, ' ')
+    .replace(/[^\u0900-\u097f\u0980-\u09ffa-z0-9]+/g, ' ')
     .trim()
     .split(/\s+/)
     .filter((tok) => tok.length >= 2 && !STOPWORDS.has(tok));

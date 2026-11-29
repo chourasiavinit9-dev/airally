@@ -392,7 +392,7 @@ export function RoomAuditorView({ profile, dict }: RoomAuditorViewProps) {
                   <div className="space-y-1.5">
                     <img
                       src={previewUrl}
-                      alt="Uploaded room photo preview (kept only in local browser tab)"
+                      alt="Uploaded room preview (kept only in local browser tab)"
                       referrerPolicy="no-referrer"
                       className="w-full h-44 object-cover rounded-xl border border-[var(--border-hairline)]"
                     />

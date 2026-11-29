@@ -1,0 +1,21 @@
+# Prettier ignore — keep data, translation and generated files untouched
+# so the formatting diff stays reviewable.
+
+# Static data files (hacks, community, guidance, etc.)
+data/**/*.json
+
+# i18n translation bundles
+src/i18n/*.json
+
+# Lockfiles
+bun.lock
+package-lock.json
+yarn.lock
+pnpm-lock.yaml
+
+# Build output and coverage
+dist/
+coverage/
+
+# Public assets
+public/
